@@ -92,8 +92,8 @@ function LeaderboardDrawer(props) {
               <span className="font-black uppercase text-[11px]" style={{ color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>🏆 {title}</span>
               <button onClick={onClose} className="text-[11px]" style={{ color: CREAM + '40' }}>Close</button>
             </div>
-            <div className="p-6 text-center">
-              <p className="text-[11px]" style={{ color: CREAM + '30' }}>Leaderboard coming soon</p>
+            <div className="p-4">
+              <ChallengeLeaderboard challengeId={props.challengeId} />
             </div>
           </motion.div>
         </>
@@ -238,7 +238,7 @@ export default function ChallengesHubPage() {
   return (
     <div className="min-h-screen" style={{ background: '#080B18' }}>
       <AnimatePresence>
-        {lbOpen && <LeaderboardDrawer title={lbOpen.title} open={true} onClose={function() { setLbOpen(null); }} />}
+        {lbOpen && <LeaderboardDrawer title={lbOpen.title} challengeId={lbOpen.id} open={true} onClose={function() { setLbOpen(null); }} />}
       </AnimatePresence>
 
       {/* Header */}

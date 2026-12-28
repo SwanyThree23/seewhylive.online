@@ -23,9 +23,9 @@ export default function UploadTab({ addToast, isLive }) {
   var [desc,          setDesc]          = useState('');
   var [privacy,       setPrivacy]       = useState('public');
   var [category,      setCategory]      = useState('Entertainment');
-  var [ytApiKey,      setYtApiKey]      = useState('');
-  var [showApiCfg,    setShowApiCfg]    = useState(false);
-  var [history,       setHistory]       = useState([]);
+  var [history,       setHistory]       = useState(function() {
+    try { return JSON.parse(localStorage.getItem('sw_yt_posts') || '[]').slice(0, 20); } catch (e) { return []; }
+  });
   var [duration,      setDuration]      = useState(null);
   var [durationError, setDurationError] = useState('');
 
@@ -66,16 +66,25 @@ export default function UploadTab({ addToast, isLive }) {
     });
   }
 
+  // ▶ Post on YouTube: no API key and no upload through us. Copy the title and
+  // description, then open YouTube's own upload page; the video stays on this device.
   var startUpload = function() {
-    if (!ytFile) { addToast && addToast('Select a video file first', 'error'); return; }
+    if (!ytFile) { addToast && addToast('Pick a video first', 'error'); return; }
     if (durationError) { addToast && addToast('Video must be 10 minutes or less', 'error'); return; }
-    if (!title.trim()) { addToast && addToast('Enter a title', 'error'); return; }
-    if (!ytApiKey.trim()) { setShowApiCfg(true); addToast && addToast('Configure YouTube API key first', 'error'); return; }
-    // YouTube Data API upload not yet wired — button is disabled; this code path is unreachable
+    if (!title.trim()) { addToast && addToast('Add a title', 'error'); return; }
+    var details = title.trim() + (desc.trim() ? '\n\n' + desc.trim() : '');
+    var win = window.open('https://www.youtube.com/upload', '_blank', 'noopener');
+    var done = function(copied) {
+      addToast && addToast(copied ? 'Title and description copied. In YouTube, pick ' + ytFile.name + ' and paste them in.' : 'YouTube is open. Pick ' + ytFile.name + ' and add your title there.', 'success');
+      var entry = { id: Date.now(), title: title.trim().slice(0, 100), privacy: privacy, duration: duration ? Math.floor(duration / 60) + ':' + String(Math.round(duration % 60)).padStart(2, '0') : '', date: new Date().toLocaleDateString(), thumb: '▶' };
+      setHistory(function(h) { var n = [entry].concat(h).slice(0, 20); try { localStorage.setItem('sw_yt_posts', JSON.stringify(n)); } catch (e) {} return n; });
+    };
+    if (!win) addToast && addToast('Allow pop-ups to open YouTube', 'error');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(details).then(function() { done(true); }, function() { done(false); });
+    else done(false);
   }
-
   var removeHistory = function(id) {
-    setHistory(function(h) { return h.filter(function(x) { return x.id !== id; }); });
+    setHistory(function(h) { var n = h.filter(function(x) { return x.id !== id; }); try { localStorage.setItem('sw_yt_posts', JSON.stringify(n)); } catch (e) {} return n; });
     addToast && addToast('Removed from history', 'info');
   }
 
@@ -259,39 +268,17 @@ export default function UploadTab({ addToast, isLive }) {
             </div>
           </div>
 
-          {/* Upload + config buttons */}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button disabled={true}
-              style={{ flex: 2, padding: '10px', background: durationError ? 'rgba(255,26,60,.08)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (durationError ? 'rgba(255,26,60,.35)' : 'rgba(var(--gold-rgb),.12)'), borderRadius: 8, color: durationError ? '#FF6B81' : '#5A4F3A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'not-allowed', opacity: 0.5, pointerEvents: 'none' }}>
-              {durationError ? '✕ VIDEO TOO LONG' : '▶ UPLOAD TO YOUTUBE — COMING SOON'}
-            </button>
-            <button onClick={function() { setShowApiCfg(function(v) { return !v; }); }}
-              style={{ flex: 1, padding: '10px', background: showApiCfg ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (showApiCfg ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 8, color: showApiCfg ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
-              ⚙ API
-            </button>
-          </div>
-
-          {/* API Config */}
-          {showApiCfg && (
-            <div style={{ background: 'rgba(var(--gold-rgb),.05)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '12px' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 6 }}>YOUTUBE API CONFIGURATION</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 8, lineHeight: 1.6 }}>
-                Requires YouTube Data API v3 key from Google Cloud Console.<br />
-                Enable "YouTube Data API v3" on your project and create OAuth2 credentials.
-              </div>
-              <input value={ytApiKey} onChange={function(e) { setYtApiKey(e.target.value); }} placeholder="AIzaSy... YouTube Data API v3 key" type="password"
-                style={{ width: '100%', background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, marginBottom: 6 }} />
-              <button onClick={function() { if (ytApiKey.trim()) { addToast && addToast('API key saved', 'success'); setShowApiCfg(false); } }}
-                style={{ width: '100%', padding: '7px', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
-                SAVE API KEY
-              </button>
-            </div>
-          )}
+          {/* Post on YouTube (their upload page; nothing goes through us) */}
+          <button type="button" data-testid="yt-post" onClick={startUpload} disabled={!!durationError}
+            style={{ width: '100%', padding: '12px', minHeight: 44, background: durationError ? 'rgba(255,26,60,.08)' : 'var(--gold)', border: durationError ? '1px solid rgba(255,26,60,.35)' : 'none', borderRadius: 8, color: durationError ? '#FF6B81' : 'var(--on-gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: durationError ? 'not-allowed' : 'pointer' }}>
+            {durationError ? '✕ VIDEO TOO LONG' : '▶ POST ON YOUTUBE'}
+          </button>
+          <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>Opens YouTube’s upload page with your title and description copied. Your video stays on your device: pick it there, paste, and choose “{privacy}”.</div>
 
           {/* Upload history */}
           {history.length > 0 && (
             <div>
-              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 6 }}>UPLOAD HISTORY</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 6 }}>POSTED FROM HERE</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {history.map(function(h) {
                   return (
@@ -299,7 +286,7 @@ export default function UploadTab({ addToast, isLive }) {
                       <div style={{ fontSize: 22, flexShrink: 0 }}>{h.thumb}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.title}</div>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{h.duration} · {h.views.toLocaleString()} views · {h.date}</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{h.duration ? h.duration + ' · ' : ''}{h.date}</div>
                       </div>
                       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: h.privacy === 'public' ? 'var(--gold)' : h.privacy === 'unlisted' ? 'var(--gold)' : 'var(--muted)', flexShrink: 0 }}>{h.privacy.toUpperCase()}</div>
                       <button onClick={function() { removeHistory(h.id); }}

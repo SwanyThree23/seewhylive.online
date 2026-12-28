@@ -525,19 +525,7 @@ document.getElementById('chat-input').addEventListener('keydown',function(e){if(
   function buildVoiceSnippet() {
     if (!embedVoice) return '';
     return `
-<!-- Voice Call Button -->
-<div id="voice-btn" onclick="startVoiceCall()" style="position:fixed;bottom:20px;right:20px;z-index:9999;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#6B1F2A,#C9A84C);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px rgba(107,31,42,0.5);transition:transform 0.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
-  <span style="font-size:22px;">📞</span>
-</div>
-<script>
-function startVoiceCall(){
-  var msg = document.createElement('div');
-  msg.textContent = 'Voice AI — coming soon! Use the contact form or chat widget to reach us.';
-  msg.style.cssText='position:fixed;bottom:90px;right:20px;z-index:10000;background:#1a1a1a;color:#F0E8D4;padding:12px 18px;border-radius:10px;font-size:13px;font-family:sans-serif;max-width:280px;box-shadow:0 4px 20px rgba(0,0,0,0.5);';
-  document.body.appendChild(msg);
-  setTimeout(function(){msg.remove();},4000);
-}
-</script>`;
+`;
   }
 
   function buildSEOSnippet(name, tagline) {
