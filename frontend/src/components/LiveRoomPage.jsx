@@ -43,6 +43,7 @@ import PresenceBar from './PresenceBar.jsx';
 import PresenceTimeline from './PresenceTimeline.jsx';
 import CoStreamSheet from './CoStreamSheet.jsx';
 import LoungeSheet from './LoungeSheet.jsx';
+import { LiveShopStrip, LiveShopSheet } from './LiveShop.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
@@ -760,6 +761,8 @@ export default function LiveRoomPage({
   var [qaMyVotes,      setQaMyVotes]      = useState({});
   var [showShareSheet, setShowShareSheet] = useState(false);
   var [showLounge, setShowLounge] = useState(false);
+  var [showShop, setShowShop] = useState(false);
+  var [liveShop, setLiveShop] = useState(null);       // 🛍 product shown now, offer, shown so far
   // Simple view (phones): the stage, Go Live and one bottom bar; every other
   // tool is in More. "Show all tools" switches to the full layout (remembered).
   var [simpleView, setSimpleViewState] = useState(function() {
@@ -1239,6 +1242,7 @@ export default function LiveRoomPage({
       }
       setChatPausedOn(!!data.chatPaused);
       setRoomLinkList(Array.isArray(data.roomLinks) ? data.roomLinks : []);
+      setLiveShop(data.shop || null);
       setHostMessengers(data.hostMessengers || null);
       if (data.slowMode && data.slowMode > 0) {
         setSlowModeSec(data.slowMode);
@@ -1724,6 +1728,8 @@ export default function LiveRoomPage({
     });
     socket.on('chat-paused', function() { setChatPausedOn(true); });
     socket.on('room-links-update', function(data) { setRoomLinkList((data && Array.isArray(data.links)) ? data.links : []); });
+    socket.on('shop:update', function(data) { setLiveShop(data || null); });
+    socket.on('shop:sent', function(data) { if (data && data.product && addToastRef.current) addToastRef.current('🛍 ' + data.product.title + ': the Buy button is above the chat', 'success'); });
     socket.on('slow-mode-update', function(data) {
       if (!data) return;
       setSlowModeSec(data.seconds || 0);
@@ -2122,6 +2128,8 @@ export default function LiveRoomPage({
       socket.off('chat-slow-mode');
       socket.off('chat-paused-update');
       socket.off('room-links-update');
+      socket.off('shop:update');
+      socket.off('shop:sent');
       socket.off('chat-paused');
       socket.off('shoutout');
       socket.off('qa-answering');
@@ -6891,6 +6899,7 @@ export default function LiveRoomPage({
             </div>
           )}
           <RoomLinks links={roomLinkList} canEdit={canModChat} socket={socket} addToast={addToast} community={hostMessengers} />
+          <LiveShopStrip shop={liveShop} />
           {/* Pinned message banner */}
           {pinnedMsg && (
             <div style={{ padding: '7px 14px', background: 'rgba(var(--gold-rgb),.10)', borderBottom: '1px solid rgba(var(--gold-rgb),.22)', display: 'flex', alignItems: 'flex-start', gap: 8, flexShrink: 0 }}>
@@ -7750,6 +7759,7 @@ export default function LiveRoomPage({
             { icon: '🎵', label: 'Music', on: go(function() { setShowMusic(true); }) },
             { icon: '📹', label: 'Record', on: go(function() { setShowRecorder(true); }) },
             { icon: '🛋', label: 'Lounge tables', on: go(function() { setShowLounge(true); }) },
+            canModChat && { icon: '🛍', label: 'Live shopping', on: go(function() { setShowShop(true); }) },
           ] },
           { title: 'Stage', items: [
             { icon: '⚙', label: 'Room settings', on: go(function() { setRoomSettingsOpen(true); }) },
@@ -7787,7 +7797,7 @@ export default function LiveRoomPage({
                   <div key={g.title} style={{ marginBottom: 12 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: MUTED, letterSpacing: 1, textTransform: 'uppercase', margin: '4px 2px 8px', fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>{g.title}</div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                      {g.items.map(function(it) {
+                      {g.items.filter(Boolean).map(function(it) {
                         return (
                           <button key={it.label} data-testid="room-more-item" onClick={it.on}
                             style={{ minHeight: 72, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: CARD, border: '1px solid ' + BORDER, borderRadius: 14, cursor: 'pointer', color: TEXT, padding: '8px 4px' }}>
@@ -9651,6 +9661,7 @@ export default function LiveRoomPage({
         <CameraLookPanel controls={cameraLook} onChange={setCameraLook} track={isCamOff ? null : cameraTrackRef.current} onClose={function() { setShowLook(false); }} />
       )}
       {showLounge && <LoungeSheet socket={socket} onClose={function() { setShowLounge(false); }} />}
+      {showShop && canModChat && <LiveShopSheet socket={socket} shop={liveShop} onClose={function() { setShowShop(false); }} />}
       {showShareSheet && (
         <ShareSheet
           shareUrl={roomShareUrl}

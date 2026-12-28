@@ -210,6 +210,9 @@ export function activityText(e) {
     case 'chat.resumed': return who + ' opened the chat again';
     case 'link.pinned': return who + ' pinned a link';
     case 'link.removed': return who + ' removed a pinned link';
+    case 'shop.spotlight': return who + ' showed a product in the live room';
+    case 'shop.offer': return who + ' started a live-only offer';
+    case 'shop.offer-ended': return who + ' ended the live-only offer';
     case 'chat.user_banned': return who + ' banned ' + (n.username || 'someone') + ' from chat';
     case 'chat.user_unbanned': return who + ' lifted the ban on ' + (n.username || 'someone');
     case 'destination.stopped': return who + ' stopped streaming to ' + (o.label || 'a destination');

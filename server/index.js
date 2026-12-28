@@ -1889,6 +1889,7 @@ function getJoinStateForRoom(roomId) {
   state.slowMode        = slowModeSeconds.get(roomId) || 0;
   state.chatPaused      = chatPaused.has(roomId);
   state.roomLinks       = roomLinks.list(roomId);
+  state.shop            = liveShop.view(roomId);
   // 💬 The host's WhatsApp / Telegram communities and Telegram alerts link.
   try { state.hostMessengers = _hostMessengers(_whipHostOf(roomId)); } catch (e) { state.hostMessengers = null; }
   state.streamGoal      = streamGoals.get(roomId) || null;
@@ -4334,6 +4335,7 @@ app.locals.ingestKeyOwner = function(key) {
 var p2pRelay = require('./lib/p2pRelay');
 var stageLeave = require('./lib/stageLeave');
 var roomLinks = require('./lib/roomLinks');
+var liveShop = require('./lib/liveShop');
 // A media worker died mid-show: its rooms' connections are gone. After the
 // replacement had time to start, everyone in each room reconnects: on the
 // media server if it can take the room again, else in direct mode.
@@ -8914,6 +8916,48 @@ io.on('connection', function(socket) {
   // ── room links (📎) ────────────────────────────────────────────────────
   // The crew pins up to 5 links for everyone (slides, sign-up form, merch).
   // Opened in a new tab with the real domain shown; never embedded.
+  // ── 🛍 Live shopping (lib/liveShop.js) ─────────────────────────────────
+  socket.on('shop:get', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return cb({ ok: false });
+    var out = { ok: true, shop: liveShop.view(roomId) };
+    // The crew also gets the owner's product links to pick from.
+    if (_canModChat(socket)) out.products = affiliates.linksFor(_whipHostOf(roomId), roomId, false);
+    cb(out);
+  });
+  socket.on('shop:spotlight', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    if (!_canModChat(socket)) return cb({ ok: false, error: 'Only the host and crew can show products' });
+    var roomId = socket.data.roomId;
+    if (!roomId) return cb({ ok: false, error: 'Not in a room' });
+    var id = String((data && data.linkId) || '');
+    var link = affiliates.linksFor(_whipHostOf(roomId), roomId, false).filter(function(l) { return l.id === id; })[0];
+    var r = liveShop.spotlight(roomId, link, data && data.keyword);
+    if (!r.ok) return cb(r);
+    io.to(roomId).emit('shop:update', liveShop.view(roomId));
+    _auditTeamMod(socket, 'shop.spotlight');
+    cb({ ok: true });
+  });
+  socket.on('shop:clear', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    if (!_canModChat(socket) || !socket.data.roomId) return cb({ ok: false });
+    liveShop.clearSpotlight(socket.data.roomId);
+    io.to(socket.data.roomId).emit('shop:update', liveShop.view(socket.data.roomId));
+    cb({ ok: true });
+  });
+  socket.on('shop:offer', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    if (!_canModChat(socket)) return cb({ ok: false, error: 'Only the host and crew can set offers' });
+    var roomId = socket.data.roomId;
+    if (!roomId) return cb({ ok: false, error: 'Not in a room' });
+    var r = data && data.clear ? liveShop.clearOffer(roomId) : liveShop.setOffer(roomId, data);
+    if (!r.ok) return cb(r);
+    io.to(roomId).emit('shop:update', liveShop.view(roomId));
+    _auditTeamMod(socket, data && data.clear ? 'shop.offer-ended' : 'shop.offer');
+    cb({ ok: true });
+  });
+
   socket.on('room-link-add', function(data, ack) {
     var cb = typeof ack === 'function' ? ack : function() {};
     if (!_canModChat(socket)) return cb({ ok: false, error: 'Only the host and crew can pin links' });
@@ -9539,6 +9583,13 @@ io.on('connection', function(socket) {
     // AURA co-host: viewers ask with "@aura ..." in chat (signed-in people only).
     if (auraCohost.isOn(roomId) && stageQueue.isUserId(String(socket.data.userId || ''))) {
       auraCohost.onChat(roomId, { text: message, who: username, userId: socket.data.userId, crew: socket.data.role === 'host' || socket.data.role === 'cohost' });
+    }
+
+    // 🛍 The spotlight product's chat word: send that viewer the card privately.
+    var _shopAsk = liveShop.ask(roomId, message, String(socket.data.userId || ''));
+    if (_shopAsk && _shopAsk.product) {
+      io.to(socket.id).emit('shop:sent', { product: _shopAsk.product });
+      io.to(roomId).emit('shop:update', liveShop.view(roomId));
     }
 
     // !so / !shoutout command — host/cohost only
@@ -12974,6 +13025,7 @@ io.on('connection', function(socket) {
     slowModeSeconds.delete(roomId);
     chatPaused.delete(roomId);
     roomLinks.forget(roomId);
+    liveShop.forget(roomId);
     slowModeUserTs.forEach(function(_, k) { if (k.startsWith(roomId + ':')) slowModeUserTs.delete(k); });
     pinnedMessages.delete(roomId);
     streamGoals.delete(roomId);
