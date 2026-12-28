@@ -425,7 +425,7 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
                     )}
                     {ev.status === 'LIVE' && ev.viewers && (
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>
-                        {'&#x1F441;'} {ev.viewers.toLocaleString()}
+                        👁 {ev.viewers.toLocaleString()}
                       </span>
                     )}
                   </div>

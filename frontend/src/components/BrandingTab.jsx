@@ -298,7 +298,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
               <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>ACTIVE PALETTE</div>
               <button onClick={copyCssVars}
                 style={{ background: cssCopied ? 'rgba(var(--gold-rgb),.15)' : 'rgba(18,137,124,.1)', border: '1px solid ' + (cssCopied ? 'rgba(var(--gold-rgb),.4)' : 'rgba(18,137,124,.3)'), borderRadius: 6, padding: '3px 10px', color: cssCopied ? 'var(--gold)' : 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
-                {cssCopied ? '✓ COPIED' : '&#x7B;&#x7D; CSS VARS'}
+                {cssCopied ? '✓ COPIED' : '{} CSS VARS'}
               </button>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
