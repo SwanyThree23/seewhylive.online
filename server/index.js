@@ -6410,6 +6410,105 @@ app.put('/api/creator/releases/:id/spend', function(req, res) {
   res.json(releases.stats(p, b.days));
 });
 
+// ─── 🤖 Autopilot (lib/autopilot.js, lib/autopilotAi.js): premium ──────────
+// The host's "when this happens, do that" rules, run by the server in their rooms.
+var _autopilotLib = require('./lib/autopilot');
+var autopilotAi = require('./lib/autopilotAi').create({
+  llm: require('./llm').getClient(),
+  keyFor: function(roomId) { return aiKeys.keyFor(roomId, 'openrouter', 'autopilot'); },
+  used: function(loanId, ok, status) { _aiUsed(loanId, ok, status, 'autopilot'); },
+  logger: logger,
+});
+function _autopilotOk(uid) { try { return !app.locals.billing || app.locals.billing.can(uid, 'aiAutopilot'); } catch (e) { return false; } }
+function _autopilotSay(roomId, text) {
+  var ts = Math.floor(Date.now() / 1000);
+  io.to(roomId).emit('chat-message', { id: uuidv4(), username: '🤖 Autopilot', message: text, translated: text, lang: 'EN', hasExternalLinks: false, isSystem: true, isAI: true, ts: ts });
+}
+var autopilot = _autopilotLib.create({
+  db: db, logger: logger,
+  canUse: _autopilotOk,
+  run: function(roomId, creatorId, a, ctx) {
+    if (a.type === 'chat') { var t = _autopilotLib.fill(a.text, ctx); _autopilotSay(roomId, t); return { said: t }; }
+    if (a.type === 'ai_chat') return autopilotAi.write(roomId, a.prompt, ctx).then(function(t) { _autopilotSay(roomId, t); return { said: '✨ ' + t }; });
+    if (a.type === 'spotlight') {
+      var link = affiliates.linksFor(creatorId, roomId, false).filter(function(l) { return l.id === a.linkId; })[0];
+      var r = liveShop.spotlight(roomId, link, a.keyword);
+      if (!r.ok) throw new Error(link ? r.error : 'That product is no longer on sale');
+      _shopRecord(roomId, link.id);
+      io.to(roomId).emit('shop:update', liveShop.view(roomId));
+      return { said: 'Showing ' + link.title };
+    }
+    if (a.type === 'offer') {
+      var o = liveShop.setOffer(roomId, a); if (!o.ok) throw new Error(o.error);
+      io.to(roomId).emit('shop:update', liveShop.view(roomId));
+      return { said: 'Offer: ' + a.text + (a.code ? ' · ' + a.code : '') };
+    }
+    if (a.type === 'pin_link') {
+      var p = roomLinks.add(roomId, a.title, a.url); if (!p.ok) throw new Error(p.error || 'Couldn’t pin the link');
+      io.to(roomId).emit('room-links-update', { links: p.links });
+      return { said: 'Pinned ' + (a.title || a.url) };
+    }
+    if (a.type === 'telegram') {
+      if (!telegram.ready()) throw new Error('Telegram isn’t set up on this server');
+      var text = _autopilotLib.fill(a.text, ctx);
+      return telegram.announce(String(creatorId), { hostName: ctx.host, title: ctx.title, url: _appUrl + '/?room=' + encodeURIComponent(roomId) }, { force: true, chatsOnly: true, text: text })
+        .then(function(res) { if (!res || !res.sent) throw new Error('No Telegram channel or group is connected'); return { said: 'Telegram: ' + text }; });
+    }
+    throw new Error('Unknown action');
+  },
+});
+setInterval(function() { try { autopilot.tick(); } catch (e) { logger.warn('[autopilot] tick: ' + e.message); } }, 15000).unref();
+
+var _autopilotDraftLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, standardHeaders: true, legacyHeaders: false, validate: { xForwardedForHeader: false },
+  keyGenerator: function(req) { return 'ap:' + (_jwtUserId(req) || req.ip); }, message: { error: 'That’s a lot of drafts. Try again in an hour.' } });
+function _apUid(req, res) { var u = _jwtUserId(req); if (!u) res.status(401).json({ error: 'Sign in first' }); return u; }
+function _apGate(uid, res) { if (_autopilotOk(uid)) return true; res.status(402).json({ error: 'Autopilot is part of the Pro and Studio plans', upgrade: true }); return false; }
+app.get('/api/autopilot', function(req, res) {
+  var uid = _apUid(req, res); if (!uid) return;
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ allowed: _autopilotOk(uid), rules: autopilot.rules(uid), recent: autopilot.recent(uid), maxRules: _autopilotLib.MAX_RULES,
+    templates: _autopilotLib.TEMPLATES.map(function(t) { return { id: t.id, label: t.label, rules: t.rules }; }),
+    products: affiliates.linksFor(uid, '', false).map(function(l) { return { id: l.id, title: l.title, priceText: l.priceText }; }),
+    telegram: telegram.ready() ? telegram.chats(String(uid)).length : 0 });
+});
+app.post('/api/autopilot/rules', function(req, res) {
+  var uid = _apUid(req, res); if (!uid || !_apGate(uid, res)) return;
+  var r = autopilot.add(uid, req.body || {});
+  if (!r.ok) return res.status(400).json({ error: r.error });
+  res.json({ rule: r.rule });
+});
+app.post('/api/autopilot/templates/:id', function(req, res) {
+  var uid = _apUid(req, res); if (!uid || !_apGate(uid, res)) return;
+  var t = _autopilotLib.TEMPLATES.filter(function(x) { return x.id === req.params.id; })[0];
+  if (!t) return res.status(404).json({ error: 'Not found' });
+  var added = [], err = null;
+  t.rules.forEach(function(r) { if (err) return; var x = autopilot.add(uid, r); if (x.ok) added.push(x.rule); else err = x.error; });
+  if (!added.length) return res.status(400).json({ error: err || 'Nothing added' });
+  res.json({ added: added, error: err });
+});
+app.put('/api/autopilot/rules/:id', function(req, res) {
+  var uid = _apUid(req, res); if (!uid) return;
+  var b = req.body || {};
+  var turningOff = Object.keys(b).length === 1 && 'enabled' in b && !b.enabled; // always allowed, plan or not
+  if (!turningOff && !_apGate(uid, res)) return;
+  var r = autopilot.update(uid, req.params.id, b);
+  if (!r.ok) return res.status(r.status || 400).json({ error: r.error });
+  res.json({ rule: r.rule });
+});
+app.delete('/api/autopilot/rules/:id', function(req, res) {
+  var uid = _apUid(req, res); if (!uid) return;
+  if (!autopilot.remove(uid, req.params.id)) return res.status(404).json({ error: 'Not found' });
+  res.json({ ok: true });
+});
+app.post('/api/autopilot/draft', _autopilotDraftLimit, function(req, res) {
+  var uid = _apUid(req, res); if (!uid || !_apGate(uid, res)) return;
+  autopilotAi.draft(req.body && req.body.text).then(function(d) { res.json(d); }, function(e) {
+    var code = e && e.code === 'no-key' ? 503 : e && (e.code === 'short' || e.code === 'empty') ? 400 : 502;
+    if (code === 502) logger.warn('[autopilot] draft: ' + (e && e.message));
+    res.status(code).json({ error: code === 502 ? 'The AI didn’t answer. Try again in a moment.' : e.message });
+  });
+});
+
 app.get('/embed/:roomId', function(req, res) {
   var roomId = String(req.params.roomId || '');
   if (!ROOM_ID_RE.test(roomId)) return res.status(400).type('text/plain').send('bad room id');
@@ -7620,6 +7719,7 @@ io.on('connection', function(socket) {
       io.volatile.to(roomId).emit('viewer-count', { count: getViewerCount(room) });
       checkHostAlerts(roomId, getViewerCount(room));
       swanybot.onViewerJoin(roomId, username, socket.id);
+      autopilot.onJoin(roomId, { userId: String(socket.data.userId || ''), name: username }, getViewerCount(room));
       swanybot.onWelcomeVisitor(socket.id);
       var p2pAck = { joined: true, mediaMode: 'p2p', existingProducers: backstage.visibleProducers(room, socket.id, p2pRelay.producers(room)) };
       if (room.watchParty) p2pAck.watchParty = room.watchParty;
@@ -7666,6 +7766,8 @@ io.on('connection', function(socket) {
           checkHostAlerts(roomId, getViewerCount(room));
 
           swanybot.onViewerJoin(roomId, username, socket.id);
+
+          autopilot.onJoin(roomId, { userId: String(socket.data.userId || ''), name: username }, getViewerCount(room));
           swanybot.onWelcomeVisitor(socket.id);
 
           var ackPayload = {
@@ -7713,6 +7815,8 @@ io.on('connection', function(socket) {
       checkHostAlerts(roomId, getViewerCount(room));
 
       swanybot.onViewerJoin(roomId, username, socket.id);
+
+      autopilot.onJoin(roomId, { userId: String(socket.data.userId || ''), name: username }, getViewerCount(room));
       swanybot.onWelcomeVisitor(socket.id);
 
       // Create router so viewer can subscribe; emit join-room-ack as connection signal
@@ -8936,6 +9040,20 @@ io.on('connection', function(socket) {
   // ── room links (📎) ────────────────────────────────────────────────────
   // The crew pins up to 5 links for everyone (slides, sign-up form, merch).
   // Opened in a new tab with the real domain shown; never embedded.
+  // ── 🤖 Autopilot in the room: the host sees what it did and can pause it ──
+  socket.on('autopilot:state', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    if (!_canModChat(socket) || !socket.data.roomId) return cb({ ok: false });
+    cb({ ok: true, state: autopilot.showState(socket.data.roomId) });
+  });
+  socket.on('autopilot:pause', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    var r = socket.data.role;
+    if (!(r === 'host' || r === 'cohost' || r === 'owner') || !socket.data.roomId) return cb({ ok: false, error: 'Only the host can pause Autopilot' });
+    autopilot.pause(socket.data.roomId, !!(data && data.paused));
+    cb({ ok: true, state: autopilot.showState(socket.data.roomId) });
+  });
+
   // ── 🛍 Live shopping (lib/liveShop.js) ─────────────────────────────────
   socket.on('shop:get', function(data, ack) {
     var cb = typeof ack === 'function' ? ack : function() {};
@@ -9607,6 +9725,9 @@ io.on('connection', function(socket) {
       auraCohost.onChat(roomId, { text: message, who: username, userId: socket.data.userId, crew: socket.data.role === 'host' || socket.data.role === 'cohost' });
     }
 
+    // 🤖 Autopilot: the host's "chat says a word" rules.
+    autopilot.onChat(roomId, { userId: String(socket.data.userId || ''), name: username, text: message });
+
     // 🛍 The spotlight product's chat word: send that viewer the card privately.
     var _shopAsk = liveShop.ask(roomId, message, String(socket.data.userId || ''));
     if (_shopAsk && _shopAsk.product) {
@@ -9870,6 +9991,7 @@ io.on('connection', function(socket) {
       giftAnalytics.sessionEarnings += valueCents;
 
       if (valueCents > 0) _overlayAlert(roomId, { id: giftId, kind: 'gift', username: fromUser, amountCents: valueCents, message: (emoji ? emoji + ' ' : '') + (name || 'Gift'), ts: ts });
+      autopilot.onGift(roomId, { name: fromUser, valueCents: valueCents });
       io.to(roomId).emit('gift-received', {
         id:            giftId,
         fromUser:      fromUser,
@@ -12412,6 +12534,9 @@ io.on('connection', function(socket) {
     if (wasAlreadyLive) return;
     var _nudgeHostId = room.hostUserId || socket.data.userId;
     if (!_nudgeHostId || String(_nudgeHostId).startsWith('anon')) return;
+    // 🤖 Autopilot: the host's rules start running for this show (first, so a failed alert can't stop it).
+    try { autopilot.onLive(roomId, { creatorId: String(_nudgeHostId), hostName: socket.data.username, title: room.streamTitle }); }
+    catch (e) { logger.warn('[go-live] autopilot: ' + e.message); }
     fanNudgeLimiter.mark(String(_nudgeHostId));
     fanNudge.sendToFollowers({ pg: pgDb, db: db, io: io, webpush: webpush, logger: logger }, _nudgeHostId,
       fanNudge.buildNudge({ kind: 'start', title: room.streamTitle, hostName: socket.data.username, roomId: roomId })
@@ -12953,6 +13078,7 @@ io.on('connection', function(socket) {
     }
     guestFanout.stopRoom(roomId, 'broadcast ended');
     replayShop.stop(roomId);
+    autopilot.onEnd(roomId).catch(function() {});
     try { channelLend.endRoom(roomId); aiKeys.endRoom(roomId); } catch (e) { /* ends on expiry */ }
     reconnectGrace.forget(room); // the show is over: no seats to hold
     safety.forgetRoom(roomId);
@@ -13049,6 +13175,7 @@ io.on('connection', function(socket) {
     roomLinks.forget(roomId);
     if (liveShop.view(roomId).now) _shopRecord(roomId, '');
     liveShop.forget(roomId);
+    autopilot.forget(roomId);
     slowModeUserTs.forEach(function(_, k) { if (k.startsWith(roomId + ':')) slowModeUserTs.delete(k); });
     pinnedMessages.delete(roomId);
     streamGoals.delete(roomId);

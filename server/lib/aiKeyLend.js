@@ -25,7 +25,7 @@ var PROVIDERS = {
 // What each provider's key can power in a show. A lender can limit a loan to
 // some of these (and to a number of uses).
 var FEATURES = {
-  openrouter: [{ id: 'aura', label: 'AURA chat replies' }, { id: 'cohost', label: 'AI co-host' }],
+  openrouter: [{ id: 'aura', label: 'AURA chat replies' }, { id: 'cohost', label: 'AI co-host' }, { id: 'autopilot', label: 'Autopilot messages' }],
   openai: [{ id: 'captions', label: 'Live captions' }],
   elevenlabs: [{ id: 'voices', label: 'AI voices' }],
 };

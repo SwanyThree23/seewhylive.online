@@ -17,6 +17,7 @@ var FEATURE_ROWS = [
   ['Remix Studio AI: podcasts, songs, dramas, comic storyboards', function (p) { return !!p.features.aiRemix; }],
   ['Comics drawn as pictures (a day)', function (p) { return p.limits.comicsPerDay || '—'; }],
   ['AI co-host in your live chat', function (p) { return !!p.features.aiCohost; }],
+  ['🤖 Autopilot: AI runs routine jobs in your rooms', function (p) { return !!p.features.aiAutopilot; }],
   ['API and MCP access', function (p) { return p.features.apiAccess; }],
   ['White-label embeds', function (p) { return !!p.features.whiteLabel; }],
   ['Priority support', function (p) { return p.features.prioritySupport; }],
