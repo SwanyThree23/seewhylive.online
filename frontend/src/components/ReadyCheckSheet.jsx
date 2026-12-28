@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 // move, and test the connection, including the TURN relay that guests on
 // mobile data or strict Wi-Fi need. Nothing here is sent anywhere except the
 // test's own relay request; the preview stops when the sheet closes.
-// props: { socket, onJoin(), onClose(), addToast }
+// props: { socket, onJoin(), onClose(), addToast, title?, joinLabel?, note?,
+//   setup? (first-run check: no skip box, and a camera problem doesn't block Next) }
 
 var SKIP_KEY = 'sw_ready_skip';
 export function readyCheckSkipped() { try { return localStorage.getItem(SKIP_KEY) === '1'; } catch (e) { return false; } }
@@ -142,7 +143,7 @@ export default function ReadyCheckSheet(props) {
       onClick={function(e) { if (e.target === e.currentTarget) close(); }}>
       <div style={{ width: '100%', maxWidth: 440, maxHeight: '92vh', overflowY: 'auto', background: 'var(--card)', color: 'var(--text)', borderRadius: '16px 16px 0 0', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))', fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div id="ready-title" style={{ fontSize: 18, fontWeight: 700 }}>Ready to go on camera?</div>
+          <div id="ready-title" style={{ fontSize: 18, fontWeight: 700 }}>{props.title || 'Ready to go on camera?'}</div>
           <button type="button" onClick={close} aria-label="Close" style={{ minWidth: 44, minHeight: 44, background: 'none', border: 0, color: 'var(--text)', fontSize: 20, cursor: 'pointer' }}>✕</button>
         </div>
         <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#000', aspectRatio: '4 / 3', margin: '6px 0 4px' }}>
@@ -163,12 +164,13 @@ export default function ReadyCheckSheet(props) {
           </div>
         </div>
         <div style={ROW}><Dot s={net.s} /><div data-testid="ready-net" style={{ fontSize: 14 }}>{net.text}</div></div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)', minHeight: 44 }}>
+        {props.note && <div style={{ fontSize: 13, color: 'var(--muted)', margin: '6px 0' }}>{props.note}</div>}
+        {!props.setup && <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)', minHeight: 44 }}>
           <input type="checkbox" checked={skip} onChange={function(e) { setSkip(e.target.checked); }} style={{ width: 20, height: 20 }} /> Skip this check next time
-        </label>
-        <button type="button" data-testid="ready-join" disabled={cam === 'bad'} onClick={join}
-          style={{ width: '100%', minHeight: 48, borderRadius: 12, border: 0, background: cam === 'bad' ? 'rgba(127,127,127,.3)' : '#2E8B57', color: '#fff', fontSize: 16, fontWeight: 700, cursor: cam === 'bad' ? 'default' : 'pointer' }}>
-          📷 Join on camera
+        </label>}
+        <button type="button" data-testid="ready-join" disabled={cam === 'bad' && !props.setup} onClick={join}
+          style={{ width: '100%', minHeight: 48, borderRadius: 12, border: 0, background: cam === 'bad' && !props.setup ? 'rgba(127,127,127,.3)' : '#2E8B57', color: '#fff', fontSize: 16, fontWeight: 700, cursor: cam === 'bad' && !props.setup ? 'default' : 'pointer' }}>
+          {props.joinLabel || '📷 Join on camera'}
         </button>
       </div>
     </div>

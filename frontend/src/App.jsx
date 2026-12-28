@@ -42,7 +42,8 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './components/Login.jsx';
 import WelcomeCard from './components/WelcomeCard.jsx';
 import JoinWithCode from './components/JoinWithCode.jsx';
-import { linkSignIn, saveSession } from './session.js';
+import { linkSignIn, saveSession, clearSession, existingSession } from './session.js';
+import ReadyCheckSheet from './components/ReadyCheckSheet.jsx';
 import WelcomeAudio from './components/WelcomeAudio.jsx';
 import AgeGate from './components/AgeGate.jsx';
 import LoveTap from './components/LoveTap.jsx';
@@ -568,6 +569,23 @@ export default function App() {
     return !localStorage.getItem(key) || !localStorage.getItem('sw_dob');
   });
   var [showLoginModal, setShowLoginModal] = useState(false);
+  // A guest's first steps after the welcome slides: check the camera, then find creators.
+  var [guestSetup, setGuestSetup] = useState(false);
+  var [acctMenu, setAcctMenu] = useState(false);
+  // Once both welcomes are done (the slides and the audio rundown): guests who
+  // didn't arrive on a room or video link check their camera, then see Creators.
+  var maybeGuestSetup = function() {
+    try {
+      if (localStorage.getItem('sw_guest_setup_done')) return;
+      if (!localStorage.getItem('sw_tour_done') || !localStorage.getItem('sw_welcomed_v33')) return; // the other welcome is still to come
+      var r = localStorage.getItem('sw_role') || role;
+      if (r === 'host' || r === 'cohost') return;
+      var q = new URLSearchParams(window.location.search);
+      if (q.get('room') || q.get('vod')) return;
+      localStorage.setItem('sw_guest_setup_done', '1');
+    } catch (e) { return; }
+    setGuestSetup(true);
+  };
   var [showWelcome, setShowWelcome] = useState(false); // first run after an email sign-up
   // After any sign-in: adopt the role and handle, and greet new accounts.
   var onSignedIn = function(newRole, newUserId, extra) {
@@ -635,7 +653,12 @@ export default function App() {
   var [editingTitle, setEditingTitle] = useState(false);
   var [titleDraft, setTitleDraft] = useState('');
   var [showMoreDrawer, setShowMoreDrawer] = useState(false);
-  var [canGoBack, setCanGoBack] = useState(false);
+  // Steps taken inside the app (kept in each history entry), so Back only shows
+  // when there's somewhere in the app to go back to.
+  var navDepthRef = useRef(0);
+  var [navDepth, setNavDepth] = useState(0);
+  var firstTabRunRef = useRef(true);
+  var replaceTabRef = useRef(false);
   var [nextEventCountdown, setNextEventCountdown] = useState(null);
   var [tabResetKey, setTabResetKey] = useState(0);
 
@@ -793,7 +816,7 @@ export default function App() {
 
   // History API — wire Android back button to tab navigation + overlay dismissal
   useEffect(function() {
-    window.history.replaceState(STORE ? { swTab: activeTabRef.current, swNav: snavRef.current } : { swTab: 'room' }, '');
+    window.history.replaceState(STORE ? { swTab: activeTabRef.current, swNav: snavRef.current } : { swTab: activeTabRef.current, swDepth: 0 }, '');
     var onPop = function(e) {
       // If the stream recap modal is open, dismiss it instead of navigating
       if (streamRecapRef.current) {
@@ -806,6 +829,7 @@ export default function App() {
       }
       if (e.state && e.state.swTab) {
         popstateNavRef.current = true;
+        navDepthRef.current = e.state.swDepth || 0; setNavDepth(navDepthRef.current);
         if (e.state.swNav) {
           var prevDepth = snavRef.current.stacks[e.state.swNav.current] ? snavRef.current.stacks[e.state.swNav.current].length : 0;
           storeAnimRef.current = e.state.swNav.current === snavRef.current.current ? (e.state.swNav.stacks[e.state.swNav.current].length < prevDepth ? 'pop' : 'push') : 'fade';
@@ -820,8 +844,15 @@ export default function App() {
 
   useEffect(function() {
     if (STORE) storeAnimRef.current = 'push';
-    if (popstateNavRef.current) { popstateNavRef.current = false; return; }
-    if (!STORE) { window.history.pushState({ swTab: activeTab }, ''); return; }
+    if (popstateNavRef.current) { popstateNavRef.current = false; firstTabRunRef.current = false; return; }
+    if (!STORE) {
+      // The first page already has its history entry (replaceState above): adding
+      // a second identical one made Back land on the same page and do nothing.
+      if (firstTabRunRef.current) { firstTabRunRef.current = false; return; }
+      if (replaceTabRef.current) { replaceTabRef.current = false; window.history.replaceState({ swTab: activeTab, swDepth: navDepthRef.current }, ''); return; }
+      navDepthRef.current += 1; setNavDepth(navDepthRef.current);
+      window.history.pushState({ swTab: activeTab, swDepth: navDepthRef.current }, ''); return;
+    }
     var n = snavPendingRef.current;
     snavPendingRef.current = null;
     if (!n) n = storeNav.go(snavRef.current, activeTab, groupOf);
@@ -831,9 +862,11 @@ export default function App() {
     else window.history.pushState(st, '', storeNav.urlFor(activeTab));
   }, [activeTab]);
 
-  useEffect(function() {
-    setCanGoBack(window.history.length > 1);
-  }, []);
+  var canGoBack = navDepth > 0 || activeTab !== 'room';
+  var goBack = function() {
+    if (navDepthRef.current > 0) { window.history.back(); return; }
+    replaceTabRef.current = true; setActiveTab('room'); // opened straight on a page: Back goes to the live room
+  };
 
   useEffect(function() {
     var onOffline = function() { setIsOffline(true); };
@@ -2138,7 +2171,7 @@ export default function App() {
       {showTour && !showWizard && (
         <TourModal
           storageKey="sw_tour_done"
-          onDone={function() { setShowTour(false); }}
+          onDone={function() { setShowTour(false); maybeGuestSetup(); }}
           steps={[
             { icon: '🎙', title: 'Welcome to SeeWhy LIVE', body: 'The live streaming platform that puts creators first. 90% of every tip goes straight to you.' },
             { icon: '📡', title: 'Go Live Instantly', body: 'Tap GO LIVE to start streaming in seconds. Invite up to 9 panel guests to your show.' },
@@ -2146,6 +2179,14 @@ export default function App() {
             { icon: '💰', title: 'Earn Real Money', body: 'Collect tips, super chats, and direct payments from your fans — 90/10 split, always.' },
           ]}
         />
+      )}
+      {guestSetup && (
+        <ReadyCheckSheet socket={socketRef.current} addToast={addToast} setup
+          title="Step 1 of 2: check your camera"
+          note="So you’re ready when a creator brings you on stage. Nothing is recorded or sent."
+          joinLabel="Next: find creators →"
+          onJoin={function() { setGuestSetup(false); setActiveTab('creators'); addToast('Step 2 of 2: pick a creator to watch or join their room', 'info'); }}
+          onClose={function() { setGuestSetup(false); setActiveTab('creators'); }} />
       )}
       {showWizard && role === 'host' && (
         <Suspense fallback={null}>
@@ -2174,7 +2215,7 @@ export default function App() {
           ) : null}
           {!STORE && canGoBack && (
             <button
-              onClick={function() { window.history.back(); }} aria-label="Back"
+              onClick={goBack} aria-label="Back" data-testid="web-back"
               style={{ background: 'none', border: 'none', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', padding: '4px 8px 4px 0', letterSpacing: 1, userSelect: 'none', WebkitUserSelect: 'none', flexShrink: 0 }}>
               ←<span className="sw-hide-sm"> BACK</span>
             </button>
@@ -2267,6 +2308,38 @@ export default function App() {
               <span style={{ fontSize: 11, color: 'var(--muted)', flexShrink: 0 }}>✏</span>
             </button>
           )}
+          {/* Account: Sign in, or a menu with Sign out */}
+          {(function() {
+            var sess = existingSession();
+            if (!sess) return (
+              <button type="button" data-testid="hdr-signin" onClick={function() { setShowLoginModal(true); }}
+                style={{ background: 'var(--gold)', border: 'none', borderRadius: 6, padding: '5px 10px', color: 'var(--on-gold)', fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                Sign in
+              </button>
+            );
+            return (
+              <div style={{ position: 'relative', flexShrink: 0 }}>
+                <button type="button" data-testid="hdr-account" aria-label="Account menu" aria-expanded={acctMenu} onClick={function() { setAcctMenu(!acctMenu); }}
+                  style={{ width: 32, height: 32, borderRadius: '50%', border: '1px solid rgba(var(--gold-rgb),.4)', background: 'rgba(var(--gold-rgb),.12)', color: 'var(--gold-ink)', fontWeight: 800, fontSize: 14, cursor: 'pointer', padding: 0 }}>
+                  {(sess.handle || username || '?').charAt(0).toUpperCase()}
+                </button>
+                {acctMenu && (
+                  <div role="menu" style={{ position: 'absolute', right: 0, top: 38, zIndex: 2500, minWidth: 190, background: 'var(--card)', border: '1px solid var(--dim)', borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,.18)', padding: 6, fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>
+                    <div style={{ padding: '6px 10px', fontSize: 13, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Signed in as <b style={{ color: 'var(--text)' }}>@{sess.handle || username}</b></div>
+                    <button type="button" role="menuitem" onClick={function() { setAcctMenu(false); setActiveTab('profile'); }} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 40, background: 'none', border: 'none', borderRadius: 6, padding: '0 10px', color: 'var(--text)', fontSize: 14, cursor: 'pointer' }}>👤 Profile</button>
+                    <button type="button" role="menuitem" onClick={function() { setAcctMenu(false); setActiveTab('settings'); }} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 40, background: 'none', border: 'none', borderRadius: 6, padding: '0 10px', color: 'var(--text)', fontSize: 14, cursor: 'pointer' }}>⚙ Settings</button>
+                    <button type="button" role="menuitem" data-testid="hdr-signout" onClick={function() {
+                        if (!window.confirm('Sign out on this device?')) return;
+                        setAcctMenu(false);
+                        if (isLive && role === 'host' && !window.confirm('You’re live. Signing out ends your show on this device. Sign out anyway?')) return;
+                        clearSession();
+                        window.location.href = window.location.origin + '/';
+                      }} style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 40, background: 'none', border: 'none', borderRadius: 6, padding: '0 10px', color: '#C01838', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>↩ Sign out</button>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           {/* Share / Invite button */}
           <button onClick={shareRoom} title="Share room link"
             style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '4px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
@@ -3067,7 +3140,7 @@ export default function App() {
         )}
         <MobileNavBar role={role} activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} onSelectRoot={STORE ? function(root) { if (root === 'room' && !isLive && handleGoLive) { handleGoLive(); return; } storeSelect(root); } : undefined} />
       </>)}
-      <WelcomeAudio socket={socketRef.current} />
+      <WelcomeAudio socket={socketRef.current} onClose={maybeGuestSetup} />
       <HelpAssistant inRoom={activeTab === 'room'} />
 
       {/* Panel emoji reactions overlay */}

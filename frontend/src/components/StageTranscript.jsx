@@ -33,11 +33,20 @@ export default function StageTranscript(props) {
     setBusy(true); setNote('');
     var msg = { on: v };
     if (typeof always === 'boolean') msg.always = always;
-    socket.emit('stage-transcribe:set', msg, function(r) {
-      setBusy(false);
-      if (!r || !r.ok) { setNote((r && r.error) || 'Could not change it.'); return; }
-      setSt(r.state);
-    });
+    var send = function(retry) {
+      socket.emit('stage-transcribe:set', msg, function(r) {
+        // Tapped while the room was still reconnecting: the server doesn't know
+        // this device is the host yet. Try once more after a moment.
+        if (r && !r.ok && /Only the host/.test(r.error || '') && retry) { setTimeout(function() { send(false); }, 2000); return; }
+        setBusy(false);
+        if (!r || !r.ok) {
+          setNote(/Only the host/.test((r && r.error) || '') ? 'This device isn’t connected as the room’s host yet. Wait a moment, or sign in as the host, and try again.' : ((r && r.error) || 'Could not change it.'));
+          return;
+        }
+        setSt(r.state);
+      });
+    };
+    send(true);
   };
   var choose = function(allow) {
     setBusy(true); setNote('');

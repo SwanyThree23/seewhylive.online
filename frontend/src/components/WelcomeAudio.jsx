@@ -172,6 +172,7 @@ export default function WelcomeAudio(props) {
     if (synthRef.current) synthRef.current.cancel();
     setVisible(false);
     try { sessionStorage.setItem(STORAGE_KEY, '1'); localStorage.setItem(STORAGE_KEY, '1'); } catch(e) {}
+    if (props.onClose) props.onClose();
   }
 
   if (!visible) return null;

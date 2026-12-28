@@ -6129,12 +6129,16 @@ export default function LiveRoomPage({
                 )}
                 <div style={{ padding: '8px 12px 10px', background: CARD }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {/* With one person the grid looks the same, so the button only shows
+                        when there's more than one (it looked like a back arrow that did nothing). */}
+                    {onStage.length > 1 && (
                     <button
                       onClick={function() { setStageLayout('grid'); }}
-                      title="Back to grid"
-                      style={{ flexShrink: 0, background: 'none', border: 'none', color: MUTED, cursor: 'pointer', fontSize: 13, padding: '0 4px 0 0', lineHeight: 1 }}>
-                      ←
+                      title="Show everyone in a grid" aria-label="Show everyone in a grid"
+                      style={{ flexShrink: 0, background: 'none', border: '1px solid var(--dim)', borderRadius: 6, color: MUTED, cursor: 'pointer', fontSize: 12, padding: '2px 6px', lineHeight: 1.2 }}>
+                      ⊞ Grid
                     </button>
+                    )}
                     {onStage.length > 1 && (
                       <div style={{ display: 'flex', gap: 1, flexShrink: 0 }}>
                         <button onClick={prevGuest} title="Previous guest  [  or  ←" style={{ background: 'none', border: 'none', color: MUTED, cursor: 'pointer', fontSize: 16, padding: '0 2px', lineHeight: 1 }}>‹</button>
