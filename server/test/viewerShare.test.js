@@ -32,7 +32,11 @@ test('worded for a viewer, a known host, or the host themself', async function()
 
 test('tap behaviour: intent, phone share sheet, or copy (+ open site)', async function() {
   var m = await modP;
-  var t = m.viewerShareTargets(U, '', '');
+  var list = m.viewerShareTargets(U, '', '');
+  var by = function(id) { return list.find(function(x) { return x.id === id; }); };
+  var t = [by('x'), by('whatsapp'), by('instagram'), by('tiktok'), by('dm')];
+  assert.strictEqual(m.targetAction(by('telegram'), { canNativeShare: true, isPhone: true }), 'open', 'Telegram is a t.me/share link');
+  assert.strictEqual(by('telegram').href, 'https://t.me/share/url?url=' + encodeURIComponent(U) + '&text=' + encodeURIComponent("I'm watching live on SeeWhy LIVE"));
   var phone = { canNativeShare: true, isPhone: true };
   var desk = { canNativeShare: false, isPhone: false };
   assert.strictEqual(m.targetAction(t[0], phone), 'open');

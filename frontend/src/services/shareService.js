@@ -45,6 +45,7 @@ export function buildFallbackLinks({ url, title }) {
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
     twitter: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
     whatsapp: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
+    telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
     // Instagram, TikTok, and Snapchat intentionally omitted here — no stable
     // public web intent exists for them; native share covers these on mobile.
   };
