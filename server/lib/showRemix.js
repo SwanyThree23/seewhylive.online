@@ -468,6 +468,54 @@ function create(deps) {
     return remixView(db.prepare('SELECT * FROM show_remixes WHERE id = ?').get(r.id));
   }
 
+  // Music Studio (frontend MusicStudioTab): a song from the creator's own
+  // title, style and lyrics, no show needed. Shares the song daily limit and
+  // the audio/sell endpoints with show songs (transcript_id 'studio').
+  async function studioSong(userId, input) {
+    var b = input || {};
+    var clip = function(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n); };
+    var title = clip(b.title, 80).replace(/\n/g, ' ') || 'Untitled song';
+    var style = clip(b.style, 300).replace(/\n/g, ' ');
+    var mood = clip(b.mood, 120).replace(/\n/g, ' ');
+    var instrumental = !!b.instrumental;
+    var lyrics = instrumental ? '' : clip(b.lyrics, 3000);
+    if (!style && !lyrics) throw err(400, 'Pick a style or add lyrics first.');
+    if (!deps.music) throw err(503, 'Song making is not switched on for this server yet (ELEVENLABS_API_KEY).');
+    var n = db.prepare("SELECT COUNT(*) AS n FROM show_remixes WHERE host_user_id = ? AND kind = 'song' AND audio_at > ?").get(String(userId), now() - 86400000).n;
+    if (n >= SONG_AUDIO_DAILY) throw err(429, 'You can make ' + SONG_AUDIO_DAILY + ' songs a day. Try again tomorrow.');
+    var fullStyle = [style || 'catchy pop', mood].filter(Boolean).join(', ');
+    var prompt = instrumental || !lyrics
+      ? ('An original instrumental track titled "' + title + '". Style: ' + fullStyle + '. No vocals.').slice(0, 4000)
+      : songPrompt('Title: ' + title + '\nStyle: ' + fullStyle + '\n' + lyrics);
+    var len = [30000, 60000, 90000, 120000, 180000].indexOf(Number(b.lengthMs)) >= 0 ? Number(b.lengthMs) : SONG_MS;
+    var audio = await deps.music(prompt, len);
+    var id = uuid();
+    fs.mkdirSync(audioDir, { recursive: true });
+    var file = id + '.mp3';
+    fs.writeFileSync(path.join(audioDir, file), audio);
+    db.prepare('INSERT INTO show_remixes (id, transcript_id, host_user_id, kind, output, audio_file, audio_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, 'studio', String(userId), 'song', 'Title: ' + title + '\nStyle: ' + fullStyle + '\n' + (lyrics || '[Instrumental]'), file, now(), now());
+    logger.info('[remix] studio song ' + id.slice(0, 8));
+    return Object.assign(remixView(db.prepare('SELECT * FROM show_remixes WHERE id = ?').get(id)), { title: title, style: fullStyle, instrumental: instrumental || !lyrics });
+  }
+
+  function studioSongs(userId) {
+    return db.prepare("SELECT * FROM show_remixes WHERE host_user_id = ? AND transcript_id = 'studio' AND kind = 'song' ORDER BY created_at DESC LIMIT 50").all(String(userId))
+      .map(function(r) { var p = songParts(r.output); return Object.assign(remixView(r), { title: p.title || 'Untitled song', style: p.style, instrumental: p.lyrics === '[Instrumental]' }); });
+  }
+
+  function removeStudioSong(userId, id) {
+    var r = ownRemix(userId, id);
+    if (r.transcript_id !== 'studio') throw err(404, 'Not found.');
+    if (r.audio_file) { try { fs.unlinkSync(path.join(audioDir, r.audio_file)); } catch (e) { /* gone */ } }
+    db.prepare('DELETE FROM show_remixes WHERE id = ?').run(r.id);
+  }
+
+  function songsLeft(userId) {
+    var n = db.prepare("SELECT COUNT(*) AS n FROM show_remixes WHERE host_user_id = ? AND kind = 'song' AND audio_at > ?").get(String(userId), now() - 86400000).n;
+    return Math.max(0, SONG_AUDIO_DAILY - n);
+  }
+
   // Podcast or song: whichever this remix is.
   async function makeAudio(userId, remixId) {
     var r = ownRemix(userId, remixId);
@@ -498,6 +546,7 @@ function create(deps) {
   }
 
   return { saveShow: saveShow, purgeUser: purgeUser, list: list, get: get, remove: remove, remix: remix, question: question,
+    studioSong: studioSong, studioSongs: studioSongs, removeStudioSong: removeStudioSong, songsLeft: songsLeft,
     podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, songFile: songFile, status: status, usedToday: usedToday, overLimit: overLimit, limitFor: limitFor,
     getAuto: getAuto, setAuto: setAuto, idle: function() { return Promise.all(autoRuns.slice()); },
     // For lib/showNotebook.js: the same AI, ownership check and daily limit.
