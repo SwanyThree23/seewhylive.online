@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 
-var CREATOR = 0.90;
 var PLATFORM = 0.10;
 var OCT_CLIP = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%,0% 29%)';
 
@@ -56,7 +55,6 @@ export default function ShowcaseTab(p) {
   // bracket
   var [scores,   setScores]   = useState({ m1:{a:0,b:0}, m2:{a:0,b:0}, m3:{a:0,b:0}, m4:{a:0,b:0} });
   var [liveM,    setLiveM]    = useState(null);
-  var [unlocked, setUnlocked] = useState({});
   // predictions
   var [votes,   setVotes]   = useState({ m1:{a:62,b:38}, m2:{a:55,b:45}, m3:{a:48,b:52}, m4:{a:71,b:29} });
   var [myVotes, setMyVotes] = useState({});
@@ -71,9 +69,6 @@ export default function ShowcaseTab(p) {
   var timerValRef = useRef(300);
 
   // live clip capture
-  var [liveClipCount,  setLiveClipCount]  = useState(0);
-  var [captureFlash,   setCaptureFlash]   = useState(false);
-  var [liveClipTimes,  setLiveClipTimes]  = useState([]);
   var captureRef = useRef(null);
   var flashRef   = useRef(null);
 
@@ -105,24 +100,6 @@ export default function ShowcaseTab(p) {
     return null;
   }
 
-  // Live clip auto-capture
-  useEffect(function() {
-    if (!isLive) return;
-    captureRef.current = setInterval(function() {
-      var ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      setLiveClipCount(function(n) { return n + 1; });
-      setLiveClipTimes(function(prev) { return prev.concat([ts]); });
-      setCaptureFlash(true);
-      if (addToast) addToast('🎬 Live clip captured', 'success');
-      flashRef.current = setTimeout(function() {
-        setCaptureFlash(false);
-      }, 800);
-    }, 15000);
-    return function() {
-      clearInterval(captureRef.current);
-      clearTimeout(flashRef.current);
-    };
-  }, [isLive]);
 
   useEffect(function() {
     if (!isLive) { setViewerCounts({}); }
@@ -232,15 +209,6 @@ export default function ShowcaseTab(p) {
             </button>
           );
         })}
-        {isLive && (
-          <div style={{ marginLeft: 'auto', marginRight: 8, display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-            <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#FF1A3C', boxShadow: captureFlash ? '0 0 8px 3px rgba(255,26,60,.9)' : '0 0 4px 1px rgba(255,26,60,.4)', transition: 'box-shadow .3s' }} />
-            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#FF6B81', letterSpacing: 1 }}>CAPTURING</span>
-            {liveClipCount > 0 && (
-              <span style={{ background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#FF6B81' }}>{liveClipCount}</span>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Content */}
@@ -253,7 +221,7 @@ export default function ShowcaseTab(p) {
               <div style={hSub}>2026 SEASON · WEEK 8</div>
               <div style={hTitle}>STATE RANKINGS</div>
               <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 8 }}>
-                {[['8','STATES','var(--gold-hi)'],['26','MATCHES','var(--gold)'],['4','QF LIVE','#E8FF47']].map(function(s) {
+                {[[String(STATES.length),'STATES','var(--gold-hi)'],[String(QF.length + RESULTS.length),'MATCHES','var(--gold)'],[String(QF.length),'QUARTERFINALS','#E8FF47']].map(function(s) {
                   return (
                     <div key={s[1]} style={{ textAlign: 'center' }}>
                       <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: s[2], lineHeight: 1 }}>{s[0]}</div>
@@ -264,39 +232,6 @@ export default function ShowcaseTab(p) {
               </div>
             </div>
 
-            {/* NEW LIVE CLIPS section */}
-            {liveClipCount > 0 && (
-              <div style={{ marginBottom: 12 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF6B81', letterSpacing: 1.2, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C' }} />
-                  NEW LIVE CLIPS
-                  <span style={{ background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#FF6B81' }}>{liveClipCount}</span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {(function() {
-                    var clips = [];
-                    for (var i = 0; i < liveClipCount; i++) {
-                      var clipNum = i + 1;
-                      var clipTime = liveClipTimes[i] || '';
-                      clips.push(
-                        <div key={i} style={{ background: 'rgba(255,26,60,.06)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 8, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <div style={{ fontSize: 16, flexShrink: 0 }}>📹</div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>Live Clip #{clipNum}</div>
-                            {clipTime && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>Captured at {clipTime}</div>}
-                          </div>
-                          <span style={{ background: 'rgba(255,26,60,.15)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '1px 6px', fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#FF6B81', display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
-                            <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: '50%', background: '#FF1A3C' }} />
-                            LIVE
-                          </span>
-                        </div>
-                      );
-                    }
-                    return clips;
-                  })()}
-                </div>
-              </div>
-            )}
 
             <div style={{ display: 'flex', gap: 5, marginBottom: 9 }}>
               {[['rank','RANK'],['pts','PTS'],['wl','W-L']].map(function(pair) {
@@ -442,13 +377,14 @@ export default function ShowcaseTab(p) {
               <div style={hTitle}>QUARTERFINALS</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginTop: 3, letterSpacing: 1.2 }}>JUNE 7–8 · BEST OF 7</div>
             </div>
+            {QF.length === 0 && (
+              <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 14, padding: '28px 12px' }}>No matches scheduled yet.</div>
+            )}
             {QF.map(function(match) {
               var stA   = getState(match.a);
               var stB   = getState(match.b);
               var sc    = scores[match.id];
               var isL   = liveM === match.id;
-              var isU   = unlocked[match.id];
-              var price = parseFloat(match.ppv) || 4.99;
               var vt    = votes[match.id];
               var myV   = myVotes[match.id];
               if (!stA || !stB) return null;
@@ -456,7 +392,6 @@ export default function ShowcaseTab(p) {
                 <div key={match.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (isL ? 'rgba(255,26,60,.5)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 10, padding: '12px', marginBottom: 10 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                     <div style={{ background: isL ? 'rgba(192,24,56,.22)' : 'transparent', border: '1px solid ' + (isL ? '#C01838' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: isL ? '#FF6B81' : 'var(--muted)', letterSpacing: 1 }}>{isL ? '🔴 LIVE' : match.date}</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)' }}>PPV ${price.toFixed(2)}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
@@ -474,32 +409,6 @@ export default function ShowcaseTab(p) {
                       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>#{stB.rank}</div>
                       {isL && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 30, color: '#E8FF47', lineHeight: 1 }}>{sc.b}</div>}
                     </div>
-                  </div>
-                  <div style={{ marginTop: 10 }}>
-                    {!isU ? (
-                      <button
-                        onClick={function() {
-                          setUnlocked(function(u) { return Object.assign({}, u, { [match.id]: true }); });
-                          var earn = '$' + (Math.floor(price * CREATOR * 100) / 100).toFixed(2);
-                          if (addToast) addToast('Match unlocked! 🔓 ' + earn + ' to you', 'success');
-                        }}
-                        style={{ width: '100%', padding: '10px', background: 'linear-gradient(135deg,#800020,var(--gold))', border: 'none', borderRadius: 8, color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 1.2, cursor: 'pointer' }}>
-                        🔓 UNLOCK PPV ${price.toFixed(2)}
-                      </button>
-                    ) : (
-                      <button
-                        onClick={function() {
-                          if (liveM === match.id) {
-                            setLiveM(null);
-                          } else {
-                            setScores(function(prev) { return Object.assign({}, prev, { [match.id]: { a: 0, b: 0 } }); });
-                            setLiveM(match.id);
-                          }
-                        }}
-                        style={{ width: '100%', padding: '10px', background: isL ? 'rgba(192,24,56,.15)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (isL ? '#C01838' : 'transparent'), borderRadius: 8, color: isL ? '#FF6B81' : '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 1.2, cursor: 'pointer' }}>
-                        {isL ? '■ STOP MATCH' : '▶ SIMULATE MATCH'}
-                      </button>
-                    )}
                   </div>
                   <div style={{ marginTop: 9 }}>
                     <div style={{ height: 5, borderRadius: 3, overflow: 'hidden', display: 'flex', marginBottom: 3 }}>

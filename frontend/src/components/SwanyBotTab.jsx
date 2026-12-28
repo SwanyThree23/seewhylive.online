@@ -79,6 +79,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
   var pollTimerRef = useRef(null);
   var [pastPolls,      setPastPolls]      = useState([]);
   var [scheduledMsgs,  setScheduledMsgs]  = useState([]);
+  var schedTimers = useRef({});
   var [schedMsg,       setSchedMsg]       = useState('');
   var [schedDelay,     setSchedDelay]     = useState(5);
   var [showSchedForm,  setShowSchedForm]  = useState(false);
@@ -224,17 +225,20 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
     var fireAt = Date.now() + schedDelay * 60 * 1000;
     var msg = schedMsg.trim();
     setScheduledMsgs(function(prev) { return prev.concat([{ id: id, msg: msg, fireAt: fireAt, fired: false }]); });
-    setTimeout(function() {
+    schedTimers.current[id] = setTimeout(function() {
+      delete schedTimers.current[id];
       if (socket) socket.emit('bot-manual-message', { roomId: roomId, message: msg });
       setScheduledMsgs(function(prev) { return prev.map(function(s) { return s.id === id ? Object.assign({}, s, { fired: true }) : s; }); });
       if (addToast) addToast('⏰ Scheduled bot message sent!', 'success');
     }, schedDelay * 60 * 1000);
     setSchedMsg('');
     setShowSchedForm(false);
-    if (addToast) addToast('⏰ Scheduled in ' + schedDelay + ' min', 'success');
+    if (addToast) addToast('⏰ Scheduled in ' + schedDelay + ' min. Keep SeeWhy LIVE open until then.', 'success');
   }
 
   var cancelScheduled = function(id) {
+    // Stop the timer too: before, a cancelled message was still sent.
+    if (schedTimers.current[id]) { clearTimeout(schedTimers.current[id]); delete schedTimers.current[id]; }
     setScheduledMsgs(function(prev) { return prev.filter(function(s) { return s.id !== id; }); });
   }
 
