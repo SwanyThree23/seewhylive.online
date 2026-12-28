@@ -868,7 +868,17 @@ var comicArt = require('./lib/comicArt').create({
     try { return require('./lib/billing').PLANS[billing.planFor(u).plan].limits.comicsPerDay || 0; } catch (e) { return 0; }
   },
 });
-app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook, comic: comicArt }));
+// 🌙 Video maker (lib/videoPlan.js, lib/videoRender.js): plan, then make the MP4 in the background.
+var videoPlans = require('./lib/videoPlan').create({ db: db, remix: showRemix });
+var videoRender = require('./lib/videoRender').create({
+  db: db, plans: videoPlans, remix: showRemix, logger: logger, dir: path.join(require('path').dirname(DB_PATH), 'video-maker'),
+  get tts() { return process.env.OPENAI_API_KEY ? _remixTts : null; },
+  get draw() { return process.env.OPENAI_API_KEY ? _comicDraw : null; },
+  // AI pictures cost money: always the real plan, like comic pictures.
+  picturesPerDay: function(u) { try { return require('./lib/billing').PLANS[billing.planFor(u).plan].limits.comicsPerDay || 0; } catch (e) { return 0; } },
+  songPath: function(u, songId) { try { return showRemix.audioPath(u, songId); } catch (e) { return null; } },
+});
+app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook, comic: comicArt, video: videoPlans, render: videoRender }));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe
 // their feed on the server instead (lib/ingestTranscriber.js), unless the
 // host's browser is already sending lines. Needs OPENAI_API_KEY; set
@@ -890,6 +900,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
   res.on('finish', function() {
     if (res.statusCode !== 200 || !uid || uid === 'anon') return;
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
+    try { videoRender.purgeUser(uid); } catch (e) { logger.warn('[account-delete] video purge: ' + e.message); }
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { stageTxPref.purgeUser(uid); } catch (e) { logger.warn('[account-delete] stage transcript: ' + e.message); }
     try { telegram.purgeUser(uid); } catch (e) { logger.warn('[account-delete] telegram: ' + e.message); }

@@ -63,7 +63,21 @@ module.exports = function(remix, opts) {
   router.post('/studio/shorts', planGate, aiLimit, wrap(async function(req, res) { res.json(await shorts.make(uid(req), req.body || {})); }));
   router.delete('/studio/shorts/:id', wrap(function(req, res) { shorts.remove(uid(req), req.params.id); res.json({ ok: true }); }));
   // 🌙 Video maker (lib/videoPlan.js): titles and an editable script, one shot per sentence.
-  var video = require('../lib/videoPlan').create({ db: remix.db, remix: remix });
+  var video = o.video || require('../lib/videoPlan').create({ db: remix.db, remix: remix });
+  // Step 2 (lib/videoRender.js): make the MP4 in the background; pause, adjust, resume.
+  var render = o.render;
+  if (render) {
+    router.get('/video/render', wrap(function(req, res) { res.json(Object.assign({ renders: render.list(uid(req), req.query.plan ? String(req.query.plan) : '') }, render.status(uid(req)))); }));
+    router.post('/video/plans/:id/render', planGate, aiLimit, wrap(function(req, res) { res.json(render.start(uid(req), req.params.id, req.body || {})); }));
+    router.post('/video/render/:rid/pause', wrap(function(req, res) { res.json(render.pause(uid(req), req.params.rid)); }));
+    router.post('/video/render/:rid/resume', planGate, wrap(function(req, res) { res.json(render.resume(uid(req), req.params.rid)); }));
+    router.delete('/video/render/:rid', wrap(function(req, res) { render.remove(uid(req), req.params.rid); res.json({ ok: true }); }));
+    router.get('/video/render/:rid/video', wrap(function(req, res) {
+      var f = render.videoPath(uid(req), req.params.rid);
+      if (req.query.download) res.attachment('video.mp4');
+      res.type('video/mp4').sendFile(f);
+    }));
+  }
   router.get('/video/plans', wrap(function(req, res) { res.json({ plans: video.list(uid(req)), formats: require('../lib/videoPlan').FORMATS }); }));
   router.post('/video/ideas', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.ideas(uid(req), req.body || {})); }));
   router.post('/video/plans', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.script(uid(req), req.body || {})); }));

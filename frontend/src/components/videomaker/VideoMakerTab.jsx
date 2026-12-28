@@ -41,6 +41,108 @@ var ui = {
   label: { fontSize: 12, fontWeight: 700, color: 'var(--muted)', margin: '12px 0 6px' },
 };
 
+var STEP = { voice: 'Recording the voice', pictures: 'Making AI pictures', render: 'Putting it together', done: 'Done' };
+
+// Step 2: make the MP4 in the background (server: lib/videoRender.js).
+function MakeVideo(props) {
+  var planId = props.planId;
+  var [st, setSt] = useState(null);
+  var [jobs, setJobs] = useState([]);
+  var [songs, setSongs] = useState([]);
+  var [voice, setVoice] = useState('nova');
+  var [pictures, setPictures] = useState(true);
+  var [songId, setSongId] = useState('');
+  var [shape, setShape] = useState('vertical');
+  var [busy, setBusy] = useState(false);
+  var [urls, setUrls] = useState({});
+  var load = function() {
+    return api('/video/render?plan=' + encodeURIComponent(planId)).then(function(d) { setSt(d); setJobs(d.renders || []); if (!d.voice) setVoice('none'); return d; }, function() {});
+  };
+  useEffect(function() {
+    load();
+    api('/studio/songs').then(function(d) { setSongs(d.songs || []); }, function() {});
+  }, [planId]);
+  var active = jobs.some(function(j) { return j.status === 'queued' || j.status === 'running'; });
+  useEffect(function() {
+    if (!active) return;
+    var t = setInterval(load, 3000);
+    return function() { clearInterval(t); };
+  }, [active, planId]);
+  useEffect(function() { return function() { Object.keys(urls).forEach(function(k) { URL.revokeObjectURL(urls[k]); }); }; }, []);
+  var start = function() {
+    if (props.dirty) { props.toast && props.toast('Save your script changes first', 'error'); return; }
+    setBusy(true);
+    api('/video/plans/' + encodeURIComponent(planId) + '/render', 'POST', { voice: voice, pictures: pictures, songId: songId || null, shape: shape })
+      .then(function() { setBusy(false); load(); props.toast && props.toast('Started. You can close this page: it keeps going.', 'success'); }, function(e) { setBusy(false); props.toast && props.toast(e.upgrade ? 'The video maker comes with the Creator plan and up.' : e.message, 'error'); });
+  };
+  var act = function(j, what) {
+    var req = what === 'delete' ? api('/video/render/' + encodeURIComponent(j.id), 'DELETE') : api('/video/render/' + encodeURIComponent(j.id) + '/' + what, 'POST');
+    req.then(load, function(e) { props.toast && props.toast(e.message, 'error'); });
+  };
+  var watch = function(j) {
+    fetch('/api/remix/video/render/' + encodeURIComponent(j.id) + '/video', { headers: auth() }).then(function(r) { if (!r.ok) throw new Error(); return r.blob(); })
+      .then(function(b) { setUrls(function(u) { var n = Object.assign({}, u); n[j.id] = URL.createObjectURL(b); return n; }); }, function() { props.toast && props.toast('Couldn’t load the video. Try again.', 'error'); });
+  };
+  return (
+    <div style={ui.card} data-testid="vm-make">
+      <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)' }}>🌙 Make the video</div>
+      <p style={Object.assign({}, ui.note, { margin: '4px 0 8px' })}>Makes a rough cut in the background: the voice, AI pictures for ✨ shots, and captions. Shots you film or bring show as labelled cards to swap in your editor. You can close this page, pause any time, change the script and resume.</p>
+      {st && (
+        <div>
+          <div style={ui.label}>Voice</div>
+          <select data-testid="vm-voice" value={voice} onChange={function(e) { setVoice(e.target.value); }} style={Object.assign({}, ui.input, { width: 'auto' })}>
+            <option value="none">No voice (text and music)</option>
+            {st.voice && (st.voices || []).map(function(v) { return <option key={v} value={v}>AI voice: {v}</option>; })}
+          </select>
+          {!st.voice && <div style={Object.assign({}, ui.note, { margin: '6px 0 0' })}>AI voices aren’t switched on for this server yet.</div>}
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0 0', fontSize: 14, color: st.pictures ? 'var(--text)' : 'var(--muted)' }}>
+            <input type="checkbox" data-testid="vm-pictures" disabled={!st.pictures} checked={st.pictures && pictures} onChange={function(e) { setPictures(e.target.checked); }} style={{ width: 20, height: 20 }} />
+            Make AI pictures for ✨ shots (up to {st.maxPictures})
+          </label>
+          {!st.pictures && <div style={Object.assign({}, ui.note, { margin: '4px 0 0 28px' })}>{st.picturesNote} ✨ shots will show as described cards.</div>}
+          <div style={ui.label}>Music</div>
+          <select data-testid="vm-song" value={songId} onChange={function(e) { setSongId(e.target.value); }} style={Object.assign({}, ui.input, { width: 'auto' })}>
+            <option value="">No music</option>
+            {songs.map(function(x) { return <option key={x.id} value={x.id}>🎵 {x.title}</option>; })}
+          </select>
+          {songs.length === 0 && <div style={Object.assign({}, ui.note, { margin: '6px 0 0' })}>Make a song in Music Studio to put your own music under it.</div>}
+          <div style={ui.label}>Shape</div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {[['vertical', '📱 Vertical (Shorts, Reels)'], ['wide', '🖥 Wide (YouTube)']].map(function(x) { return <button key={x[0]} type="button" style={ui.pill(shape === x[0])} onClick={function() { setShape(x[0]); }}>{x[1]}</button>; })}
+          </div>
+          <div style={{ height: 12 }} />
+          <button type="button" data-testid="vm-start" style={Object.assign({}, ui.btn, { width: '100%' }, busy ? { opacity: .6 } : {})} disabled={busy} onClick={start}>🌙 Make it</button>
+          <div style={Object.assign({}, ui.note, { margin: '6px 0 0', textAlign: 'center' })}>{st.left} of {st.perDay} videos left today.</div>
+        </div>
+      )}
+      {jobs.map(function(j) {
+        var pct = j.total ? Math.round(j.done / j.total * 100) : 0;
+        return (
+          <div key={j.id} data-testid="vm-job" style={{ borderTop: '1px solid var(--dim)', marginTop: 12, paddingTop: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div data-testid="vm-job-status" style={{ flex: 1, fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
+                {j.status === 'done' ? '✓ Ready' : j.status === 'failed' ? '⚠ Stopped' : j.status === 'paused' ? '⏸ Paused' : j.status === 'queued' ? '⏳ Waiting its turn' : (STEP[j.step] || 'Working') + '… ' + j.done + ' of ' + j.total}
+              </div>
+              {(j.status === 'running' || j.status === 'queued') && <button type="button" data-testid="vm-pause" style={ui.ghost} onClick={function() { act(j, 'pause'); }}>Pause</button>}
+              {(j.status === 'paused' || j.status === 'failed') && <button type="button" data-testid="vm-resume" style={ui.ghost} onClick={function() { act(j, 'resume'); }}>Resume</button>}
+              <button type="button" aria-label="Delete this video" style={ui.ghost} onClick={function() { if (window.confirm('Delete this video?')) act(j, 'delete'); }}>🗑</button>
+            </div>
+            {j.status === 'running' && <div style={{ height: 6, borderRadius: 3, background: 'var(--dim)', marginTop: 8, overflow: 'hidden' }}><div style={{ width: pct + '%', height: '100%', background: 'var(--gold)', transition: 'width .4s' }} /></div>}
+            {(j.error || j.note) && <div style={Object.assign({}, ui.note, { margin: '6px 0 0' })}>{j.error || j.note}</div>}
+            {j.status === 'paused' && <div style={Object.assign({}, ui.note, { margin: '6px 0 0' })}>Change the script above if you like, save, then Resume: unchanged lines are kept.</div>}
+            {j.hasVideo && (urls[j.id] ? (
+              <div style={{ marginTop: 8 }}>
+                <video data-testid="vm-video" src={urls[j.id]} controls playsInline style={{ width: '100%', maxHeight: 520, borderRadius: 10, background: '#000' }} />
+                <a href={urls[j.id]} download="video.mp4" style={Object.assign({}, ui.ghost, { display: 'inline-flex', alignItems: 'center', marginTop: 6, textDecoration: 'none' })}>⬇ Download</a>
+              </div>
+            ) : <button type="button" data-testid="vm-watch" style={Object.assign({}, ui.ghost, { marginTop: 8 })} onClick={function() { watch(j); }}>▶ Watch</button>)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function LaunchPlan(props) {
   var key = 'sw_video_days_' + props.planId;
   var [done, setDone] = useState(function() { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { return {}; } });
@@ -137,6 +239,7 @@ function ScriptEditor(props) {
         <button type="button" data-testid="vm-save" style={Object.assign({}, ui.btn, { flex: 1 }, dirty ? {} : { opacity: .55 })} disabled={!dirty || saving} onClick={save}>{saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</button>
         <button type="button" style={ui.ghost} onClick={function() { copy(desc, 'Description'); }}>Copy description</button>
       </div>
+      <MakeVideo planId={p.id} dirty={dirty} toast={props.toast} />
       <LaunchPlan planId={p.id} />
     </div>
   );
