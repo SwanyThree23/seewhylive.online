@@ -45,6 +45,7 @@ import CoStreamSheet from './CoStreamSheet.jsx';
 import LoungeSheet from './LoungeSheet.jsx';
 import { LiveShopStrip, LiveShopSheet } from './LiveShop.jsx';
 import AutopilotRoomSheet from './autopilot/AutopilotRoomSheet.jsx';
+import AutopilotVoice from './autopilot/AutopilotVoice.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
@@ -9665,6 +9666,7 @@ export default function LiveRoomPage({
       )}
       {showLounge && <LoungeSheet socket={socket} onClose={function() { setShowLounge(false); }} />}
       {showShop && canModChat && <LiveShopSheet socket={socket} shop={liveShop} onClose={function() { setShowShop(false); }} />}
+      <AutopilotVoice socket={socket} role={role} />
       {showAutopilot && <AutopilotRoomSheet socket={socket} onClose={function() { setShowAutopilot(false); }} />}
       {showShareSheet && (
         <ShareSheet

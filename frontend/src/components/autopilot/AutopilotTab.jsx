@@ -58,7 +58,7 @@ export default function AutopilotTab(props) {
   var setType = function (part, type) {
     var base = part === 'trigger'
       ? { type: type, minutes: type === 'every' ? 20 : type === 'after' ? 30 : undefined, word: type === 'keyword' ? 'link' : undefined, count: type === 'viewers_reach' ? 25 : undefined, minCents: type === 'gift' ? 0 : undefined }
-      : { type: type, text: type === 'chat' ? 'Thanks for being here, {name}!' : type === 'telegram' ? '🔴 I’m live: {title}' : type === 'offer' ? '10% off while we’re live' : undefined,
+      : { type: type, lang: type === 'speak' ? 'en' : undefined, text: type === 'speak' ? 'Welcome to {title}!' : type === 'chat' ? 'Thanks for being here, {name}!' : type === 'telegram' ? '🔴 I’m live: {title}' : type === 'offer' ? '10% off while we’re live' : undefined,
           prompt: type === 'ai_chat' ? 'Ask the viewers one fun question about the show.' : undefined, minutes: type === 'offer' ? 30 : undefined, code: type === 'offer' ? 'LIVE10' : undefined,
           linkId: type === 'spotlight' ? ((d.products[0] || {}).id || '') : undefined, keyword: type === 'spotlight' ? 'LINK' : undefined, url: type === 'pin_link' || type === 'open_page' ? 'https://' : undefined, title: type === 'pin_link' || type === 'open_page' ? '' : undefined };
     setForm(function (f) { var n = Object.assign({}, f); n[part] = base; return n; });
@@ -140,8 +140,12 @@ export default function AutopilotTab(props) {
               <select data-testid="ap-do" style={ui.input} value={form.action.type} onChange={function (e) { setType('action', e.target.value); }}>{DO.map(function (w) { return <option key={w[0]} value={w[0]}>{w[1]}</option>; })}</select></label>
             {(form.action.type === 'chat' || form.action.type === 'telegram') && <label><span style={ui.label}>Message</span>{input('action', 'text', { maxLength: form.action.type === 'chat' ? 280 : 500, 'data-testid': 'ap-text' })}
               <span style={ui.note}>You can use {'{name}'} (the viewer), {'{title}'} (your show), {'{viewers}'} and {'{host}'}.</span></label>}
-            {form.action.type === 'chat' && <fieldset data-testid="ap-langs" style={{ border: 'none', padding: 0, margin: 0 }}>
-              <span style={ui.label}>🌍 Also post it in (up to 4, the AI translates)</span>
+            {form.action.type === 'speak' && <>
+              <label><span style={ui.label}>What to say (in this language)</span>{input('action', 'text', { maxLength: 200, 'data-testid': 'ap-say' })}</label>
+              <label><span style={ui.label}>Language</span><select data-testid="ap-say-lang" style={ui.input} value={form.action.lang || 'en'} onChange={function (e) { set('action', 'lang', e.target.value); }}>{LANGS.map(function (l) { return <option key={l[0]} value={l[0]}>{l[1]}</option>; })}</select></label>
+              <span style={ui.note}>Each viewer’s device reads it aloud in its own voice (no extra cost). It’s in chat too, and viewers can mute it.</span></>}
+            {(form.action.type === 'chat' || form.action.type === 'speak') && <fieldset data-testid="ap-langs" style={{ border: 'none', padding: 0, margin: 0 }}>
+              <span style={ui.label}>🌍 Also {form.action.type === 'speak' ? 'say' : 'post'} it in (up to 4, the AI translates)</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{LANGS.map(function (l) {
                 var on = (form.action.langs || []).indexOf(l[0]) >= 0;
                 var full = !on && (form.action.langs || []).length >= 4;

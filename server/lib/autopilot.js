@@ -48,6 +48,7 @@ var ACTIONS = {
   telegram: { label: 'Post to my Telegram' },
   open_page: { label: 'Open a web page for everyone' },
   shuffle_tables: { label: 'Mix the lounge tables' },
+  speak: { label: 'Say it out loud' },
 };
 // Languages a chat message can also be posted in (the AI translates).
 var LANGS = { en: 'English', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ar: 'Arabic', ru: 'Russian', hi: 'Hindi', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', it: 'Italian' };
@@ -87,17 +88,24 @@ function cleanRule(r) {
     if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The link must start with https://' };
   }
   if (act.type === 'telegram') { act.text = text(a.text, 500); if (!act.text) return { error: 'Write the Telegram post' }; }
+  if (act.type === 'speak') {
+    act.text = text(a.text, 200); if (!act.text) return { error: 'Write what Autopilot should say' };
+    act.lang = LANGS[a.lang] ? String(a.lang) : 'en';
+    var sl = Array.isArray(a.langs) ? a.langs.map(String).filter(function(l, i, all) { return LANGS[l] && l !== act.lang && all.indexOf(l) === i; }) : [];
+    if (sl.length > 4) return { error: 'Up to 4 extra languages' };
+    if (sl.length) act.langs = sl;
+  }
   if (act.type === 'open_page') {
     act.url = text(a.url, 500); act.title = text(a.title, 60);
     if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The page must start with https://' };
   }
-  if (trig.type === 'live_end' && ['spotlight', 'offer', 'pin_link', 'ai_chat', 'open_page', 'shuffle_tables'].indexOf(act.type) >= 0) return { error: 'After the show ends, only a chat message or a Telegram post makes sense' };
+  if (trig.type === 'live_end' && ['spotlight', 'offer', 'pin_link', 'ai_chat', 'open_page', 'shuffle_tables', 'speak'].indexOf(act.type) >= 0) return { error: 'After the show ends, only a chat message or a Telegram post makes sense' };
   return { trigger: trig, action: act, name: text(r.name, 60) };
 }
 
 // "Welcome {name}!" → filled in. Only these names, nothing else.
 function fill(tpl, ctx) {
-  return String(tpl || '').replace(/\{(name|title|viewers|host)\}/g, function(_, k) { return ctx && ctx[k] != null && ctx[k] !== '' ? String(ctx[k]) : (k === 'name' ? 'everyone' : ''); }).replace(/\s+/g, ' ').trim();
+  return String(tpl || '').replace(/\{(name|title|viewers|host)\}/g, function(_, k) { return ctx && ctx[k] != null && ctx[k] !== '' ? String(ctx[k]) : ({ name: 'everyone', title: 'the show', host: 'your host' }[k] || ''); }).replace(/\s+/g, ' ').trim();
 }
 function names(list) {
   var l = list.slice(0, GREET_MAX);
@@ -252,6 +260,9 @@ var TEMPLATES = [
   { id: 'networking', label: '🔀 Networking rounds', rules: [
     { name: 'Mix the tables', trigger: { type: 'every', minutes: 10 }, action: { type: 'shuffle_tables' } },
     { name: 'Round heads-up', trigger: { type: 'every', minutes: 10 }, action: { type: 'chat', text: 'New round! You\u2019ve been moved to a new table. Say hi 👋' } } ] },
+  { id: 'voice', label: '🔊 Spoken welcome', rules: [
+    { name: 'Say hello out loud', trigger: { type: 'live_start' }, action: { type: 'speak', text: 'Welcome to {title}! Grab a seat, we are live.', lang: 'en', langs: ['es', 'fr'] } },
+    { name: 'Spoken thank-you', trigger: { type: 'gift', minCents: 500 }, action: { type: 'speak', text: 'Thank you {name}!', lang: 'en' } } ] },
   { id: 'ai_hype', label: '✨ AI keeps the chat going', rules: [
     { name: 'AI conversation starter', trigger: { type: 'every', minutes: 25 }, action: { type: 'ai_chat', prompt: 'Ask the viewers one fun, short question about the show.' } },
     { name: 'AI hello on "hi"', trigger: { type: 'keyword', word: 'hi' }, action: { type: 'ai_chat', prompt: 'Say a short, warm hello back to {name}.' } } ] },

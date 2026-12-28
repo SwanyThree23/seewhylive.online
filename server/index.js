@@ -6451,6 +6451,21 @@ var autopilot = _autopilotLib.create({
       io.to(roomId).emit('watch-party-url', { videoId: rm.watchParty.videoId, url: rm.watchParty.url, type: rm.watchParty.type, urlDomain: host });
       return { said: 'Opened ' + (a.title || host) + ' for everyone' };
     }
+    if (a.type === 'speak') {
+      // 🔊 Read aloud by each viewer's own device (browser voice, any language it has); viewers can mute it.
+      var say = _autopilotLib.fill(a.text, ctx);
+      var lines = [{ lang: a.lang, text: say }];
+      var send = function() {
+        io.to(roomId).emit('autopilot:speak', { id: uuidv4(), lines: lines });
+        lines.forEach(function(l) { _autopilotSay(roomId, '🔊 ' + (lines.length > 1 ? '[' + l.lang.toUpperCase() + '] ' : '') + l.text); });
+        return { said: '🔊 ' + say + (lines.length > 1 ? ' (+ ' + lines.slice(1).map(function(l) { return l.lang.toUpperCase(); }).join(', ') + ')' : '') };
+      };
+      if (!a.langs || !a.langs.length) return send();
+      return autopilotAi.translate(roomId, say, a.langs).then(function(tr) {
+        a.langs.forEach(function(l) { if (tr[l]) lines.push({ lang: l, text: tr[l] }); });
+        return send();
+      }, function() { return send(); });
+    }
     if (a.type === 'shuffle_tables') {
       var mix = _loungeShuffle(roomId);
       if (!mix.ok) throw new Error(mix.error || 'No lounge tables to mix');

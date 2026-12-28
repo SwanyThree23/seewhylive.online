@@ -26,6 +26,7 @@ test('rules are checked before saving', () => {
   assert.deepStrictEqual(c({ trigger: { type: 'keyword', word: '#Merch' }, action: { type: 'chat', text: 'hi' } }).trigger, { type: 'keyword', word: 'merch' });
   assert.strictEqual(ap.fill('Hi {name}, welcome to {title}! {secret}', { name: 'Ana', title: 'Jam' }), 'Hi Ana, welcome to Jam! {secret}');
   assert.strictEqual(ap.fill('Hi {name}', {}), 'Hi everyone');
+  assert.strictEqual(ap.fill('Welcome to {title}!', { title: '' }), 'Welcome to the show!');
   assert.strictEqual(ap.names(['A', 'B', 'C']), 'A, B and C');
   assert.strictEqual(ap.names(['A', 'B', 'C', 'D', 'E', 'F', 'G']), 'A, B, C, D, E and 2 more');
 });
@@ -166,4 +167,12 @@ test('AI translate: only asked languages, tidied, paid models', async () => {
     assert.strictEqual(calls[0].allowFree, false);
     assert.match(calls[0].messages[0].content, /es = Spanish, fr = French/);
   } finally { if (prev === undefined) delete process.env.OPENROUTER_API_KEY; else process.env.OPENROUTER_API_KEY = prev; }
+});
+
+test('speak: checked, the main language is never repeated, not after the show', () => {
+  const c = ap.cleanRule;
+  assert.deepStrictEqual(c({ trigger: { type: 'live_start' }, action: { type: 'speak', text: ' Hola {name} ', lang: 'es', langs: ['es', 'en'] } }).action, { type: 'speak', text: 'Hola {name}', lang: 'es', langs: ['en'] });
+  assert.strictEqual(c({ trigger: { type: 'live_start' }, action: { type: 'speak', text: 'Hi', lang: 'klingon' } }).action.lang, 'en');
+  assert.match(c({ trigger: { type: 'live_start' }, action: { type: 'speak', text: '' } }).error, /say/);
+  assert.match(c({ trigger: { type: 'live_end' }, action: { type: 'speak', text: 'Bye' } }).error, /After the show ends/);
 });
