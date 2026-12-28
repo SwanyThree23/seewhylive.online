@@ -3,7 +3,7 @@ import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { API_BASE as INGEST_API, ensureMediaToken, authHeaders } from '@/lib/ingestApi';
 import WaitingScreenEditor from '@/components/live/WaitingScreenEditor';
 import { useLinkViewers, ViewerCountBadge, ViewerStack } from '@/components/live/LinkViewers';
-import { EXPIRY_OPTIONS, expiryHours, iframeSnippet, qrFileName, expiryNote, shareTargets, initials } from '@/lib/watchLink';
+import { EXPIRY_OPTIONS, expiryHours, iframeSnippet, qrFileName, expiryNote, shareTargets, initials, targetAction, visibleTargets, copiedNote, isPhoneUA } from '@/lib/watchLink';
 import { drawBrandedQr } from '@/lib/brandedQr';
 
 // The viewer-link row: pick how long the link lasts, then copy it, copy an
@@ -138,6 +138,7 @@ export default function WatchLinkShare(props) {
   var roomName = props.roomName || 'My live stream';
 
   var [expiry, setExpiry] = useState('never');
+  var [moreApps, setMoreApps] = useState(false);
   var [minted, setMinted] = useState({}); // expiry id -> { url, expiresAt }, per plain link
   var [minting, setMinting] = useState(false);
   var [error, setError] = useState('');
@@ -226,15 +227,14 @@ export default function WatchLinkShare(props) {
 
   function shareTo(t) {
     if (!url) return;
-    if (t.href) { window.open(t.href, '_blank', 'noopener,noreferrer,width=620,height=520'); return; }
-    // Phones: the system share sheet reaches Instagram and TikTok directly.
-    if (t.site && navigator.share && /mobi|android|iphone|ipad/i.test(navigator.userAgent)) {
-      navigator.share({ title: roomName, text: t.copy, url: url }).catch(function () {});
-      return;
-    }
+    var act = targetAction(t, { canNativeShare: !!navigator.share, isPhone: isPhoneUA(navigator.userAgent) });
+    if (act === 'open') { window.open(t.href, '_blank', 'noopener,noreferrer,width=620,height=520'); return; }
+    if (act === 'go') { window.location.href = t.app || t.href; return; }
+    // Phones: the system share sheet reaches Signal, Instagram, TikTok and the rest.
+    if (act === 'native') { navigator.share({ title: roomName, text: t.copy, url: url }).catch(function () {}); return; }
     copyText(t.copy).then(function () {
       flash('share-' + t.id);
-      if (t.site) window.open(t.site, '_blank', 'noopener,noreferrer');
+      if (act === 'copy-open') window.open(t.site, '_blank', 'noopener,noreferrer');
     }, function () {});
   }
 
@@ -304,16 +304,20 @@ export default function WatchLinkShare(props) {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }} data-testid="watch-share-to">
         <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: COND, letterSpacing: '0.1em' }}>SHARE TO</span>
-        {shareTargets(url || plainUrl, props.streamTitle).map(function (t) {
+        {visibleTargets(shareTargets(url || plainUrl, props.streamTitle), { isPhone: isPhoneUA(navigator.userAgent) }).filter(function (t) { return moreApps || t.primary; }).map(function (t) {
           var done = copied === 'share-' + t.id;
           return (
             <button key={t.id} type="button" onClick={function () { shareTo(t); }} disabled={!url} data-testid={'share-' + t.id}
-              title={t.site ? 'Copies a caption with your link, then opens ' + t.label : undefined}
+              title={t.copy && !t.href ? 'Copies a message with your link' + (t.site ? ', then opens ' + t.label : '') : undefined}
               style={{ padding: '4px 10px', borderRadius: 14, border: '1px solid ' + (done ? 'rgba(109,191,126,0.4)' : 'rgba(255,255,255,0.14)'), background: done ? 'rgba(109,191,126,0.1)' : 'rgba(255,255,255,0.04)', color: done ? '#6DBF7E' : 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 700, fontFamily: COND, letterSpacing: '0.04em', cursor: 'pointer' }}>
-              {done ? '✓ Caption copied' : t.label}
+              {done ? copiedNote(t) : t.label}
             </button>
           );
         })}
+        <button type="button" data-testid="share-more-apps" aria-expanded={moreApps} onClick={function () { setMoreApps(!moreApps); }}
+          style={{ padding: '4px 10px', borderRadius: 14, border: '1px dashed rgba(255,255,255,0.2)', background: 'transparent', color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: 700, fontFamily: COND, letterSpacing: '0.04em', cursor: 'pointer' }}>
+          {moreApps ? 'Fewer' : '+ More apps'}
+        </button>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>

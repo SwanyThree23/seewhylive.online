@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { viewerShareTargets, isPhoneUA, roomQrFileName, targetAction } from '../../viewerShare.js';
+import { viewerShareTargets, isPhoneUA, roomQrFileName, targetAction, visibleTargets, copiedNote } from '../../viewerShare.js';
 import { guestLinksText, linkCount, fetchCohostTokens } from '../../guestLinks.js';
 
 // Viewer-room share sheet: QR, the same X / Instagram / TikTok / DM targets as
@@ -13,6 +13,7 @@ var ShareSheet = function (props) {
   var title = props.title || '';
   var onClose = props.onClose;
   var [done, setDone] = useState('');
+  var [moreApps, setMoreApps] = useState(false);
   var qrWrap = useRef(null);
   // "Send to" people I already talk with in DMs (server: /api/share/*).
   var [people, setPeople] = useState(null);
@@ -91,6 +92,7 @@ var ShareSheet = function (props) {
   function shareTo(t) {
     var act = targetAction(t, { canNativeShare: !!navigator.share, isPhone: isPhoneUA(navigator.userAgent) });
     if (act === 'open') { window.open(t.href, '_blank', 'noopener,noreferrer,width=620,height=520'); return; }
+    if (act === 'go') { window.location.href = t.app || t.href; return; }
     if (act === 'native') { navigator.share({ title: title, text: t.copy, url: shareUrl }).catch(function () {}); return; }
     copyText(t.copy).then(function () {
       flash('share-' + t.id);
@@ -167,16 +169,24 @@ var ShareSheet = function (props) {
           {navigator.share && isPhoneUA(navigator.userAgent) && (
             <button type="button" onClick={function () { navigator.share({ title: title, url: shareUrl }).catch(function () {}); }} style={pill(false)}>More…</button>
           )}
-          {viewerShareTargets(shareUrl, title, props.hostName, props.isHost).map(function (t) {
-            var on = done === 'share-' + t.id;
-            return (
-              <button key={t.id} type="button" data-testid={'viewer-share-' + t.id} onClick={function () { shareTo(t); }}
-                title={t.site ? 'Copies a caption with the link, then opens ' + t.label : undefined}
-                style={pill(on)}>
-                {on ? '✓ Caption copied' : t.label}
+          {(function () {
+            var all = visibleTargets(viewerShareTargets(shareUrl, title, props.hostName, props.isHost), { isPhone: isPhoneUA(navigator.userAgent) });
+            var shown = moreApps ? all : all.filter(function (t) { return t.primary; });
+            return shown.map(function (t) {
+              var on = done === 'share-' + t.id;
+              return (
+                <button key={t.id} type="button" data-testid={'viewer-share-' + t.id} onClick={function () { shareTo(t); }}
+                  title={t.copy && !t.href ? 'Copies a message with the link' + (t.site ? ', then opens ' + t.label : '') : undefined}
+                  style={pill(on)}>
+                  {on ? copiedNote(t) : t.label}
+                </button>
+              );
+            }).concat([
+              <button key="more-apps" type="button" data-testid="viewer-share-more-apps" aria-expanded={moreApps} onClick={function () { setMoreApps(!moreApps); }} style={pill(false)}>
+                {moreApps ? 'Fewer' : '+ More apps'}
               </button>
-            );
-          })}
+            ]);
+          })()}
         </div>
 
         <div style={{ display: 'flex', gap: 8, minHeight: 44 }}>
