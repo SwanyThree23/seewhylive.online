@@ -6327,7 +6327,7 @@ var _releasePage = require('./lib/releasePage');
 var _RELEASE_LABELS = {}; require('./lib/releaseLinks').SERVICES.forEach(function(s) { _RELEASE_LABELS[s.id] = s.label; });
 var _releaseOrigin = String(process.env.RELEASE_LINK_ORIGIN || _appUrl).replace(/\/+$/, '');
 function _releaseSrc(q) { return { source: q.utm_source || q.s || '', campaign: q.utm_campaign || q.c || '' }; }
-app.get('/l/:slug', function(req, res) {
+app.get(['/l/:slug', '/api/l/:slug'], function(req, res) {
   var page = releases.bySlug(req.params.slug);
   res.set('Cache-Control', 'no-store');
   if (!page) return res.status(404).type('text/plain').send('This link doesn\u2019t exist (or was deleted).');
@@ -6336,16 +6336,16 @@ app.get('/l/:slug', function(req, res) {
   var nonce = crypto.randomBytes(16).toString('base64');
   res.set('Content-Security-Policy', _releasePage.csp(nonce, !!page.pixelId));
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.type('html').send(_releasePage.render(page, { services: _RELEASE_LABELS, src: src, nonce: nonce, origin: _releaseOrigin }));
+  res.type('html').send(_releasePage.render(page, { services: _RELEASE_LABELS, src: src, nonce: nonce, origin: _releaseOrigin, base: req.path.indexOf('/api/') === 0 ? '/api/l/' : '/l/' }));
 });
-app.get('/l/:slug/go/:service', function(req, res) {
+app.get(['/l/:slug/go/:service', '/api/l/:slug/go/:service'], function(req, res) {
   var page = releases.bySlug(req.params.slug);
   res.set('Cache-Control', 'no-store');
   if (!page) return res.status(404).type('text/plain').send('This link doesn\u2019t exist (or was deleted).');
   var service = String(req.params.service || '');
   var src = _releaseSrc(req.query);
   var to = releases.destination(page, service, src);
-  if (!to) return res.redirect(302, '/l/' + encodeURIComponent(page.slug));
+  if (!to) return res.redirect(302, (req.path.indexOf('/api/') === 0 ? '/api/l/' : '/l/') + encodeURIComponent(page.slug));
   releases.count(page, 'tap', service, { ip: req.ip, ua: req.get('user-agent') }, src);
   res.redirect(302, to);
 });

@@ -80,3 +80,21 @@ test('destination is tagged; the public page is escaped and the pixel is optiona
   assert.ok(page.csp('N', false).includes("script-src 'nonce-N';"));
   assert.ok(page.csp('N', true).includes('https://connect.facebook.net'));
 });
+
+test('release links reach the server today (site page forwards /l/ to /api/l/) and via nginx later', () => {
+  const fs = require('fs'), path = require('path');
+  const root = path.join(__dirname, '..', '..');
+  const html = fs.readFileSync(path.join(root, 'frontend', 'index.html'), 'utf8');
+  const m = /var m = (\/\^.*\$\/)\.exec\(location\.pathname\)/.exec(html);
+  assert.ok(m, 'forward script present');
+  const re = eval(m[1]); // the regex literal from the page
+  assert.ok(re.test('/l/eleven-seconds') && re.test('/l/eleven-seconds/') && re.test('/l/song-ab12/go/spotify'));
+  assert.ok(!re.test('/live') && !re.test('/l/') && !re.test('/l/x') && !re.test('/l/Bad_Name') && !re.test('/l/a/go/../x'));
+  const srv = fs.readFileSync(path.join(root, 'server', 'index.js'), 'utf8');
+  assert.match(srv, /app\.get\(\['\/l\/:slug', '\/api\/l\/:slug'\]/);
+  assert.match(srv, /app\.get\(\['\/l\/:slug\/go\/:service', '\/api\/l\/:slug\/go\/:service'\]/);
+  const ngx = fs.readFileSync(path.join(root, 'nginx', 'nginx.conf'), 'utf8');
+  assert.match(ngx, /location \/l\/ \{\n\s+proxy_pass\s+http:\/\/backend;/);
+  const p = page.render({ slug: 'abc-123', title: 't', links: { spotify: 'https://open.spotify.com/x' } }, { services: {}, nonce: 'N', base: '/api/l/' });
+  assert.ok(p.includes('href="/api/l/abc-123/go/spotify"'), 'buttons stay on the address the page came from');
+});
