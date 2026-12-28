@@ -29,6 +29,7 @@ import PowerPlayPanel from './PowerPlayPanel.jsx';
 import GoldenWallPanel from './GoldenWallPanel.jsx';
 import GlobalMicButtonV49 from './streaming/GlobalMicButtonV49.jsx';
 import ShareSheet from './share/ShareSheet.jsx';
+import { ChatPhotoButton, ChatPhotoQueue, ChatPhotoMessage } from './chatPhotos/ChatPhotos.jsx';
 import StageEmptyCard from './StageEmptyCard.jsx';
 import WaitingForHostCard from './WaitingForHostCard.jsx';
 import { setMediaRtt, getNetState, onNetState, fmtMs, fmtSince, rttColor } from '../netStats.js';
@@ -6981,6 +6982,7 @@ export default function LiveRoomPage({
                   </div>
                 );
               }
+              if (m.type === 'photo') return <ChatPhotoMessage key={m.id || i} m={m} nameColor={gold} />;
               if (m.type === 'gif') {
                 return (
                   <div key={m.id || i} style={{ marginBottom: 12, animation: 'fadeSlideIn .2s ease' }}>
@@ -7182,8 +7184,10 @@ export default function LiveRoomPage({
               </div>
             </div>
           )}
+          {canModChat && <ChatPhotoQueue socket={socket} addToast={addToast} />}
           {/* Input */}
           <div style={{ padding: '8px 12px', borderTop: replyTarget ? 'none' : '1px solid ' + BORDER, display: 'flex', gap: 8, flexShrink: 0 }}>
+            <ChatPhotoButton socket={socket} roomId={roomId} canModChat={canModChat} addToast={addToast} disabled={chatPausedOn && !canModChat && role !== 'guest'} />
             <input
               data-testid="chat-composer"
               value={chatInput}
