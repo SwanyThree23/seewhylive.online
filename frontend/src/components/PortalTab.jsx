@@ -31,7 +31,6 @@ var PORTAL_CHANNELS = [
     host: 'SeeWhy LIVE',
     latestEp: 'Ep.48 — AI in the Creator Economy',
     schedule: 'Sundays 7PM ET',
-    subs: '19.3K',
     desc: 'Where AI meets culture.'
   },
   {
@@ -45,7 +44,6 @@ var PORTAL_CHANNELS = [
     host: 'Joyce Moore',
     latestEp: 'Season 3 Ep.12 — Finding Your Voice',
     schedule: 'Tuesdays 6PM ET',
-    subs: '31.5K',
     desc: 'Authentic storytelling, empowerment, and community.'
   },
   {
@@ -54,12 +52,11 @@ var PORTAL_CHANNELS = [
     avatar: '🎲',
     color: '#C01838',
     tag: 'GAMING · SPORTS',
-    live: true,
+    live: false,
     viewers: 0,
     host: 'SeeWhy LIVE',
-    latestEp: 'Washington Classic Rd.2 LIVE 🔴',
+    latestEp: 'Washington Classic Rd.2',
     schedule: 'Weekends LIVE',
-    subs: '48.2K',
     desc: 'Official Domino Entertainment channel.'
   },
   {
@@ -73,7 +70,6 @@ var PORTAL_CHANNELS = [
     host: 'Dr. Muk',
     latestEp: 'Ep.22 — DNA Replication in 16 Bars',
     schedule: 'Wednesdays 8PM ET',
-    subs: '8.9K',
     desc: 'STEM × Hip Hop.'
   },
   {
@@ -87,7 +83,6 @@ var PORTAL_CHANNELS = [
     host: 'Cali Bones × Domino Entertainment',
     latestEp: 'Full Replay: Round 1 — All Matches',
     schedule: 'On demand',
-    subs: '12.4K',
     desc: 'Full replays of the Washington Classic Domino Tournament.'
   }
 ];
@@ -109,10 +104,14 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
               var match = d.streams.find(function(s) {
                 return s.creatorUsername && ch.host && ch.host.toLowerCase().indexOf(s.creatorUsername.toLowerCase()) !== -1;
               });
+              if (!match) {
+                // Not live right now (or the show ended): back to the channel's own card.
+                var base = PORTAL_CHANNELS.find(function(c) { return c.id === ch.id; }) || ch;
+                return ch.live ? Object.assign({}, ch, { live: false, viewers: 0, latestEp: base.latestEp, roomId: null }) : ch;
+              }
               if (match) {
                 return Object.assign({}, ch, { live: true, viewers: match.viewerCount || 0, latestEp: match.title || ch.latestEp, roomId: match.id || match.roomId || null, hostUserId: match.hostUserId || null, hostUsername: match.creatorUsername || null });
               }
-              return ch;
             });
           });
         })
@@ -122,6 +121,13 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
     var id = setInterval(doFetch, 30000);
     return function() { mounted = false; clearInterval(id); };
   }, []);
+
+  // The open channel follows the list, so its LIVE badge and viewers stay current.
+  useEffect(function() {
+    if (!active) return;
+    var cur = channels.find(function(ch) { return ch.id === active.id; });
+    if (cur && (cur.live !== active.live || cur.viewers !== active.viewers || cur.latestEp !== active.latestEp)) setActive(cur);
+  }, [channels]);
 
   var openChannel = function(ch) {
     setActive(ch);
@@ -213,10 +219,6 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
               <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 1, marginBottom: 2 }}>SCHEDULE</div>
               <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)' }}>{active.schedule}</div>
             </div>
-            <div>
-              <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 1, marginBottom: 2 }}>SUBSCRIBERS</div>
-              <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: GOLD_H }}>{active.subs}</div>
-            </div>
           </div>
         </div>
 
@@ -265,7 +267,6 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
                       <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 9, color: '#FF6680', letterSpacing: 1 }}>LIVE</span>
                     </div>
                   )}
-                  <div style={{ fontFamily: fM, fontSize: 9, color: GOLD_H, flexShrink: 0 }}>{ch.subs}</div>
                 </div>
               );
             })}
@@ -331,7 +332,6 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
                     ) : (
                       <span style={{ fontFamily: fM, fontSize: 8, color: MUTED }}>offline</span>
                     )}
-                    <span style={{ fontFamily: fM, fontSize: 8, color: GOLD_H }}>{ch.subs}</span>
                   </div>
                 </div>
               );
@@ -361,7 +361,6 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
                     ) : (
                       <span style={{ fontFamily: fM, fontSize: 8, color: MUTED }}>offline</span>
                     )}
-                    <span style={{ fontFamily: fM, fontSize: 8, color: GOLD_H }}>{ch.subs} subs</span>
                   </div>
                 </div>
               );
