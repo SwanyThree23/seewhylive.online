@@ -1,0 +1,75 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'); const os = require('os'); const path = require('path');
+const { execFileSync } = require('child_process');
+const Database = require('better-sqlite3');
+
+let hasFfmpeg = true;
+try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch (e) { hasFfmpeg = false; }
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vr-'));
+function media() {
+  const mp3 = path.join(tmp, 'tone.mp3'), png = path.join(tmp, 'p.png');
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=1', '-c:a', 'libmp3lame', mp3]);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=256x256', '-frames:v', '1', png]);
+  return { mp3: fs.readFileSync(mp3), png: fs.readFileSync(png) };
+}
+function dur(f) { return parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', f]).toString()); }
+
+function setup(opts) {
+  const db = new Database(':memory:');
+  const remix = require('../lib/showRemix').create({ db, dataDir: tmp, logger: { info() {}, warn() {} }, music: async () => opts.m.mp3 });
+  const plans = require('../lib/videoPlan').create({ db, remix });
+  const calls = { tts: 0, draw: 0 };
+  const r = require('../lib/videoRender').create({ db, plans, remix, dir: path.join(tmp, 'vm-' + Math.random()), logger: { info() {}, warn() {} },
+    tts: opts.tts === false ? null : async () => { calls.tts++; return opts.m.mp3; },
+    draw: async () => { calls.draw++; return opts.m.png; }, picturesPerDay: () => opts.pics || 0,
+    songPath: (u, id) => remix.audioPath(u, id) });
+  const id = 'plan-' + Math.random();
+  db.prepare("INSERT INTO show_remixes (id, transcript_id, host_user_id, kind, output, created_at) VALUES (?, 'studio', 'u1', 'videoplan', ?, ?)").run(id, JSON.stringify({ title: 'T',
+    lines: [{ text: 'Every tire has a date code.', shot: 'film', what: 'hands on a tire' }, { text: 'A warehouse full of tires.', shot: 'ai', what: 'dusty warehouse' }, { text: 'Check yours today.', shot: 'text', what: '' }] }), Date.now());
+  return { db, r, remix, calls, planId: id };
+}
+
+test('makes an MP4: voice per line, AI picture when allowed, song underneath; owner-only', { skip: !hasFfmpeg }, async () => {
+  const m = media(); const s = setup({ m, pics: 3 });
+  const song = await s.remix.studioSong('u1', { title: 'Song', style: 'lofi' });
+  assert.throws(() => s.r.start('u2', s.planId, {}), /Not found/);
+  const job = s.r.start('u1', s.planId, { voice: 'nova', pictures: true, songId: song.id });
+  assert.throws(() => s.r.start('u1', s.planId, {}), /already being made/);
+  await s.r.idle();
+  const v = s.r.list('u1')[0];
+  assert.strictEqual(v.status, 'done', v.error); assert.ok(v.hasVideo);
+  assert.strictEqual(s.calls.tts, 3); assert.strictEqual(s.calls.draw, 1);
+  const f = s.r.videoPath('u1', job.id); assert.ok(dur(f) > 2.5, 'duration ' + dur(f));
+  assert.throws(() => s.r.videoPath('u2', job.id), /Not found/);
+  s.r.remove('u1', job.id); assert.strictEqual(s.r.list('u1').length, 0);
+});
+
+test('no voice: text and music only; no pictures without the plan; daily cap', { skip: !hasFfmpeg }, async () => {
+  const m = media(); const s = setup({ m, tts: false, pics: 0 });
+  assert.throws(() => s.r.start('u1', s.planId, { voice: 'nova' }), /No voice/);
+  const job = s.r.start('u1', s.planId, { voice: 'none', pictures: true });
+  assert.strictEqual(job.pictures, false);
+  await s.r.idle();
+  assert.strictEqual(s.r.list('u1')[0].status, 'done'); assert.strictEqual(s.calls.draw, 0);
+  assert.ok(dur(s.r.videoPath('u1', job.id)) >= 7);
+  for (let i = 0; i < 4; i++) { const j = s.r.start('u1', s.planId, { voice: 'none' }); s.r.remove('u1', j.id); }
+  assert.throws(() => s.r.start('u1', s.planId, { voice: 'none' }), /5 videos a day/);
+});
+
+test('pause between steps, resume reuses finished lines', { skip: !hasFfmpeg }, async () => {
+  const m = media(); const s = setup({ m });
+  let slow; const gate = new Promise((res) => { slow = res; });
+  let first = true;
+  const orig = m.mp3;
+  s.r = require('../lib/videoRender').create({ db: s.db, plans: require('../lib/videoPlan').create({ db: s.db, remix: s.remix }), remix: s.remix, dir: path.join(tmp, 'vp-' + Math.random()), logger: { info() {}, warn() {} },
+    tts: async () => { s.calls.tts++; if (first) { first = false; await gate; } return orig; }, picturesPerDay: () => 0 });
+  const job = s.r.start('u1', s.planId, { voice: 'nova' });
+  await new Promise((res) => setTimeout(res, 50));
+  s.r.pause('u1', job.id); slow();
+  await s.r.idle();
+  assert.strictEqual(s.r.list('u1')[0].status, 'paused'); assert.strictEqual(s.calls.tts, 1);
+  s.r.resume('u1', job.id); await s.r.idle();
+  assert.strictEqual(s.r.list('u1')[0].status, 'done'); assert.strictEqual(s.calls.tts, 3, 'line 1 not voiced again');
+});

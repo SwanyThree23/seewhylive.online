@@ -1,0 +1,272 @@
+'use strict';
+/*
+ * 🌙 Video maker, step 2: "make it while I sleep". Turns a saved video plan
+ * (lib/videoPlan.js) into a rough-cut MP4 in the background:
+ *   1. voice    — each line read by an AI voice (or "no voice": text and music)
+ *   2. pictures — an AI picture for each ✨ AI shot (Pro and Studio, capped)
+ *   3. render   — one segment per line (picture or card, the line as a caption),
+ *                 joined, with one of the creator's own Music Studio songs
+ *                 under it quietly if they pick one
+ * Shots the creator films or brings ("film", "photo") become labelled
+ * placeholder cards ("YOUR SHOT: …") to swap in their editor: an honest
+ * rough cut, not a pretend finished film.
+ *
+ * Stop & adjust: pause between items, change the script, resume. Lines whose
+ * text didn't change keep their voice and picture (files are keyed by a hash
+ * of the line), so a resume only redoes what changed. One job runs at a time
+ * on the server; a restart pauses running jobs instead of losing them.
+ * Owner-only. Every paid step is checked against the plan before it runs.
+ */
+var fs = require('fs');
+var path = require('path');
+var crypto = require('crypto');
+
+var MAX_PICTURES = 12;        // AI pictures per video
+var VIDEOS_PER_DAY = 5;       // finished-or-started renders per creator per day
+var VOICES = ['alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'];
+var SIZES = { vertical: [1080, 1920], wide: [1920, 1080] };
+var STYLE = 'a clean, cinematic illustration with soft light and rich colour, no text or lettering';
+
+function err(status, msg) { var e = new Error(msg); e.status = status; return e; }
+function hash(s) { return crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 12); }
+function wrap(text, width) {
+  var words = String(text || '').split(/\s+/).filter(Boolean), lines = [], cur = '';
+  words.forEach(function(w) { if ((cur + ' ' + w).trim().length > width) { if (cur) lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); });
+  if (cur) lines.push(cur);
+  return lines.slice(0, 6).join('\n');
+}
+// Plain text only in captions (the font has no emoji; control characters out).
+function plain(s) { return String(s || '').replace(/[^\x20-\x7E\u00A0-\u024F\u2018-\u201D\u2026\n]/g, '').trim(); }
+
+function create(deps) {
+  var db = deps.db, plans = deps.plans, now = deps.now || Date.now;
+  var spawn = deps.spawn || require('child_process').spawn;
+  var logger = deps.logger || { warn: function() {}, info: function() {} };
+  var dir = deps.dir;
+  var onChange = deps.onChange || function() {};
+  db.exec('CREATE TABLE IF NOT EXISTS video_renders (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, user_id TEXT NOT NULL, status TEXT NOT NULL,' +
+    ' step TEXT, done INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, opts TEXT, file TEXT, error TEXT, note TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);' +
+    'CREATE INDEX IF NOT EXISTS idx_video_renders_user ON video_renders(user_id, created_at);' +
+    // Every start, kept even when the video is deleted, so the daily cap can't be dodged.
+    'CREATE TABLE IF NOT EXISTS video_render_starts (user_id TEXT NOT NULL, at INTEGER NOT NULL);' +
+    'CREATE INDEX IF NOT EXISTS idx_video_render_starts ON video_render_starts(user_id, at);');
+  // A restart mid-job: pause it so the creator can resume, instead of losing it.
+  db.prepare("UPDATE video_renders SET status = 'paused', note = 'The server restarted. Tap Resume to carry on.' WHERE status IN ('running','queued')").run();
+
+  var queue = [], running = null, pauseWanted = {};
+
+  function row(id) { return db.prepare('SELECT * FROM video_renders WHERE id = ?').get(String(id)); }
+  function view(r) {
+    if (!r) return null;
+    var o = {}; try { o = JSON.parse(r.opts || '{}'); } catch (e) {}
+    return { id: r.id, planId: r.plan_id, status: r.status, step: r.step, done: r.done, total: r.total, error: r.error, note: r.note, hasVideo: !!r.file,
+      voice: o.voice, songId: o.songId || null, shape: o.shape, pictures: !!o.pictures, createdAt: r.created_at, updatedAt: r.updated_at };
+  }
+  function set(id, fields) {
+    var keys = Object.keys(fields);
+    var stmt = db.prepare('UPDATE video_renders SET ' + keys.map(function(k) { return k + ' = ?'; }).join(', ') + ', updated_at = ? WHERE id = ?');
+    stmt.run.apply(stmt, keys.map(function(k) { return fields[k]; }).concat([now(), id]));
+    var r = row(id); if (r) onChange(r.user_id, view(r));
+  }
+  function own(userId, id) { var r = row(id); if (!r || r.user_id !== String(userId)) throw err(404, 'Not found.'); return r; }
+  function jobDir(id) { return path.join(dir, id); }
+
+  function ffmpeg(args, ms) {
+    return new Promise(function(resolve, reject) {
+      var p; try { p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y'].concat(args), { stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { return reject(e); }
+      var errText = ''; p.stderr.on('data', function(d) { errText = (errText + d).slice(-400); });
+      var t = setTimeout(function() { try { p.kill('SIGKILL'); } catch (e) {} }, ms || 120000);
+      p.on('error', function(e) { clearTimeout(t); reject(e); });
+      p.on('close', function(code) { clearTimeout(t); code === 0 ? resolve() : reject(new Error('ffmpeg ' + code + ': ' + errText.trim())); });
+    });
+  }
+  function seconds(file) {
+    return new Promise(function(resolve) {
+      var p; try { p = spawn('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return resolve(0); }
+      var out = ''; p.stdout.on('data', function(d) { out += d; });
+      p.on('error', function() { resolve(0); }); p.on('close', function() { resolve(parseFloat(out) || 0); });
+    });
+  }
+
+  function startedToday(userId) {
+    return db.prepare('SELECT COUNT(*) AS n FROM video_render_starts WHERE user_id = ? AND at > ?').get(String(userId), now() - 86400000).n;
+  }
+
+  function status(userId) {
+    var perDay = deps.picturesPerDay ? deps.picturesPerDay(userId) : 0;
+    return { voice: !!deps.tts, voices: VOICES, pictures: !!deps.draw && perDay > 0, picturesNote: !deps.draw ? 'AI pictures aren’t switched on for this server yet.' : perDay > 0 ? '' : 'AI pictures come with the Pro and Studio plans.',
+      maxPictures: MAX_PICTURES, perDay: VIDEOS_PER_DAY, left: Math.max(0, VIDEOS_PER_DAY - startedToday(userId)) };
+  }
+
+  function start(userId, planId, input) {
+    var b = input || {};
+    plans.own(userId, planId);
+    var busy = db.prepare("SELECT id FROM video_renders WHERE user_id = ? AND plan_id = ? AND status IN ('queued','running','paused')").get(String(userId), String(planId));
+    if (busy) throw err(409, 'This video is already being made. Resume or stop it first.');
+    if (startedToday(userId) >= VIDEOS_PER_DAY) throw err(429, 'You can make ' + VIDEOS_PER_DAY + ' videos a day. Try again tomorrow.');
+    var voice = b.voice === 'none' ? 'none' : VOICES.indexOf(b.voice) >= 0 ? b.voice : 'nova';
+    if (voice !== 'none' && !deps.tts) throw err(503, 'AI voices aren’t switched on for this server yet. Pick “No voice” to make it with text and music.');
+    var st = status(userId);
+    var pictures = !!b.pictures && st.pictures;
+    var songId = null;
+    if (b.songId) {
+      var s = deps.remix.ownRemix(userId, String(b.songId));
+      if (s.kind !== 'song' || !s.audio_file) throw err(400, 'Pick one of your songs that has audio.');
+      songId = s.id;
+    }
+    var shape = SIZES[b.shape] ? b.shape : 'vertical';
+    var id = crypto.randomUUID();
+    db.prepare('INSERT INTO video_renders (id, plan_id, user_id, status, step, opts, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
+      .run(id, String(planId), String(userId), 'queued', 'voice', JSON.stringify({ voice: voice, pictures: pictures, songId: songId, shape: shape }), now(), now());
+    db.prepare('INSERT INTO video_render_starts (user_id, at) VALUES (?, ?)').run(String(userId), now());
+    db.prepare('DELETE FROM video_render_starts WHERE at < ?').run(now() - 2 * 86400000);
+    queue.push(id); kick();
+    return view(row(id));
+  }
+
+  function pause(userId, id) {
+    var r = own(userId, id);
+    if (r.status === 'queued') { queue = queue.filter(function(q) { return q !== id; }); set(id, { status: 'paused', note: null }); }
+    else if (r.status === 'running') { pauseWanted[id] = true; set(id, { note: 'Pausing after this step…' }); }
+    return view(row(id));
+  }
+  function resume(userId, id) {
+    var r = own(userId, id);
+    if (r.status !== 'paused' && r.status !== 'failed') throw err(400, 'Only a paused or failed video can be resumed.');
+    set(id, { status: 'queued', error: null, note: null });
+    if (queue.indexOf(id) < 0) queue.push(id);
+    kick();
+    return view(row(id));
+  }
+  function remove(userId, id) {
+    var r = own(userId, id);
+    if (r.status === 'running') { pauseWanted[id] = 'stop'; }
+    queue = queue.filter(function(q) { return q !== id; });
+    db.prepare('DELETE FROM video_renders WHERE id = ?').run(id);
+    if (r.status !== 'running') fs.rm(jobDir(id), { recursive: true, force: true }, function() {});
+  }
+  function list(userId, planId) {
+    var stmt = db.prepare('SELECT * FROM video_renders WHERE user_id = ?' + (planId ? ' AND plan_id = ?' : '') + ' ORDER BY created_at DESC LIMIT 20');
+    return stmt.all.apply(stmt, [String(userId)].concat(planId ? [String(planId)] : [])).map(view);
+  }
+  function videoPath(userId, id) {
+    var r = own(userId, id);
+    if (!r.file) throw err(404, 'No video yet.');
+    return path.join(jobDir(id), r.file);
+  }
+
+  function kick() {
+    if (running || !queue.length) return;
+    var id = queue.shift();
+    running = id;
+    run(id).catch(function(e) {
+      if (row(id)) set(id, { status: 'failed', error: e.status ? e.message : 'Something went wrong while making the video. Tap Resume to try again.' });
+      logger.warn('[videoRender] ' + id.slice(0, 8) + ': ' + e.message);
+    }).then(function() {
+      if (pauseWanted[id] === 'stop') fs.rm(jobDir(id), { recursive: true, force: true }, function() {});
+      delete pauseWanted[id]; running = null; kick();
+    });
+  }
+
+  function stopHere(id) {
+    if (!row(id)) return true; // deleted
+    if (pauseWanted[id]) { if (pauseWanted[id] !== 'stop') set(id, { status: 'paused', note: null }); return true; }
+    return false;
+  }
+
+  async function run(id) {
+    var r = row(id); if (!r) return;
+    var o = JSON.parse(r.opts || '{}');
+    var plan = plans.own(r.user_id, r.plan_id);
+    var p = JSON.parse(plan.output);
+    var lines = p.lines || [];
+    var d = jobDir(id); fs.mkdirSync(d, { recursive: true });
+    set(id, { status: 'running', error: null, note: null });
+    var size = SIZES[o.shape] || SIZES.vertical;
+
+    // 1. Voice: one MP3 per line (kept per line text, so a resume skips done lines).
+    var audio = [];
+    set(id, { step: 'voice', done: 0, total: lines.length });
+    for (var i = 0; i < lines.length; i++) {
+      if (stopHere(id)) return;
+      var af = path.join(d, 'v-' + hash(o.voice + '|' + lines[i].text) + '.mp3');
+      if (o.voice !== 'none' && !fs.existsSync(af)) {
+        if (!deps.tts) throw err(503, 'AI voices were switched off. Pick “No voice”, or ask the server owner to switch them back on.');
+        fs.writeFileSync(af, await deps.tts(lines[i].text.slice(0, 1000), o.voice));
+      }
+      audio.push(o.voice === 'none' ? null : af);
+      set(id, { done: i + 1 });
+    }
+
+    // 2. Pictures for ✨ AI shots, if the plan allows and the server has the service.
+    var pics = lines.map(function() { return null; });
+    var aiIdx = lines.map(function(l, k) { return l.shot === 'ai' ? k : -1; }).filter(function(k) { return k >= 0; }).slice(0, MAX_PICTURES);
+    if (o.pictures && aiIdx.length) {
+      set(id, { step: 'pictures', done: 0, total: aiIdx.length });
+      for (var j = 0; j < aiIdx.length; j++) {
+        if (stopHere(id)) return;
+        var k = aiIdx[j], l = lines[k];
+        var pf = path.join(d, 'p-' + hash(l.what + '|' + l.text) + '.png');
+        if (!fs.existsSync(pf)) {
+          if (!deps.draw || !(deps.picturesPerDay && deps.picturesPerDay(r.user_id) > 0)) throw err(402, 'AI pictures come with the Pro and Studio plans.');
+          fs.writeFileSync(pf, await deps.draw('Picture for a short video, ' + STYLE + '. Scene: ' + (l.what || l.text).slice(0, 400) + '. People are described by role and look only, never real named people.'));
+        }
+        pics[k] = pf;
+        set(id, { done: j + 1 });
+      }
+    }
+
+    // 3. Render: one segment per line, then join, then the song underneath.
+    set(id, { step: 'render', done: 0, total: lines.length + 1 });
+    var segs = [];
+    for (var n = 0; n < lines.length; n++) {
+      if (stopHere(id)) return;
+      var L = lines[n];
+      var dur = audio[n] ? Math.max(1.2, (await seconds(audio[n])) + 0.25) : Math.max(2.5, L.text.split(/\s+/).length / 2.6 + 1);
+      var seg = path.join(d, 's-' + n + '.mp4');
+      var cap = path.join(d, 'c-' + n + '.txt'), tag = path.join(d, 't-' + n + '.txt');
+      fs.writeFileSync(cap, plain(wrap(L.text, size[0] > size[1] ? 52 : 26)));
+      var label = L.shot === 'film' ? 'YOUR SHOT: ' + L.what : L.shot === 'photo' ? 'YOUR PHOTO: ' + L.what : (!pics[n] && L.shot === 'ai') ? 'PICTURE: ' + L.what : '';
+      fs.writeFileSync(tag, plain(wrap(label, size[0] > size[1] ? 60 : 32)));
+      var inputs = pics[n] ? ['-loop', '1', '-t', dur.toFixed(2), '-i', pics[n]] : ['-f', 'lavfi', '-t', dur.toFixed(2), '-i', 'color=c=0x15151f:s=' + size[0] + 'x' + size[1] + ':r=30'];
+      inputs = inputs.concat(audio[n] ? ['-i', audio[n]] : ['-f', 'lavfi', '-t', dur.toFixed(2), '-i', 'anullsrc=r=44100:cl=stereo']);
+      var base = pics[n] ? 'scale=' + size[0] + ':' + size[1] + ':force_original_aspect_ratio=increase,crop=' + size[0] + ':' + size[1] + ',fps=30' : 'fps=30';
+      var font = 'font=DejaVu Sans:fontcolor=white:borderw=3:bordercolor=black@0.7:x=(w-text_w)/2';
+      var text = base + ',drawtext=textfile=' + cap + ':' + font + ':fontsize=' + Math.round(size[0] / 17) + ':line_spacing=12:y=h*0.70' +
+        (label ? ',drawtext=textfile=' + tag + ':' + font + ':fontsize=' + Math.round(size[0] / 30) + ':fontcolor=0xF3D27A:y=h*0.12' : '');
+      var out = ['-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-shortest', '-t', dur.toFixed(2), seg];
+      try { await ffmpeg(inputs.concat(['-vf', text]).concat(out)); }
+      catch (e) { logger.warn('[videoRender] captions skipped: ' + e.message); await ffmpeg(inputs.concat(['-vf', base]).concat(out)); } // no font: picture and voice only
+      segs.push(seg);
+      set(id, { done: n + 1 });
+    }
+    if (stopHere(id)) return;
+    var listFile = path.join(d, 'list.txt');
+    fs.writeFileSync(listFile, segs.map(function(s) { return "file '" + s.replace(/'/g, "'\\''") + "'"; }).join('\n'));
+    var joined = path.join(d, 'joined.mp4');
+    await ffmpeg(['-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', joined], 300000);
+    var file = 'video-' + hash(now()) + '.mp4';
+    var song = o.songId ? deps.songPath(r.user_id, o.songId) : null;
+    if (song && fs.existsSync(song)) {
+      await ffmpeg(['-i', joined, '-stream_loop', '-1', '-i', song, '-filter_complex', '[1:a]volume=' + (o.voice === 'none' ? '0.9' : '0.15') + '[m];[0:a][m]amix=inputs=2:duration=first:dropout_transition=0[a]',
+        '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-movflags', '+faststart', path.join(d, file)], 300000);
+    } else {
+      await ffmpeg(['-i', joined, '-c', 'copy', '-movflags', '+faststart', path.join(d, file)], 300000);
+    }
+    segs.concat([joined, listFile]).forEach(function(f) { try { fs.unlinkSync(f); } catch (e) {} });
+    fs.readdirSync(d).filter(function(f) { return /^[ct]-\d+\.txt$/.test(f) || (/^video-.*\.mp4$/.test(f) && f !== file); }).forEach(function(f) { try { fs.unlinkSync(path.join(d, f)); } catch (e) {} });
+    set(id, { status: 'done', step: 'done', done: lines.length + 1, file: file, note: null });
+    logger.info('[videoRender] made ' + id.slice(0, 8) + ' (' + lines.length + ' shots)');
+  }
+
+  function purgeUser(userId) {
+    db.prepare('SELECT id FROM video_renders WHERE user_id = ?').all(String(userId)).forEach(function(r) { fs.rm(jobDir(r.id), { recursive: true, force: true }, function() {}); });
+    db.prepare('DELETE FROM video_renders WHERE user_id = ?').run(String(userId));
+    db.prepare('DELETE FROM video_render_starts WHERE user_id = ?').run(String(userId));
+  }
+
+  return { status: status, start: start, pause: pause, resume: resume, remove: remove, list: list, videoPath: videoPath, purgeUser: purgeUser,
+    idle: function() { return new Promise(function(res) { (function w() { if (!running && !queue.length) return res(); setTimeout(w, 50); })(); }); } };
+}
+
+module.exports = { create: create, wrap: wrap, plain: plain, VOICES: VOICES, MAX_PICTURES: MAX_PICTURES, VIDEOS_PER_DAY: VIDEOS_PER_DAY };
