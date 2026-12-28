@@ -82,6 +82,27 @@ export default function IsoRecordCard(props) {
   sessions.forEach(function(s) { s.order.forEach(function(g) { s.guests[g].files.sort(function(a, b) { return a.take - b.take || a.seq - b.seq; }); }); });
 
   var label = { fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1 };
+  // ✏️ Name a recording; the name is used in downloaded file names too.
+  var titles = (data && data.titles) || {};
+  var whenOf = function(id) { return id.slice(0, 16).replace(/T(\d\d)-(\d\d)$/, ' $1:$2'); };
+  var renameState = useState(null);
+  var renaming = renameState[0], setRenaming = renameState[1];   // { id, text }
+  var saveTitle = function(e) {
+    if (e) e.preventDefault();
+    if (!renaming) return;
+    var r = renaming;
+    fetch('/api/recordings/iso/' + encodeURIComponent(roomId) + '/title', {
+      method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+      body: JSON.stringify({ sessionId: r.id, title: r.text })
+    }).then(function(res) { return res.json().then(function(j) { return { ok: res.ok, j: j }; }); })
+      .then(function(x) {
+        if (!x.ok) { addToast((x.j && x.j.error) || 'Could not rename', 'error'); return; }
+        setRenaming(null);
+        setData(function(d) { if (!d) return d; var t = Object.assign({}, d.titles || {}); if (x.j.title) t[r.id] = x.j.title; else delete t[r.id]; return Object.assign({}, d, { titles: t }); });
+        load();
+      })
+      .catch(function() { addToast('Could not rename', 'error'); });
+  };
   // 🎧 one clean sound file per person per take (the server joins the parts).
   var soundFor = function(sessionId, guestId) {
     return ((data && data.takes) || []).filter(function(t) { return t.sessionId === sessionId && t.guestId === guestId; })
@@ -129,7 +150,24 @@ export default function IsoRecordCard(props) {
           {sessions.slice(0, 5).map(function(s) {
             return (
               <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED }}>{s.id.slice(0, 16).replace('T', ' ').replace(/-(\d\d)-(\d\d)$/, ':$1:$2')}</div>
+                {renaming && renaming.id === s.id ? (
+                  <form onSubmit={saveTitle} data-testid="iso-rename-form" style={{ display: 'flex', gap: 5 }}>
+                    <input autoFocus maxLength={80} value={renaming.text} placeholder="e.g. Episode 12 with Gus" aria-label="Recording name" data-testid="iso-rename-input"
+                      onChange={function(e) { setRenaming({ id: s.id, text: e.target.value }); }}
+                      onKeyDown={function(e) { if (e.key === 'Escape') setRenaming(null); }}
+                      style={{ flex: 1, minWidth: 0, fontSize: 13, padding: '4px 7px', borderRadius: 5, border: '1px solid ' + BORDER, background: 'transparent', color: TEXT }} />
+                    <button type="submit" data-testid="iso-rename-save" style={{ border: 0, borderRadius: 5, padding: '4px 10px', fontWeight: 700, background: GOLD, color: '#1a1a1a', cursor: 'pointer' }}>Save</button>
+                  </form>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {titles[s.id]
+                      ? <span data-testid="iso-session-title" style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: TEXT }}>{titles[s.id]} <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 400, color: MUTED }}>{whenOf(s.id)}</span></span>
+                      : <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED }}>{whenOf(s.id)}</span>}
+                    <button type="button" data-testid="iso-rename" aria-label={titles[s.id] ? 'Rename recording' : 'Name this recording'} title="Name it: the name goes into the downloaded file names"
+                      onClick={function() { setRenaming({ id: s.id, text: titles[s.id] || '' }); }}
+                      style={{ border: 0, background: 'transparent', color: MUTED, cursor: 'pointer', fontSize: 11, padding: '2px 4px', minHeight: 24 }}>✏️{titles[s.id] ? '' : ' Name it'}</button>
+                  </div>
+                )}
                 {s.order.map(function(gid) {
                   var g = s.guests[gid];
                   return (

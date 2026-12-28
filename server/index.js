@@ -5621,6 +5621,13 @@ db.exec(`CREATE TABLE IF NOT EXISTS iso_recordings (
   created_at  INTEGER NOT NULL
 )`);
 db.prepare('CREATE INDEX IF NOT EXISTS idx_iso_rec_room ON iso_recordings(room_id, session_id)').run();
+// ✏️ The host's name for a recording ("Episode 12 with Gus").
+db.exec('CREATE TABLE IF NOT EXISTS iso_session_titles (room_id TEXT NOT NULL, session_id TEXT NOT NULL, title TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (room_id, session_id))');
+var _recNames = require('./lib/recordingNames');
+function _isoTitle(roomId, sessionId) {
+  var r = db.prepare('SELECT title FROM iso_session_titles WHERE room_id = ? AND session_id = ?').get(roomId, sessionId);
+  return r ? r.title : '';
+}
 var ISO_DIR = process.env.ISO_RECORDINGS_DIR || path.join(path.dirname(DB_PATH), 'iso-recordings');
 var _isoStore = require('./lib/isoStorage').create({
   // ISO_STORAGE=local keeps chunks on this server instead of Supabase Storage.
@@ -5744,9 +5751,12 @@ app.get('/api/recordings/iso/:roomId', requireAuth, function(req, res) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId) || _whipHostOf(roomId) !== userId) return res.status(403).json({ error: 'forbidden' });
   var rows = db.prepare('SELECT key, session_id, guest_id, guest_name, take, seq, bytes, storage, status, created_at FROM iso_recordings WHERE room_id = ? ORDER BY created_at DESC, key ASC LIMIT 500').all(roomId);
   var exp = Math.floor(Date.now() / 1000) + 3600;
+  var titles = {};
+  db.prepare('SELECT session_id, title FROM iso_session_titles WHERE room_id = ?').all(roomId).forEach(function(t) { titles[t.session_id] = t.title; });
   res.json({
     status: iso.status(roomId),
     storage: _isoStore ? 'supabase' : 'local',
+    titles: titles,
     // One sound file per person per take (🎧): joined and cleaned on download.
     takes: (function() {
       var seen = {}, out = [];
@@ -5769,6 +5779,19 @@ app.get('/api/recordings/iso/:roomId', requireAuth, function(req, res) {
     })
   });
 });
+// ✏️ Name (or un-name, with '') one recording. Host only.
+app.post('/api/recordings/iso/:roomId/title', requireAuth, express.json({ limit: '4kb' }), function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  var userId = req.user.userId || req.user.id;
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId) || _whipHostOf(roomId) !== userId) return res.status(403).json({ error: 'forbidden' });
+  var sessionId = String((req.body && req.body.sessionId) || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(sessionId)) return res.status(400).json({ error: 'bad session' });
+  if (!db.prepare('SELECT 1 FROM iso_recordings WHERE room_id = ? AND session_id = ? LIMIT 1').get(roomId, sessionId)) return res.status(404).json({ error: 'No such recording' });
+  var title = _recNames.cleanTitle(req.body && req.body.title);
+  if (title) db.prepare('INSERT INTO iso_session_titles (room_id, session_id, title, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(room_id, session_id) DO UPDATE SET title = excluded.title, updated_at = excluded.updated_at').run(roomId, sessionId, title, Date.now());
+  else db.prepare('DELETE FROM iso_session_titles WHERE room_id = ? AND session_id = ?').run(roomId, sessionId);
+  res.json({ ok: true, title: title });
+});
 // Download one chunk. The link itself is the credential (HMAC, 1 hour), so
 // it works in a plain <a href>.
 app.get('/api/recordings/iso-file', function(req, res) {
@@ -5778,16 +5801,17 @@ app.get('/api/recordings/iso-file', function(req, res) {
   if (!exp || exp < Date.now() / 1000) return res.status(410).json({ error: 'link expired' });
   var want = _isoToken(key, exp);
   if (tok.length !== want.length || !crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(want))) return res.status(403).end();
-  var row = db.prepare('SELECT storage, status FROM iso_recordings WHERE key = ?').get(key);
+  var row = db.prepare('SELECT storage, status, guest_name FROM iso_recordings WHERE key = ?').get(key);
   if (!row) return res.status(404).end();
+  var dlName = _recNames.fileBase(_isoTitle(parts[0], parts[1]), row.guest_name, parts[2]) + '-' + parts[3];
   if (row.storage === 'supabase' && _isoStore) {
-    return _isoStore.signedUrl(key, parts[2] + '-' + parts[3], 600)
+    return _isoStore.signedUrl(key, dlName, 600)
       .then(function(u) { res.redirect(302, u); })
       .catch(function() { res.status(502).json({ error: 'storage' }); });
   }
   var local = path.join(ISO_DIR, parts[0], parts[1], parts[2], parts[3]);
   if (!fs.existsSync(local)) return res.status(404).end();
-  res.download(local, parts[2] + '-' + parts[3]);
+  res.download(local, dlName);
 });
 
 // 🎧 One person's sound for one take, as a single .ogg from 0:00. The link
@@ -5802,7 +5826,9 @@ app.get('/api/recordings/iso-audio', function(req, res) {
   var take = parseInt(parts[3].slice(4), 10);
   var rows = db.prepare("SELECT key, storage, guest_name FROM iso_recordings WHERE room_id = ? AND session_id = ? AND guest_id = ? AND take = ? AND status != 'pending' ORDER BY seq ASC").all(parts[0], parts[1], parts[2], take);
   if (!rows.length) return res.status(404).json({ error: 'No recording' });
-  var name = (rows[0].guest_name || parts[2]) + ' ' + parts[1] + (take > 1 ? ' take ' + take : '');
+  var _t = _isoTitle(parts[0], parts[1]);
+  var name = _t ? _recNames.fileBase(_t, rows[0].guest_name || parts[2], '') + (take > 1 ? '-take-' + take : '')
+    : (rows[0].guest_name || parts[2]) + ' ' + parts[1] + (take > 1 ? ' take ' + take : '');
   Promise.all(rows.map(function(r) {
     var kp = r.key.split('/');
     if (r.storage === 'supabase' && _isoStore) return _isoStore.signedUrl(r.key, kp[2] + '-' + kp[3], 900);
