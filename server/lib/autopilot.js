@@ -92,7 +92,10 @@ function cleanRule(r) {
     act.title = text(a.title, 60); act.url = text(a.url, 500);
     if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The link must start with https://' };
   }
-  if (act.type === 'telegram') { act.text = text(a.text, 500); if (!act.text) return { error: 'Write the Telegram post' }; }
+  if (act.type === 'telegram') {
+    act.text = text(a.text, 500); if (!act.text) return { error: 'Write the Telegram post' };
+    if (a.photoId) { act.photoId = text(a.photoId, 16); if (!/^[a-f0-9]{16}$/.test(act.photoId)) return { error: 'Pick the photo again' }; }
+  }
   if (act.type === 'speak') {
     act.text = text(a.text, 200); if (!act.text) return { error: 'Write what Autopilot should say' };
     act.lang = LANGS[a.lang] ? String(a.lang) : 'en';

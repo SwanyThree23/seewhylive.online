@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, ui } from '../growth/api.js';
 import { WHEN, DO, LANGS, whenText, doText } from './describe.js';
+import TelegramPost from './TelegramPost.jsx';
 
 // 🤖 Autopilot (server: lib/autopilot.js). The host's rules run by themselves
 // in every room they host. Their AI can write rules from a plain description.
@@ -179,6 +180,7 @@ export default function AutopilotTab(props) {
             {form.action.type === 'send_to_room' && <label><span style={ui.label}>The other room’s link or code</span>{input('action', 'to', { maxLength: 300, 'data-testid': 'ap-send-to' })}
               <span style={ui.note}>Works with “I end the show” to send your fans to a friend’s show. Viewers get a 10-second card and can stay. It only goes if that room is live and public.</span></label>}
             {form.action.type === 'shuffle_tables' && <p style={ui.note}>Moves people to new lounge tables so they meet someone new. Needs at least 2 open tables.</p>}
+            {form.action.type === 'telegram' && <TelegramPost action={form.action} addToast={addToast} onPhoto={function (id) { set('action', 'photoId', id || undefined); }} />}
             {form.action.type === 'telegram' && !d.telegram && <p style={ui.note}>Connect a Telegram channel or group in Settings → Telegram & WhatsApp first.</p>}
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" data-testid="ap-save" style={ui.btn} disabled={busy === 'add'}>Save rule</button>
