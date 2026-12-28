@@ -19,7 +19,7 @@ test('tables: names, seat limits, the table cap', function () {
   assert.strictEqual(l.list(R).tables[1].name, 'Table 2');
   for (var i = 4; i <= 12; i++) assert.ok(l.addTable(R, 'T' + i).ok);
   assert.strictEqual(l.addTable(R, 'one too many').ok, false);
-  assert.deepStrictEqual(l.list('other'), { tables: [], announce: null });
+  assert.deepStrictEqual(l.list('other'), { tables: [], announce: null, round: null });
 });
 
 test('sitting: one table at a time, full tables refuse, dead seats free up', function () {
@@ -79,4 +79,60 @@ test('removing a table stands everyone up; drop and clear', function () {
   assert.strictEqual(l.announce(R, 'Host', ''), null);
   l.clear(R);
   assert.deepStrictEqual(l.list(R).tables, []);
+});
+
+test('⏱ shuffle mixes people across tables, within seats', () => {
+  const L = require('../lib/loungeTables').create({ now: () => 1000 });
+  const a = L.addTable('rx', 'A', 4).table.id, b = L.addTable('rx', 'B', 4).table.id, c = L.addTable('rx', 'C', 2).table.id;
+  ['s1', 's2', 's3', 's4'].forEach((sid) => L.sit('rx', a, { sid, userId: sid, name: sid }));
+  ['s5', 's6'].forEach((sid) => L.sit('rx', b, { sid, userId: sid, name: sid }));
+  let seed = 7; const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const r = L.shuffle('rx', null, rand);
+  assert.ok(r.ok); assert.strictEqual(r.seated, 6);
+  const t = L.list('rx').tables;
+  assert.strictEqual(t.reduce((n, x) => n + x.taken, 0), 6, 'nobody lost');
+  t.forEach((x) => assert.ok(x.taken <= x.seats, x.name + ' within seats'));
+  const atA = t.find((x) => x.id === a).people.map((p) => p.name).filter((n) => ['s1', 's2', 's3', 's4'].includes(n));
+  assert.ok(atA.length <= 2, 'the four who sat together are spread out: ' + atA.join(','));
+  assert.ok(r.moves.length >= 3 && r.moves.every((m) => m.from !== m.to));
+  assert.strictEqual(L.tableOf('rx', r.moves[0].sid), r.moves[0].to);
+  void c;
+});
+
+test('⏱ shuffle needs 2 tables and 2 people; gone connections are dropped', () => {
+  const L = require('../lib/loungeTables').create();
+  const a = L.addTable('ry', 'A', 4).table.id;
+  assert.match(L.shuffle('ry').error, /2 tables/);
+  L.addTable('ry', 'B', 4);
+  L.sit('ry', a, { sid: 'x1', name: 'x1' });
+  assert.match(L.shuffle('ry').error, /Fewer than 2/);
+  L.sit('ry', a, { sid: 'x2', name: 'x2' }); L.sit('ry', a, { sid: 'gone', name: 'g' });
+  const r = L.shuffle('ry', (sid) => sid !== 'gone');
+  assert.strictEqual(r.seated, 2);
+  assert.strictEqual(L.list('ry').tables.reduce((n, x) => n + x.taken, 0), 2);
+});
+
+test('⏱ rounds: 1-60 minutes, up to 20 rounds, shown in the list', () => {
+  let t = 0; const L = require('../lib/loungeTables').create({ now: () => t });
+  assert.strictEqual(L.setRound('rz', { minutes: 0 }).ok, false);
+  assert.strictEqual(L.setRound('rz', { minutes: 61 }).ok, false);
+  const r = L.setRound('rz', { minutes: 5, rounds: 99, shuffle: true }).round;
+  assert.deepStrictEqual(r, { minutes: 5, endsAt: 300000, n: 1, of: 20, shuffle: true });
+  assert.deepStrictEqual(L.list('rz').round, r);
+  L.clearRound('rz'); assert.strictEqual(L.list('rz').round, null);
+});
+
+test('⏱ each mix brings new faces: people don\'t sit with someone they already met', () => {
+  const L = require('../lib/loungeTables').create();
+  const a = L.addTable('rm', 'A', 2).table.id, b = L.addTable('rm', 'B', 2).table.id;
+  L.sit('rm', a, { sid: 'ana', userId: 'ana', name: 'Ana' }); L.sit('rm', a, { sid: 'bo', userId: 'bo', name: 'Bo' });
+  L.sit('rm', b, { sid: 'cy', userId: 'cy', name: 'Cy' }); L.sit('rm', b, { sid: 'di', userId: 'di', name: 'Di' });
+  const groups = () => L.list('rm').tables.map((t) => t.people.map((p) => p.name).sort().join('+')).sort().join(' / ');
+  const seen = new Set([groups()]);
+  for (let i = 0; i < 2; i++) {
+    const r = L.shuffle('rm');
+    assert.strictEqual(r.repeats, 0, 'round ' + (i + 2) + ' has no repeat pairs');
+    assert.ok(!seen.has(groups()), 'new groups: ' + groups()); seen.add(groups());
+  }
+  assert.strictEqual(seen.size, 3, 'all three pairings of four people were used');
 });

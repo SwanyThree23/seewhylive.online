@@ -1340,6 +1340,44 @@ function _loungeAlive(roomId) {
 }
 function _loungeChannel(roomId, tableId) { return 'lounge:' + roomId + ':' + tableId; }
 function _loungePush(roomId) { io.to(roomId).emit('lounge:update', lounge.list(roomId, _loungeAlive(roomId))); }
+// ⏱ Mix the tables: move each socket to its new table's channel and tell it.
+function _loungeShuffle(roomId) {
+  var r = lounge.shuffle(roomId, _loungeAlive(roomId));
+  if (!r.ok) return r;
+  r.moves.forEach(function(m) {
+    var sk = io.sockets.sockets.get(m.sid);
+    if (!sk) return;
+    sk.leave(_loungeChannel(roomId, m.from));
+    sk.join(_loungeChannel(roomId, m.to));
+    sk.emit('lounge:moved', { tableId: m.to, history: lounge.history(roomId, m.sid) });
+  });
+  _loungePush(roomId);
+  return r;
+}
+// ⏱ Rounds: one timer per room; at the end, shuffle (if asked) and start the next.
+var _loungeTimers = new Map();
+function _loungeStopRound(roomId) {
+  var t = _loungeTimers.get(roomId);
+  if (t) clearTimeout(t);
+  _loungeTimers.delete(roomId);
+  lounge.clearRound(roomId);
+}
+function _loungeArm(roomId) {
+  var rd = lounge.roundOf(roomId);
+  if (!rd) return;
+  var old = _loungeTimers.get(roomId); if (old) clearTimeout(old);
+  _loungeTimers.set(roomId, setTimeout(function() {
+    _loungeTimers.delete(roomId);
+    var cur = lounge.roundOf(roomId);
+    if (!cur || !rooms.has(roomId)) { lounge.clearRound(roomId); return; }
+    var mixed = cur.shuffle && cur.n < cur.of ? _loungeShuffle(roomId) : null;
+    var last = cur.n >= cur.of;
+    io.to(roomId).emit('lounge:round-end', { n: cur.n, of: cur.of, last: last, moved: mixed && mixed.ok ? mixed.moves.length : 0 });
+    if (last) lounge.clearRound(roomId);
+    else { lounge.setRound(roomId, { minutes: cur.minutes, rounds: cur.of, shuffle: cur.shuffle, n: cur.n + 1 }); _loungeArm(roomId); }
+    _loungePush(roomId);
+  }, Math.max(0, rd.endsAt - Date.now())));
+}
 setInterval(function() { presenceTimeline.sweep(); }, 10 * 60 * 1000).unref();
 var displayPairing = require('./lib/displayPairing').init(db);
 var statePatchThrottle = new Map();   // socketId → last patch ts
@@ -7752,7 +7790,7 @@ io.on('connection', function(socket) {
     if (!roomId) return ack({ ok: false, error: 'Not in a room' });
     var l = lounge.list(roomId, _loungeAlive(roomId));
     var mine = lounge.tableOf(roomId, socket.id);
-    ack({ ok: true, tables: l.tables, announce: l.announce, mine: mine, history: mine ? lounge.history(roomId, socket.id) : [], canManage: hostControls.canControl(socket.data.role), canSit: _loungeSignedIn() });
+    ack({ ok: true, tables: l.tables, announce: l.announce, round: l.round, mine: mine, history: mine ? lounge.history(roomId, socket.id) : [], canManage: hostControls.canControl(socket.data.role), canSit: _loungeSignedIn() });
   });
 
   socket.on('lounge:add', function(d, ack) {
@@ -7833,6 +7871,30 @@ io.on('connection', function(socket) {
     if (!r.ok) return done(r);
     io.to(_loungeChannel(roomId, r.tableId)).emit('lounge:msg', Object.assign({ tableId: r.tableId }, r.message));
     done({ ok: true });
+  });
+
+  // ⏱ Mix everyone seated across the tables now.
+  socket.on('lounge:shuffle', function(_d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return done({ ok: false, error: 'Not in a room' });
+    if (!hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'Only the crew can do that' });
+    var r = _loungeShuffle(roomId);
+    done(r.ok ? { ok: true, moved: r.moves.length } : r);
+  });
+
+  // ⏱ Start rounds { minutes, rounds, shuffle } or stop them ({ stop: true }).
+  socket.on('lounge:round', function(d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return done({ ok: false, error: 'Not in a room' });
+    if (!hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'Only the crew can do that' });
+    if (d && d.stop) { _loungeStopRound(roomId); done({ ok: true }); return _loungePush(roomId); }
+    var r = lounge.setRound(roomId, { minutes: d && d.minutes, rounds: d && d.rounds, shuffle: !!(d && d.shuffle) });
+    if (!r.ok) return done(r);
+    _loungeArm(roomId);
+    done({ ok: true, round: r.round });
+    _loungePush(roomId);
   });
 
   // One line to every table (empty clears it).
@@ -13534,6 +13596,7 @@ function _dropRoomIfEmpty(roomId, room) {
   rooms.delete(roomId);
   try { auraCohost.disable(roomId); } catch (e) { /* ignore */ }
   stageRooms.delete(roomId);
+  _loungeStopRound(roomId);
   lounge.clear(roomId);
   followersGate.clear(roomId);
   stageFollows.clear(roomId);

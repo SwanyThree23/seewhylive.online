@@ -38,6 +38,10 @@ export default function LoungeSheet(props) {
   var [newName, setNewName] = useState('');
   var [newSeats, setNewSeats] = useState('6');
   var [annText, setAnnText] = useState('');
+  var [roundMins, setRoundMins] = useState('5');
+  var [roundCount, setRoundCount] = useState('3');
+  var [, setTick] = useState(0);
+  var [note, setNote] = useState('');
   var logRef = useRef(null);
   var mineRef = useRef(null);
   mineRef.current = mine;
@@ -48,11 +52,14 @@ export default function LoungeSheet(props) {
     ack(socket, 'lounge:get').then(function(r) {
       if (!alive) return;
       if (!r.ok) { setErr(r.error || 'Could not load the lounge'); return; }
-      setState({ tables: r.tables, announce: r.announce, canManage: r.canManage, canSit: r.canSit });
+      setState({ tables: r.tables, announce: r.announce, round: r.round || null, canManage: r.canManage, canSit: r.canSit });
       setMine(r.mine || null);
       setLog(r.history || []);
     });
-    var onUpdate = function(l) { setState(function(s) { return Object.assign({}, s || {}, { tables: l.tables, announce: l.announce }); }); };
+    var onUpdate = function(l) { setState(function(s) { return Object.assign({}, s || {}, { tables: l.tables, announce: l.announce, round: l.round || null }); }); };
+    // ⏱ The crew mixed the tables: you're at a new one.
+    var onMoved = function(d) { if (!d) return; setMine(d.tableId); setLog(d.history || []); setNote('🔀 Tables mixed: say hi to your new table!'); };
+    var onRoundEnd = function(d) { if (!d) return; setNote(d.last ? '⏱ That was the last round.' : '⏱ Round ' + d.n + ' of ' + d.of + ' is over' + (d.moved ? ': tables mixed.' : '.')); };
     var onMsg = function(m) { if (m && m.tableId === mineRef.current) setLog(function(x) { return x.concat([m]).slice(-50); }); };
     var onStood = function(d) { if (d && d.tableId === mineRef.current) { setMine(null); setLog([]); setErr('That table was closed.'); } };
     var onAnn = function(a) { setState(function(s) { return Object.assign({}, s || {}, { announce: a }); }); };
@@ -60,14 +67,26 @@ export default function LoungeSheet(props) {
     socket.on('lounge:msg', onMsg);
     socket.on('lounge:stood', onStood);
     socket.on('lounge:announce', onAnn);
+    socket.on('lounge:moved', onMoved);
+    socket.on('lounge:round-end', onRoundEnd);
     return function() {
       alive = false;
       socket.off('lounge:update', onUpdate);
       socket.off('lounge:msg', onMsg);
       socket.off('lounge:stood', onStood);
       socket.off('lounge:announce', onAnn);
+      socket.off('lounge:moved', onMoved);
+      socket.off('lounge:round-end', onRoundEnd);
     };
   }, [socket]);
+
+  // Tick once a second while a round is running, for the countdown.
+  var roundOn = !!(state && state.round);
+  useEffect(function() {
+    if (!roundOn) return undefined;
+    var t = setInterval(function() { setTick(function(n) { return n + 1; }); }, 1000);
+    return function() { clearInterval(t); };
+  }, [roundOn]);
 
   useEffect(function() {
     var el = logRef.current;
@@ -100,6 +119,13 @@ export default function LoungeSheet(props) {
     run('lounge:announce', { text: clear ? '' : annText }, function() { setAnnText(''); });
   };
 
+  var mixNow = function() { run('lounge:shuffle', {}, function(r) { setNote('🔀 Mixed: ' + r.moved + (r.moved === 1 ? ' person' : ' people') + ' moved to a new table.'); }); };
+  var startRounds = function(e) { e.preventDefault(); run('lounge:round', { minutes: Number(roundMins), rounds: Number(roundCount), shuffle: true }); };
+  var stopRounds = function() { run('lounge:round', { stop: true }); };
+  var round = state && state.round;
+  var left = round ? Math.max(0, Math.round((round.endsAt - Date.now()) / 1000)) : 0;
+  var clock = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+
   var tables = (state && state.tables) || [];
   var at = mine && tables.filter(function(t) { return t.id === mine; })[0];
   var canManage = !!(state && state.canManage);
@@ -118,6 +144,14 @@ export default function LoungeSheet(props) {
             📣 <b>{state.announce.by}:</b> {state.announce.text}
           </div>
         )}
+        {round && (
+          <div data-testid="lounge-round" role="timer" aria-live="off" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: 'rgba(var(--ink-rgb),.05)', border: LINE }}>
+            <span style={{ fontFamily: MONO, fontSize: 22, fontWeight: 700, color: left <= 30 ? 'var(--red, #FF1A3C)' : 'var(--text)' }}>⏱ {clock}</span>
+            <span style={{ fontSize: 13, color: MUTED, flex: 1 }}>Round {round.n} of {round.of}{round.shuffle && round.n < round.of ? ' · then tables mix' : ''}</span>
+            {canManage && <button type="button" data-testid="lounge-round-stop" onClick={stopRounds} disabled={busy} style={{ fontFamily: MONO, fontSize: 11, borderRadius: 8, padding: '0 10px', minHeight: 36, cursor: 'pointer', border: LINE, background: 'transparent', color: 'var(--text)' }}>STOP</button>}
+          </div>
+        )}
+        {note && <div data-testid="lounge-note" role="status" style={{ fontSize: 13, color: 'var(--text)' }}>{note}</div>}
         {err && <div data-testid="lounge-err" role="alert" style={{ fontSize: 13, color: 'var(--red, #FF1A3C)' }}>{err}</div>}
         {!state && !err && <div style={{ fontSize: 13, color: MUTED }}>Loading…</div>}
 
@@ -201,6 +235,22 @@ export default function LoungeSheet(props) {
               </SwSelect>
               <button data-testid="lounge-add" type="submit" disabled={busy || tables.length >= 12} style={solid}>+ ADD TABLE</button>
             </form>
+            {tables.length >= 2 && (
+              <form onSubmit={startRounds} data-testid="lounge-rounds-form" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button type="button" data-testid="lounge-shuffle" disabled={busy || seated < 2} onClick={mixNow} style={btn} title="Move everyone seated so people meet new faces">🔀 MIX TABLES NOW</button>
+                {!round && (
+                  <>
+                    <SwSelect data-testid="lounge-round-mins" aria-label="Minutes per round" value={roundMins} onChange={function(e) { setRoundMins(e.target.value); }} style={inp}>
+                      {[1, 2, 3, 5, 8, 10, 15, 20, 30].map(function(n) { return <option key={n} value={String(n)}>{n} min</option>; })}
+                    </SwSelect>
+                    <SwSelect data-testid="lounge-round-count" aria-label="Rounds" value={roundCount} onChange={function(e) { setRoundCount(e.target.value); }} style={inp}>
+                      {[1, 2, 3, 4, 5, 6, 8, 10].map(function(n) { return <option key={n} value={String(n)}>{n === 1 ? '1 round' : n + ' rounds'}</option>; })}
+                    </SwSelect>
+                    <button type="submit" data-testid="lounge-round-start" disabled={busy} style={solid} title="A countdown everyone sees; tables mix between rounds">⏱ START ROUNDS</button>
+                  </>
+                )}
+              </form>
+            )}
             <form onSubmit={announce} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input data-testid="lounge-announce-input" aria-label="Message every table" value={annText} maxLength={160} onChange={function(e) { setAnnText(e.target.value); }} placeholder="Message every table, e.g. back on stage in 5" style={Object.assign({}, inp, { flex: '1 1 200px', minWidth: 0 })} />
               <button data-testid="lounge-announce-send" type="submit" disabled={busy || !annText.trim()} style={btn}>📣 SEND TO ALL</button>
