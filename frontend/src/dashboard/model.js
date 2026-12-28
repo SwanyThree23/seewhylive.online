@@ -213,6 +213,7 @@ export function activityText(e) {
     case 'shop.spotlight': return who + ' showed a product in the live room';
     case 'shop.offer': return who + ' started a live-only offer';
     case 'shop.offer-ended': return who + ' ended the live-only offer';
+    case 'room.sent': return who + ' sent everyone to another live room';
     case 'chat.user_banned': return who + ' banned ' + (n.username || 'someone') + ' from chat';
     case 'chat.user_unbanned': return who + ' lifted the ban on ' + (n.username || 'someone');
     case 'destination.stopped': return who + ' stopped streaming to ' + (o.label || 'a destination');
