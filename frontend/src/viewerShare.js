@@ -1,6 +1,6 @@
 // Viewer-room share sheet: the same targets as the host's Go Live share row
 // (src/lib/watchLink.js shareTargets), worded for a viewer inviting friends.
-// X and WhatsApp take a web link (wa.me opens the app on phones, WhatsApp Web elsewhere). Instagram and TikTok have no web link-sharing
+// X, WhatsApp and Telegram take a web link (wa.me opens the app on phones, WhatsApp Web elsewhere). Instagram and TikTok have no web link-sharing
 // intent: on phones the system share sheet reaches them; elsewhere we copy
 // a caption and open the site so it can be pasted.
 
@@ -19,6 +19,7 @@ export function viewerShareTargets(url, title, host, isHost) {
   return [
     { id: 'x', label: 'X', href: 'https://x.com/intent/post?text=' + encodeURIComponent(lead(title, host, isHost)) + '&url=' + encodeURIComponent(url) },
     { id: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/?text=' + encodeURIComponent(copy) },
+    { id: 'telegram', label: 'Telegram', href: 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(lead(title, host, isHost)) },
     { id: 'instagram', label: 'Instagram', site: 'https://www.instagram.com/', copy: copy },
     { id: 'tiktok', label: 'TikTok', site: 'https://www.tiktok.com/messages', copy: copy },
     { id: 'dm', label: 'Copy for DM', copy: copy }

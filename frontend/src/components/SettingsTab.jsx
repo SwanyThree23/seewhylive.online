@@ -5,6 +5,7 @@ import { useTheme } from '../design/appearance.js';
 import { miniAudioEnabled, setMiniAudioEnabled } from './MiniAudioPlayer.jsx';
 import { usePushNotifications } from '../usePushNotifications.js';
 import DiscordPanel from './DiscordPanel.jsx';
+import MessengersPanel from './MessengersPanel.jsx';
 import MyAiKeysCard from './MyAiKeysCard.jsx';
 import LoanActivityCard from './LoanActivityCard.jsx';
 
@@ -29,6 +30,7 @@ var SETTINGS_TABS = [
   { id: 'payouts',      label: 'PAYOUTS'      },
   { id: 'notifications',label: 'NOTIFICATIONS' },
   { id: 'discord',      label: 'DISCORD'      },
+  { id: 'messengers',   label: 'TELEGRAM & WHATSAPP' },
   { id: 'aikeys',       label: 'AI KEYS'      },
   { id: 'subscription', label: 'SUBSCRIPTION' },
   { id: 'privacy',      label: 'PRIVACY'      },
@@ -112,6 +114,7 @@ function MiniAudioSetting() {
 export default function SettingsTab({ addToast, username, socket, roomId, isLive }) {
   var [activeTab, setActiveTab] = useState(function() {
     try { if (new URLSearchParams(window.location.search).get('discord')) return 'discord'; } catch (e) {}
+    try { if (new URLSearchParams(window.location.search).get('settings') === 'messengers') return 'messengers'; } catch (e) {}
     return 'profile';
   });
 
@@ -720,6 +723,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
       {activeTab === 'payouts'       && <><PaymentModeBanner />{renderPayoutsTab()}</>}
       {activeTab === 'notifications' && renderNotificationsTab()}
       {activeTab === 'discord'       && <DiscordPanel addToast={addToast} />}
+      {activeTab === 'messengers'    && <MessengersPanel addToast={addToast} />}
       {activeTab === 'aikeys'        && <><MyAiKeysCard /><LoanActivityCard /></>}
       {activeTab === 'subscription'  && renderSubscriptionTab()}
       {activeTab === 'privacy'       && renderPrivacyTab()}

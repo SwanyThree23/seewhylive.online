@@ -3,13 +3,16 @@ import React, { useState } from 'react';
 // 📎 Links the crew pinned for everyone (slides, a sign-up form, merch).
 // Each opens in a new tab and shows its real domain, so nobody is fooled
 // about where a link goes. The crew can add (max 5) and remove.
-export default function RoomLinks({ links, canEdit, socket, addToast }) {
+// community: the host's { whatsapp, telegram, telegramAlerts } (server/lib/messengers.js).
+export default function RoomLinks({ links, canEdit, socket, addToast, community }) {
   var [adding, setAdding] = useState(false);
   var [url, setUrl] = useState('');
   var [title, setTitle] = useState('');
   var [busy, setBusy] = useState(false);
   links = links || [];
-  if (!links.length && !canEdit) return null;
+  var com = community || {};
+  var hasCom = !!(com.whatsapp || com.telegram || com.telegramAlerts);
+  if (!links.length && !canEdit && !hasCom) return null;
 
   var add = function(e) {
     e.preventDefault();
@@ -29,7 +32,14 @@ export default function RoomLinks({ links, canEdit, socket, addToast }) {
   return (
     <div data-testid="room-links" style={{ padding: '6px 12px', borderBottom: '1px solid rgba(var(--ink-rgb),.08)', display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, letterSpacing: 1, opacity: .6 }}>📎 LINKS</span>
+        {hasCom && (
+          <span data-testid="room-community" style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6 }}>
+            {com.whatsapp && <a href={com.whatsapp} target="_blank" rel="noopener noreferrer" data-testid="community-whatsapp" title="Join on WhatsApp" style={Object.assign({}, chip, { background: 'rgba(37,211,102,.12)', borderColor: 'rgba(37,211,102,.45)' })}><span style={{ fontSize: 13, fontWeight: 600 }}>🟢 WhatsApp</span></a>}
+            {com.telegram && <a href={com.telegram} target="_blank" rel="noopener noreferrer" data-testid="community-telegram" title="Join on Telegram" style={Object.assign({}, chip, { background: 'rgba(42,171,238,.12)', borderColor: 'rgba(42,171,238,.45)' })}><span style={{ fontSize: 13, fontWeight: 600 }}>✈️ Telegram</span></a>}
+            {com.telegramAlerts && !canEdit && <a href={com.telegramAlerts} target="_blank" rel="noopener noreferrer" data-testid="community-tg-alerts" title="Get a Telegram message when this show goes live. No account or email needed; send /stop to stop." style={chip}><span style={{ fontSize: 13, fontWeight: 600 }}>🔔 Telegram alerts</span></a>}
+          </span>
+        )}
+        {(links.length > 0 || canEdit) && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, letterSpacing: 1, opacity: .6 }}>📎 LINKS</span>}
         {links.map(function(l) {
           return (
             <span key={l.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, maxWidth: '100%' }}>

@@ -1036,6 +1036,7 @@ export default function LiveRoomPage({
   var [slowModeSec,        setSlowModeSec]        = useState(0);   // room slow mode (seconds)
   var [chatPausedOn,       setChatPausedOn]       = useState(false); // ⏸ only the crew can chat
   var [roomLinkList,       setRoomLinkList]       = useState([]);    // 📎 links pinned for everyone
+  var [hostMessengers,     setHostMessengers]     = useState(null);  // 💬 host's WhatsApp / Telegram
   var [slowWaitSec,        setSlowWaitSec]        = useState(0);   // viewer countdown until next message
   var slowWaitRef = useRef(null);
   var [kicked,             setKicked]             = useState(false);
@@ -1238,6 +1239,7 @@ export default function LiveRoomPage({
       }
       setChatPausedOn(!!data.chatPaused);
       setRoomLinkList(Array.isArray(data.roomLinks) ? data.roomLinks : []);
+      setHostMessengers(data.hostMessengers || null);
       if (data.slowMode && data.slowMode > 0) {
         setSlowModeSec(data.slowMode);
       }
@@ -6888,7 +6890,7 @@ export default function LiveRoomPage({
               )}
             </div>
           )}
-          <RoomLinks links={roomLinkList} canEdit={canModChat} socket={socket} addToast={addToast} />
+          <RoomLinks links={roomLinkList} canEdit={canModChat} socket={socket} addToast={addToast} community={hostMessengers} />
           {/* Pinned message banner */}
           {pinnedMsg && (
             <div style={{ padding: '7px 14px', background: 'rgba(var(--gold-rgb),.10)', borderBottom: '1px solid rgba(var(--gold-rgb),.22)', display: 'flex', alignItems: 'flex-start', gap: 8, flexShrink: 0 }}>

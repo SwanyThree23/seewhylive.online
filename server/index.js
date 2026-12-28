@@ -1851,6 +1851,8 @@ function getJoinStateForRoom(roomId) {
   state.slowMode        = slowModeSeconds.get(roomId) || 0;
   state.chatPaused      = chatPaused.has(roomId);
   state.roomLinks       = roomLinks.list(roomId);
+  // 💬 The host's WhatsApp / Telegram communities and Telegram alerts link.
+  try { state.hostMessengers = _hostMessengers(_whipHostOf(roomId)); } catch (e) { state.hostMessengers = null; }
   state.streamGoal      = streamGoals.get(roomId) || null;
   var _isLiveRoom = rooms.get(roomId);
   state.isLive          = !!(_isLiveRoom && _isLiveRoom.isLive);
@@ -3205,6 +3207,91 @@ app.post('/api/creator/discord/sync', function(req, res) {
   }, function(e) { logger.warn('[discord] sync failed: ' + e.message); _discordErr(res, 'discord_refused', 502); });
 });
 setInterval(function() { discordSync.syncAll().catch(function() {}); }, 30 * 60 * 1000).unref();
+
+// ─── WhatsApp & Telegram (lib/messengers.js, lib/telegramBot.js) ─────────────
+// WhatsApp: the creator's Channel / group link, shown in their room.
+// Telegram: one SeeWhy bot posts "I'm live" to the creator's channel/group and
+// DMs fans who asked. Off until TELEGRAM_BOT_TOKEN is set; never logged.
+var messengers = require('./lib/messengers').create({ db: db });
+var telegram = require('./lib/telegramBot').create({
+  db: db, secret: process.env.JWT_SECRET || 'dev', logger: logger,
+  apiBase: process.env.NODE_ENV !== 'production' && process.env.TELEGRAM_API_BASE ? process.env.TELEGRAM_API_BASE : undefined,
+  nameOf: function(creatorId) {
+    if (!pgDb || !_UUID_RE_FANS.test(String(creatorId))) return Promise.resolve(null);
+    return pgDb.query('SELECT username FROM users WHERE id::text = $1 AND deleted_at IS NULL', [String(creatorId)])
+      .then(function(r) { return r.rows[0] ? require('./lib/displayName').clean(r.rows[0].username) : null; });
+  },
+});
+if (telegram.configured()) {
+  var _tgHook = process.env.TELEGRAM_WEBHOOK_URL || (process.env.NODE_ENV === 'production' ? (process.env.PUBLIC_API_URL || 'https://api.seewhylive.online').replace(/\/+$/, '') + '/api/telegram/webhook' : null);
+  telegram.start(_tgHook).then(function(ok) { if (ok) logger.info('[telegram] bot ready', { bot: telegram.botName(), webhook: !!_tgHook }); });
+}
+function _hostMessengers(hostId) {
+  if (!hostId) return null;
+  var m = messengers.get(hostId);
+  var alerts = telegram.ready() ? telegram.fanUrl(hostId) : null;
+  if (!m.whatsapp && !m.telegram && !alerts) return null;
+  return { whatsapp: m.whatsapp, telegram: m.telegram, telegramAlerts: alerts };
+}
+app.post('/api/telegram/webhook', function(req, res) {
+  if (!telegram.configured() || !telegram.verify(req.get('X-Telegram-Bot-Api-Secret-Token'))) return res.status(401).end();
+  res.json({ ok: true });                       // answer fast; Telegram retries slow webhooks
+  telegram.handleUpdate(req.body).catch(function(e) { logger.warn('[telegram] update failed', { error: e.message }); });
+});
+app.get('/api/creators/:id/messengers', function(req, res) {
+  var id = String(req.params.id || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return res.status(400).json({ error: 'bad id' });
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json(_hostMessengers(id) || {});
+});
+function _messengerSettings(uid) {
+  return {
+    links: messengers.get(uid),
+    telegram: { configured: telegram.configured(), ready: telegram.ready(), bot: telegram.botName() ? '@' + telegram.botName() : null,
+      chats: telegram.chats(uid).map(function(c) { return { id: c.id, title: c.title, kind: c.kind }; }), fans: telegram.fanCount(uid), alertsUrl: telegram.fanUrl(uid) },
+  };
+}
+app.get('/api/creator/messengers', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  res.set('Cache-Control', 'private, no-store');
+  res.json(_messengerSettings(uid));
+});
+app.put('/api/creator/messengers', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  var b = req.body || {}, body = {};
+  if ('whatsapp' in b) body.whatsapp = b.whatsapp;
+  if ('telegram' in b) body.telegram = b.telegram;
+  var r = messengers.save(uid, body);
+  if (!r.ok) return res.status(400).json({ error: r.error, field: r.field });
+  res.json(_messengerSettings(uid));
+});
+app.post('/api/creator/telegram/code', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  if (!telegram.ready()) return res.status(503).json({ error: 'Telegram isn\u2019t set up on this server yet.' });
+  res.set('Cache-Control', 'private, no-store');
+  res.json(telegram.newCode(uid));
+});
+app.delete('/api/creator/telegram/chats/:chatId', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  telegram.unlinkChat(uid, String(req.params.chatId || '').slice(0, 32));
+  res.json(_messengerSettings(uid));
+});
+var _tgTestAt = new Map();
+app.post('/api/creator/telegram/test', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  if (!telegram.ready()) return res.status(503).json({ error: 'Telegram isn\u2019t set up on this server yet.' });
+  if (!telegram.chats(uid).length) return res.status(400).json({ error: 'Connect a Telegram channel or group first' });
+  if (Date.now() - (_tgTestAt.get(uid) || 0) < 60000) return res.status(429).json({ error: 'One test a minute' });
+  _tgTestAt.set(uid, Date.now());
+  telegram.testPost(uid, { hostName: (req.body && req.body.name) || 'You', title: 'Your stream title shows here', url: _appUrl }).then(function(r) {
+    res.json({ ok: true, sent: r.sent || 0, failed: r.failed || 0 });
+  }, function() { res.status(502).json({ error: 'Telegram didn\u2019t answer. Try again in a minute.' }); });
+});
 
 app.put('/api/fans/email-alert', function(req, res) {
   var me = _jwtUserId(req);
@@ -12129,6 +12216,12 @@ io.on('connection', function(socket) {
       require('./lib/fanCrm').sendLiveEmails({ crm: fanCrm, pg: pgDb, sendEmail: notifications.sendEmail, appUrl: _appUrl, logger: logger },
         _nudgeHostId, { hostName: socket.data.username, title: room.streamTitle, roomId: roomId })
         .catch(function(err) { logger.warn('[go-live] fan email: ' + err.message); });
+    }
+    // ✈️ Telegram: the creator's connected channels/groups and fans who asked (30-min cooldown inside).
+    if (telegram.ready()) {
+      telegram.announce(String(_nudgeHostId), { hostName: socket.data.username, title: room.streamTitle, url: _appUrl + '/?room=' + encodeURIComponent(roomId) })
+        .then(function(r) { if (r && r.sent) logger.info('[go-live] telegram alerts', { sent: r.sent, failed: r.failed }); })
+        .catch(function(err) { logger.warn('[go-live] telegram: ' + err.message); });
     }
   });
 
