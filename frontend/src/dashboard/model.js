@@ -208,6 +208,8 @@ export function activityText(e) {
     case 'chat.message_deleted': return who + ' deleted a chat message';
     case 'chat.paused': return who + ' paused the chat';
     case 'chat.resumed': return who + ' opened the chat again';
+    case 'link.pinned': return who + ' pinned a link';
+    case 'link.removed': return who + ' removed a pinned link';
     case 'chat.user_banned': return who + ' banned ' + (n.username || 'someone') + ' from chat';
     case 'chat.user_unbanned': return who + ' lifted the ban on ' + (n.username || 'someone');
     case 'destination.stopped': return who + ' stopped streaming to ' + (o.label || 'a destination');
