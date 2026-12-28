@@ -2,10 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { viewerShareTargets, isPhoneUA, roomQrFileName, targetAction, visibleTargets, copiedNote } from '../../viewerShare.js';
 import { guestLinksText, linkCount, fetchCohostTokens } from '../../guestLinks.js';
+import LinkPictureCard from './LinkPictureCard.jsx';
 
 // Viewer-room share sheet: QR, the same X / Instagram / TikTok / DM targets as
 // the host's Go Live share row, and a copy-link row.
-// props: shareUrl, title, hostName, isHost, roomId, onClose
+// props: shareUrl, title, hostName, isHost, roomId, privateRoom, onClose
 var COND = '"Barlow Condensed", sans-serif';
 
 var ShareSheet = function (props) {
@@ -163,6 +164,8 @@ var ShareSheet = function (props) {
             <button type="button" onClick={saveQr} data-testid="viewer-share-save-qr" style={pill(done === 'qr')}>{done === 'qr' ? '✓ Saved' : '⬇ Save QR'}</button>
           </div>
         </div>
+
+        {props.roomId && <LinkPictureCard roomId={props.roomId} title={title} hostName={props.hostName} isHost={props.isHost} privateRoom={!!(props.privateRoom || props.inviteUrl)} />}
 
         <div style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: '0.12em', marginBottom: 6 }}>SHARE TO</div>
         <div data-testid="viewer-share-to" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>

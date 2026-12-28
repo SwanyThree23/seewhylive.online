@@ -893,6 +893,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { stageTxPref.purgeUser(uid); } catch (e) { logger.warn('[account-delete] stage transcript: ' + e.message); }
     try { telegram.purgeUser(uid); } catch (e) { logger.warn('[account-delete] telegram: ' + e.message); }
+    try { roomCard.purgeUser(uid); } catch (e) { logger.warn('[account-delete] link picture: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
     try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
     try { channelLend.purgeUser(uid); aiKeys.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
@@ -5628,6 +5629,70 @@ function liveRoomList() {
   result.sort(function(a, b) { return b.hereNow - a.hereNow; });
   return result;
 }
+// ─── 🖼 Room link with picture (lib/roomCard.js) ───────────────────────────
+// /api/r/<room>: a share link that shows a card with a picture in WhatsApp,
+// iMessage, X, Telegram… and opens the room. nginx already forwards /api, so
+// it works on production as is; /r/<room> answers too for when nginx sends it.
+var roomCard = require('./lib/roomCard').create({ db: db });
+var _roomCardLimit = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, validate: { xForwardedForHeader: false } });
+function _roomCardHost(roomId) {
+  var live = rooms.get(roomId);
+  if (live && live.hostUserId) return String(live.hostUserId);
+  var r = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId);
+  return r ? String(r.host_id) : null;
+}
+function _roomCardPage(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.redirect(302, _appUrl + '/');
+  var live = rooms.get(roomId);
+  var priv = roomPrivateMap.has(roomId);
+  var hostId = _roomCardHost(roomId);
+  var pic = !priv && hostId ? roomCard.picture(hostId) : null;
+  var hostName = '';
+  if (live && live.hostSocketId && io.sockets.sockets.get(live.hostSocketId)) hostName = io.sockets.sockets.get(live.hostSocketId).data.username || '';
+  var nameP = hostName || priv || !hostId || !pgDb || !_UUID_RE_FANS.test(hostId) ? Promise.resolve(hostName)
+    : pgDb.query('SELECT username FROM users WHERE id::text = $1 AND deleted_at IS NULL', [hostId])
+      .then(function(r) { return r.rows[0] ? require('./lib/displayName').clean(r.rows[0].username) : ''; }, function() { return ''; });
+  nameP.then(function(name) {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.type('html').send(roomCard.page({
+      roomId: roomId, private: priv, live: !!(live && live.isLive), title: live ? live.streamTitle : '', hostName: name || '',
+      pictureUrl: pic ? _appUrl + '/api/r/' + encodeURIComponent(roomId) + '/picture?v=' + pic.etag : null,
+      defaultImage: _appUrl + '/og/room.png', siteName: 'SeeWhy LIVE',
+      roomUrl: _appUrl + _roomPath(roomId), cardUrl: _appUrl + '/api/r/' + encodeURIComponent(roomId),
+    }));
+  });
+}
+app.get('/api/r/:roomId', _roomCardLimit, _roomCardPage);
+app.get('/r/:roomId', _roomCardLimit, _roomCardPage);
+app.get('/api/r/:roomId/picture', _roomCardLimit, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  var hostId = ROOM_ID_RE.test(roomId) && !roomPrivateMap.has(roomId) ? _roomCardHost(roomId) : null;
+  var pic = hostId ? roomCard.picture(hostId) : null;
+  if (!pic) return res.redirect(302, _appUrl + '/og/room.png');
+  res.set({ 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', ETag: '"' + pic.etag + '"' }).type(pic.mime).send(pic.bytes);
+});
+// The host's own link picture (one per account, used for all their rooms).
+var _linkPicLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, validate: { xForwardedForHeader: false },
+  keyGenerator: function(req) { return 'lp:' + (_jwtUserId(req) || req.ip); }, message: { error: 'That’s a lot of pictures. Try again in an hour.' } });
+app.get('/api/me/link-picture', requireAuth, function(req, res) {
+  var uid = String(req.user.id || req.user.userId);
+  var pic = roomCard.picture(uid);
+  res.set('Cache-Control', 'no-store');
+  if (req.query.raw === '1') { if (!pic) return res.status(404).json({ error: 'No picture' }); return res.type(pic.mime).send(pic.bytes); }
+  res.json({ has: !!pic, etag: pic ? pic.etag : null });
+});
+app.put('/api/me/link-picture', requireAuth, _linkPicLimit, express.raw({ type: ['image/jpeg', 'image/png'], limit: '2.5mb' }), function(req, res) {
+  var uid = String(req.user.id || req.user.userId);
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Pick a JPEG or PNG photo' });
+  var r = roomCard.setPicture(uid, req.body);
+  if (!r.ok) return res.status(400).json({ error: r.error });
+  res.json({ ok: true, etag: r.etag });
+});
+app.delete('/api/me/link-picture', requireAuth, function(req, res) {
+  res.json({ ok: roomCard.clearPicture(String(req.user.id || req.user.userId)) });
+});
+
 app.get('/api/rooms/live', function(req, res) {
   // Boosted rooms come first and carry promoted: true so Discover can label them.
   res.json({ ts: Date.now(), rooms: marketing.rankRooms(liveRoomList()) });
