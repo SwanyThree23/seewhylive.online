@@ -18,7 +18,7 @@ function render(page, o) {
   if (o.src && o.src.campaign) q.push('c=' + encodeURIComponent(o.src.campaign));
   var qs = q.length ? '?' + q.join('&') : '';
   var buttons = ORDER.filter(function(k) { return page.links[k]; }).map(function(k) {
-    return '<a class="b" data-s="' + esc(k) + '" href="/l/' + esc(page.slug) + '/go/' + esc(k) + qs + '" rel="nofollow noopener">' +
+    return '<a class="b" data-s="' + esc(k) + '" href="' + (o.base || '/l/') + esc(page.slug) + '/go/' + esc(k) + qs + '" rel="nofollow noopener">' +
       '<span class="i" aria-hidden="true">' + (ICON[k] || '🎵') + '</span><span class="n">' + esc(labels[k] || k) + '</span><span class="p">Play</span></a>';
   }).join('');
   var title = page.title + (page.artist ? ' · ' + page.artist : '');

@@ -36,3 +36,12 @@ In nginx, a `location` with its own `add_header` drops every `add_header` from
 the server block. The HTML, service-worker and asset locations set their own
 `Cache-Control`, so they repeat the security headers.
 `server/test/nginxHeaders.test.js` checks this.
+
+## Release links (`/l/<name>`)
+
+`location /l/` sends release-link pages to the backend. Without it (an older
+`/etc/nginx/nginx.conf`), the site's own page forwards `/l/<name>` to
+`/api/l/<name>`, so links keep working, but link previews (cover picture,
+title) don't show when the link is shared. After installing, check:
+`curl -s -o /dev/null -w '%{http_code} %{content_type}\n' https://seewhylive.online/l/site-check-none`
+prints `404 text/plain`.

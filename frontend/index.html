@@ -16,6 +16,15 @@
   <meta name="twitter:description" content="Live rooms, panels and battles. Your whole stage transcribed (with guests’ OK) and remixed into AI podcasts, songs and mini dramas. Creators keep 90% of every sale."/>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"SeeWhy LIVE","url":"https://www.seewhylive.online/","applicationCategory":"MultimediaApplication","operatingSystem":"Web, iOS, Android","description":"Creator-first live streaming. Creators keep 90% of every tip, gift, subscription and pay-per-view sale.","offers":{"@type":"AggregateOffer","priceCurrency":"USD","lowPrice":"0","highPrice":"149"}}</script>
   <script>
+    /* 🎵 Release links (/l/<name>) are pages from the API server. Until the
+       server's nginx sends /l/ there itself (docs/NGINX.md), the site's own
+       page forwards them, before anything else loads. */
+    (function () {
+      var m = /^\/l\/([a-z0-9][a-z0-9-]{1,39})(\/go\/[a-z_]{2,20})?\/?$/.exec(location.pathname);
+      if (m) location.replace('/api/l/' + m[1] + (m[2] || '') + location.search);
+    })();
+  </script>
+  <script>
     window.__SUPABASE_URL__      = 'https://rxlgywvfclyjdfyvfvyc.supabase.co';
     window.__SUPABASE_ANON_KEY__ = 'REPLACE_WITH_ANON_KEY';
     window.__OPENROUTER_KEY__    = 'REPLACE_WITH_OPENROUTER_KEY';

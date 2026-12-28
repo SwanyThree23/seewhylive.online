@@ -25,5 +25,16 @@ for h in strict-transport-security x-frame-options x-content-type-options referr
     problems=1
   fi
 done
-[ "$problems" = 0 ] && echo "✓ $SITE sends its security headers"
+# Release links (/l/<name>) should reach the backend, which answers an
+# unknown name with a plain-text 404. The site's app page means nginx has no
+# /l/ rule yet: links still work (the page forwards them to /api/l/), but
+# shared links show no cover preview.
+l_type="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -m 15 "$SITE/l/site-check-none" 2>/dev/null)"
+case "$l_type" in
+  "404 text/plain"*) ;;
+  "") ;;
+  *) warn "$SITE/l/ is served by the site, not the backend: install nginx/nginx.conf (docs/NGINX.md) so release links load directly."; problems=1 ;;
+esac
+[ "$problems" = 0 ] && echo "✓ $SITE sends its security headers and release links reach the backend"
+
 exit 0
