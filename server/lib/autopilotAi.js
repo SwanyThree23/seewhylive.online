@@ -12,7 +12,7 @@ var autopilot = require('./autopilot');
 var DRAFT_SYSTEM = 'You turn a live-stream host\u2019s plain request into automation rules for their room. ' +
   'Reply with JSON only: {"rules":[{"name":"...","trigger":{...},"action":{...}}]} with at most 6 rules. ' +
   'Triggers: {"type":"live_start"} | {"type":"every","minutes":5-120} | {"type":"viewer_join"} | {"type":"keyword","word":"..."} | ' +
-  '{"type":"gift","minCents":0} | {"type":"viewers_reach","count":N} | {"type":"after","minutes":1-240} | {"type":"live_end"}. ' +
+  '{"type":"gift","minCents":0} | {"type":"viewers_reach","count":N} | {"type":"after","minutes":1-240} | {"type":"live_end"} | {"type":"before_show","minutes":5-1440} (only with a telegram action; may use {when}). ' +
   'Actions: {"type":"chat","text":"..."} (may use {name} {title} {viewers} {host}) | {"type":"ai_chat","prompt":"..."} | ' +
   '{"type":"offer","text":"...","code":"ABC10","minutes":N} | {"type":"pin_link","title":"...","url":"https://..."} | {"type":"telegram","text":"..."} | ' +
   '{"type":"open_page","title":"...","url":"https://..."} | {"type":"shuffle_tables"} | {"type":"speak","text":"...","lang":"en","langs":["es"]} (read aloud on viewers\u2019 devices) | {"type":"send_to_room","to":"<room link or code>"} (only if the host gave one). A chat action may add "langs":["es","fr"] (up to 4 of en es fr pt de ar ru hi zh ja ko it) to also post it in those languages. ' +

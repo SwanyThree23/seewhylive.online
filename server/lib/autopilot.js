@@ -38,7 +38,9 @@ var TRIGGERS = {
   gift: { label: 'A gift arrives' },
   viewers_reach: { label: 'Viewers reach a number' },
   live_end: { label: 'I end the show' },
+  before_show: { label: 'Before a scheduled show' },
 };
+var PLATFORM_DAILY_CAP = 6; // posts a day per host from rules that run outside live rooms
 var ACTIONS = {
   chat: { label: 'Post a chat message' },
   ai_chat: { label: 'AI writes a chat message' },
@@ -63,6 +65,7 @@ function cleanRule(r) {
   var t = r.trigger || {}, a = r.action || {};
   var trig = { type: String(t.type || '') };
   if (!TRIGGERS[trig.type]) return { error: 'Pick when it should happen' };
+  if (trig.type === 'before_show') { trig.minutes = int(t.minutes, 5, 1440); if (trig.minutes == null) return { error: '"Before a scheduled show" is 5 minutes to 24 hours' }; }
   if (trig.type === 'after') { trig.minutes = int(t.minutes, 1, 240); if (trig.minutes == null) return { error: '"Into the show" is 1 to 240 minutes' }; }
   if (trig.type === 'every') { trig.minutes = int(t.minutes, 5, 120); if (trig.minutes == null) return { error: '"Every" is 5 to 120 minutes' }; }
   if (trig.type === 'keyword') { trig.word = text(t.word, 30).toLowerCase().replace(/^#/, ''); if (!/^[\p{L}\p{N}][\p{L}\p{N} '-]{0,29}$/u.test(trig.word)) return { error: 'The chat word is 1-30 letters or numbers' }; }
@@ -104,13 +107,14 @@ function cleanRule(r) {
     act.url = text(a.url, 500); act.title = text(a.title, 60);
     if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The page must start with https://' };
   }
+  if (trig.type === 'before_show' && act.type !== 'telegram') return { error: 'Before a scheduled show, Autopilot can post to your Telegram' };
   if (trig.type === 'live_end' && ['spotlight', 'offer', 'pin_link', 'ai_chat', 'open_page', 'shuffle_tables', 'speak'].indexOf(act.type) >= 0) return { error: 'After the show ends, only a chat message or a Telegram post makes sense' };
   return { trigger: trig, action: act, name: text(r.name, 60) };
 }
 
 // "Welcome {name}!" → filled in. Only these names, nothing else.
 function fill(tpl, ctx) {
-  return String(tpl || '').replace(/\{(name|title|viewers|host)\}/g, function(_, k) { return ctx && ctx[k] != null && ctx[k] !== '' ? String(ctx[k]) : ({ name: 'everyone', title: 'the show', host: 'your host' }[k] || ''); }).replace(/\s+/g, ' ').trim();
+  return String(tpl || '').replace(/\{(name|title|viewers|host|when)\}/g, function(_, k) { return ctx && ctx[k] != null && ctx[k] !== '' ? String(ctx[k]) : ({ name: 'everyone', title: 'the show', host: 'your host', when: 'soon' }[k] || ''); }).replace(/\s+/g, ' ').trim();
 }
 function names(list) {
   var l = list.slice(0, GREET_MAX);
@@ -122,7 +126,9 @@ function names(list) {
 function create(deps) {
   var db = deps.db, now = deps.now || Date.now, log = deps.logger || console;
   db.exec('CREATE TABLE IF NOT EXISTS autopilot_rules (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT, trig TEXT NOT NULL, act TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, fired INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);' +
-    'CREATE INDEX IF NOT EXISTS idx_autopilot_creator ON autopilot_rules(creator_id);');
+    'CREATE INDEX IF NOT EXISTS idx_autopilot_creator ON autopilot_rules(creator_id);' +
+    // Rules that run outside live rooms remember what they already did, across restarts.
+    'CREATE TABLE IF NOT EXISTS autopilot_done (rule_id TEXT NOT NULL, ref TEXT NOT NULL, creator_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (rule_id, ref));');
   var shows = new Map();      // roomId → runtime state
   var logs = new Map();       // creatorId → recent actions (newest first)
 
@@ -238,12 +244,51 @@ function create(deps) {
       flushGreets(roomId);
     });
   }
+  // ── outside live rooms (every minute) ──
+  // "Before a scheduled show": deps.upcoming(fromSec, toSec) → [{ id, title, at (sec), creatorId }].
+  function platformTick() {
+    if (!deps.upcoming) return Promise.resolve(0);
+    var t = now(), nowSec = Math.floor(t / 1000);
+    var list = db.prepare("SELECT * FROM autopilot_rules WHERE enabled = 1 AND trig LIKE '%\"before_show\"%'").all().map(function(r) { var v = view(r); v.creatorId = r.creator_id; return v; });
+    if (!list.length) return Promise.resolve(0);
+    var shows2 = deps.upcoming(nowSec, nowSec + 86400);
+    var jobs = [];
+    list.forEach(function(rule) {
+      shows2.filter(function(sh) { return String(sh.creatorId) === String(rule.creatorId || '') ; }).forEach(function(sh) {
+        if (nowSec < sh.at - rule.trigger.minutes * 60 || nowSec >= sh.at) return;
+        var ref = 'show:' + sh.id + ':' + sh.at;
+        if (db.prepare('SELECT 1 FROM autopilot_done WHERE rule_id = ? AND ref = ?').get(rule.id, ref)) return;
+        // Too late for this one (e.g. "Tomorrow: …" for a show 10 minutes away): skip it quietly for this show.
+        if (sh.at - nowSec < rule.trigger.minutes * 30) { db.prepare('INSERT OR IGNORE INTO autopilot_done (rule_id, ref, creator_id, at) VALUES (?, ?, ?, ?)').run(rule.id, ref, String(rule.creatorId), 0); return; }
+        jobs.push({ rule: rule, show: sh, ref: ref });
+      });
+    });
+    return jobs.reduce(function(p, j) {
+      return p.then(function(n) {
+        var cid = j.rule.creatorId;
+        if (!deps.canUse(cid)) return n;
+        var today = db.prepare('SELECT COUNT(*) AS c FROM autopilot_done WHERE creator_id = ? AND at > ?').get(cid, t - 86400000).c;
+        db.prepare('INSERT OR IGNORE INTO autopilot_done (rule_id, ref, creator_id, at) VALUES (?, ?, ?, ?)').run(j.rule.id, j.ref, cid, t);
+        if (today >= PLATFORM_DAILY_CAP) { note(cid, { at: t, rule: j.rule.id, name: j.rule.name, ok: false, said: 'Skipped: ' + PLATFORM_DAILY_CAP + ' posts today already' }); return n; }
+        var mins = Math.max(1, Math.round((j.show.at - nowSec) / 60));
+        var ctx = { title: text(j.show.title, 120), host: deps.hostName ? text(deps.hostName(cid), 40) : '', minutes: mins, when: mins >= 60 ? 'in ' + Math.round(mins / 60) + ' h' : 'in ' + mins + ' min' };
+        return Promise.resolve().then(function() { return deps.run(null, cid, j.rule.action, ctx); }).then(function(out) {
+          db.prepare('UPDATE autopilot_rules SET fired = fired + 1 WHERE id = ?').run(j.rule.id);
+          note(cid, { at: t, rule: j.rule.id, name: j.rule.name, ok: true, said: out && out.said ? String(out.said).slice(0, 200) : 'Posted' });
+          return n + 1;
+        }, function(e) {
+          note(cid, { at: t, rule: j.rule.id, name: j.rule.name, ok: false, said: 'Didn\u2019t work: ' + String(e && e.message || e).slice(0, 120) });
+          return n;
+        });
+      });
+    }, Promise.resolve(0));
+  }
   function pause(roomId, on) { var s = shows.get(roomId); if (!s) return false; s.paused = !!on; return true; }
   function showState(roomId) { var s = shows.get(roomId); return s ? { on: true, paused: s.paused, rules: live(roomId).length, recent: recent(s.creatorId).slice(0, 8) } : { on: false }; }
   function forget(roomId) { shows.delete(roomId); }
 
   return { rules: rules, add: add, update: update, remove: remove, recent: recent,
-    onLive: onLive, onJoin: onJoin, onChat: onChat, onGift: onGift, onEnd: onEnd, tick: tick, pause: pause, showState: showState, forget: forget, _shows: shows };
+    platformTick: platformTick, onLive: onLive, onJoin: onJoin, onChat: onChat, onGift: onGift, onEnd: onEnd, tick: tick, pause: pause, showState: showState, forget: forget, _shows: shows };
 }
 
 // Ready-made rule packs the host can add in one tap.
@@ -268,6 +313,9 @@ var TEMPLATES = [
   { id: 'voice', label: '🔊 Spoken welcome', rules: [
     { name: 'Say hello out loud', trigger: { type: 'live_start' }, action: { type: 'speak', text: 'Welcome to {title}! Grab a seat, we are live.', lang: 'en', langs: ['es', 'fr'] } },
     { name: 'Spoken thank-you', trigger: { type: 'gift', minCents: 500 }, action: { type: 'speak', text: 'Thank you {name}!', lang: 'en' } } ] },
+  { id: 'reminders', label: '⏰ Remind fans before a show', rules: [
+    { name: 'Day-before heads-up', trigger: { type: 'before_show', minutes: 1440 }, action: { type: 'telegram', text: '📅 Tomorrow: {title}. Set a reminder and come say hi!' } },
+    { name: 'Starting soon', trigger: { type: 'before_show', minutes: 15 }, action: { type: 'telegram', text: '⏰ {title} starts {when}. See you there!' } } ] },
   { id: 'ai_hype', label: '✨ AI keeps the chat going', rules: [
     { name: 'AI conversation starter', trigger: { type: 'every', minutes: 25 }, action: { type: 'ai_chat', prompt: 'Ask the viewers one fun, short question about the show.' } },
     { name: 'AI hello on "hi"', trigger: { type: 'keyword', word: 'hi' }, action: { type: 'ai_chat', prompt: 'Say a short, warm hello back to {name}.' } } ] },
