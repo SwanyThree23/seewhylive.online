@@ -215,3 +215,16 @@ test('before a scheduled show: a rule whose moment has passed is skipped, not se
   await eng.platformTick(); await eng.platformTick();
   assert.deepStrictEqual(posts, ['Soon in 10 min']);
 });
+
+test('my replay is up: Telegram only, once per replay, with its link', async () => {
+  assert.match(ap.cleanRule({ trigger: { type: 'replay_ready' }, action: { type: 'chat', text: 'x' } }).error, /replay/);
+  const Database = require('better-sqlite3'); const db = new Database(':memory:');
+  const t = 6e12; const posts = []; let reps = [];
+  const eng = ap.create({ db, now: () => t, canUse: () => true, logger: { warn() {} }, upcoming: () => [], newReplays: () => reps, hostName: () => 'Hana',
+    run: (r, c, a, ctx) => { posts.push([c, ap.fill(a.text, ctx), ctx.url]); return {}; } });
+  eng.add('h1', { trigger: { type: 'replay_ready' }, action: { type: 'telegram', text: 'Missed {title}? by {host}' } });
+  await eng.platformTick();
+  reps = [{ id: 'r1', title: 'Friday jam', creatorId: 'h1', url: 'https://x.example/replay.html?id=r1' }, { id: 'r2', title: 'Not mine', creatorId: 'h2', url: 'u' }];
+  await eng.platformTick(); await eng.platformTick();
+  assert.deepStrictEqual(posts, [['h1', 'Missed Friday jam? by Hana', 'https://x.example/replay.html?id=r1']]);
+});
