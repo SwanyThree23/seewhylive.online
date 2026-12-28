@@ -1,6 +1,7 @@
 // Pure helpers for the watch-link share row (WatchLinkShare.jsx).
 // Expiring links are signed audience tokens from POST /api/embed/token
 // (server/index.js); "never" is the plain /embed/<room> link.
+import { buildShareTargets } from './shareCatalog.js';
 
 export var EXPIRY_OPTIONS = [
   { id: '24h', label: '24 hours', hours: 24 },
@@ -86,24 +87,18 @@ export function fitWithin(w, h, maxW, maxH) {
   return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
 }
 
+
 // ── Share to… ──
-// X takes a web intent. Instagram and TikTok have no link-sharing intent on
-// the web: on phones the system share sheet reaches them; elsewhere we copy
-// a caption and open the site so the host can paste it.
+// The places to share to and how each opens are in shareCatalog.js (the
+// same file as the main site's frontend/src/shareCatalog.js).
 export function shareMessage(url, title) {
   return 'I’m live on SeeWhy LIVE' + (title ? ': ' + title : '') + '. Watch here: ' + url;
 }
 export function shareTargets(url, title) {
   var text = 'I’m live on SeeWhy LIVE' + (title ? ': ' + title : '');
-  return [
-    { id: 'x', label: 'X', href: 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url) },
-    { id: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/?text=' + encodeURIComponent(shareMessage(url, title)) },
-    { id: 'telegram', label: 'Telegram', href: 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text) },
-    { id: 'instagram', label: 'Instagram', site: 'https://www.instagram.com/', copy: shareMessage(url, title) },
-    { id: 'tiktok', label: 'TikTok', site: 'https://www.tiktok.com/messages', copy: shareMessage(url, title) },
-    { id: 'dm', label: 'Copy for DM', copy: shareMessage(url, title) },
-  ];
+  return buildShareTargets({ url: url, text: text, message: shareMessage(url, title), subject: text });
 }
+export { targetAction, visibleTargets, copiedNote, isPhoneUA } from './shareCatalog.js';
 
 // ── Sparkline: numbers -> SVG path in a w×h box (0 at the bottom). ──
 export function sparkPath(values, w, h) {

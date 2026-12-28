@@ -1,3 +1,4 @@
+import { buildShareTargets } from '../shareCatalog.js';
 // frontend/src/services/shareService.js
 //
 // Strategy: navigator.share() (native OS share sheet) is the primary path —
@@ -36,19 +37,17 @@ export async function copyLink(url) {
   return { method: 'clipboard', ok: true };
 }
 
-// Desktop fallback links — these are the only platforms with a stable public
-// "share this URL" web intent that doesn't require app-specific SDK setup.
+// Desktop fallback links: every place in the shared list that has a public
+// web share link (X, WhatsApp, Telegram, Facebook, Threads, Bluesky, Reddit,
+// LinkedIn, LINE, email). Apps without one (Signal, Instagram, TikTok,
+// Snapchat, Discord) are reached by the system share sheet on phones.
 export function buildFallbackLinks({ url, title }) {
-  var encodedUrl = encodeURIComponent(url);
-  var encodedTitle = encodeURIComponent(title);
-  return {
-    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
-    twitter: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
-    whatsapp: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
-    telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
-    // Instagram, TikTok, and Snapchat intentionally omitted here — no stable
-    // public web intent exists for them; native share covers these on mobile.
-  };
+  var out = {};
+  buildShareTargets({ url: url, text: title, message: title + ' ' + url, subject: title }).forEach(function (t) {
+    if (t.href) out[t.id] = t.href;
+  });
+  out.twitter = out.x; // older callers use "twitter"
+  return out;
 }
 
 /**
