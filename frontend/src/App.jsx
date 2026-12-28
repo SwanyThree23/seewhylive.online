@@ -32,6 +32,7 @@ import * as storeNav from './storeNav.js';
 var PlansTab = React.lazy(function() { return import('./components/growth/PlansTab.jsx'); });
 var PromoteTab = React.lazy(function() { return import('./components/growth/PromoteTab.jsx'); });
 var ReleaseLinksTab = React.lazy(function() { return import('./components/growth/ReleaseLinksTab.jsx'); });
+var AutopilotTab = React.lazy(function() { return import('./components/autopilot/AutopilotTab.jsx'); });
 var AffiliatesTab = React.lazy(function() { return import('./components/growth/AffiliatesTab.jsx'); });
 var TwistVote = React.lazy(function() { return import('./components/TwistVote.jsx'); });
 var GrowthAdminTab = React.lazy(function() { return import('./components/growth/GrowthAdminTab.jsx'); });
@@ -2536,6 +2537,7 @@ export default function App() {
         {activeTab === 'billing' && <PlansTab addToast={addToast} />}
         {activeTab === 'promote' && <PromoteTab addToast={addToast} roomId={APP_ID} />}
         {activeTab === 'releases' && <ReleaseLinksTab addToast={addToast} />}
+        {activeTab === 'autopilot' && <AutopilotTab addToast={addToast} />}
         {activeTab === 'affiliates' && <AffiliatesTab addToast={addToast} userId={userId} />}
         {activeTab === 'growth-admin' && ((role === 'admin' || role === 'owner') ? <GrowthAdminTab addToast={addToast} /> : <div data-testid="admin-only" style={{ padding: 40, textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>Growth admin is for platform admins.</div>)}
         {activeTab === 'blocks' && (

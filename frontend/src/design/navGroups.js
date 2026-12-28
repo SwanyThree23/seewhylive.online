@@ -5,6 +5,7 @@ export var NAV_GROUPS = [
   { id: 'create', icon: '🎙', glyph: 'mic', label: 'Create', blurb: 'Set up and run your show', tabs: [
     { id: 'room', icon: '🎙', glyph: 'mic', label: 'Live room' },
     { id: 'templates', icon: '🧩', glyph: 'layout-template', label: 'Templates' },
+    { id: 'autopilot', icon: '🤖', glyph: 'bot', label: 'Autopilot' },
     { id: 'stage', icon: '🎤', glyph: 'mic-vocal', label: 'Stage' },
     { id: 'panel', icon: '🪟', glyph: 'layout-panel-left', label: 'Panel studio' },
     { id: 'desktop-studio', icon: '🖥', glyph: 'monitor', label: 'Desktop studio' },

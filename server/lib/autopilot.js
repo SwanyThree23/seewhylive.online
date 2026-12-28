@@ -1,0 +1,237 @@
+'use strict';
+// 🤖 Autopilot (premium): the host's own "when this happens, do that" rules,
+// run by the server in every room they host, so routine jobs happen on time
+// without anyone tapping anything. The host's AI can also write the rules
+// from a plain description, and write short chat lines for them.
+//
+// When (trigger)                 Do (action)
+//   live_start   I go live          chat       post a message (as 🤖 Autopilot)
+//   every        every N minutes    ai_chat    the AI writes a short message
+//   viewer_join  someone joins      spotlight  show one of my products
+//   keyword      chat says a word   offer      start a live-only offer
+//   gift         a gift arrives     pin_link   pin a link above the chat
+//   viewers_reach N people watching telegram   post to my Telegram channels
+//   live_end     I end the show
+//
+// Limits: 20 rules per host; each rule waits between firings (see GAP_MS);
+// at most 40 actions per room per hour; at most 3 Telegram posts per show.
+// Messages always say they come from Autopilot, and the AI never sees chat
+// (only the show title, the host's own prompt and a viewer's display name).
+// The host's plan is checked every time a rule fires.
+//
+// deps: { db, now(), canUse(creatorId), run(roomId, creatorId, action, ctx) → Promise, ai: { write(creatorId, roomId, prompt, ctx) → Promise<text>, draft(text) → Promise<json> } | null, logger }
+
+var crypto = require('crypto');
+
+var MAX_RULES = 20;
+var HOURLY_CAP = 40;
+var TELEGRAM_PER_SHOW = 3;
+var GAP_MS = { keyword: 30000, gift: 10000, viewer_join: 15000 };
+var GREET_MAX = 5;
+
+var TRIGGERS = {
+  live_start: { label: 'I go live' },
+  every: { label: 'Every few minutes while live' },
+  viewer_join: { label: 'Someone joins' },
+  keyword: { label: 'Chat says a word' },
+  gift: { label: 'A gift arrives' },
+  viewers_reach: { label: 'Viewers reach a number' },
+  live_end: { label: 'I end the show' },
+};
+var ACTIONS = {
+  chat: { label: 'Post a chat message' },
+  ai_chat: { label: 'AI writes a chat message' },
+  spotlight: { label: 'Show a product' },
+  offer: { label: 'Start a live-only offer' },
+  pin_link: { label: 'Pin a link' },
+  telegram: { label: 'Post to my Telegram' },
+};
+
+function text(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
+function int(v, lo, hi) { var n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; }
+
+// → { trigger, action } cleaned, or { error }
+function cleanRule(r) {
+  r = r || {};
+  var t = r.trigger || {}, a = r.action || {};
+  var trig = { type: String(t.type || '') };
+  if (!TRIGGERS[trig.type]) return { error: 'Pick when it should happen' };
+  if (trig.type === 'every') { trig.minutes = int(t.minutes, 5, 120); if (trig.minutes == null) return { error: '"Every" is 5 to 120 minutes' }; }
+  if (trig.type === 'keyword') { trig.word = text(t.word, 30).toLowerCase().replace(/^#/, ''); if (!/^[\p{L}\p{N}][\p{L}\p{N} '-]{0,29}$/u.test(trig.word)) return { error: 'The chat word is 1-30 letters or numbers' }; }
+  if (trig.type === 'gift') trig.minCents = int(t.minCents == null ? 0 : t.minCents, 0, 10000000) || 0;
+  if (trig.type === 'viewers_reach') { trig.count = int(t.count, 2, 1000000); if (trig.count == null) return { error: 'Pick a number of viewers (2 or more)' }; }
+  var act = { type: String(a.type || '') };
+  if (!ACTIONS[act.type]) return { error: 'Pick what it should do' };
+  if (act.type === 'chat') { act.text = text(a.text, 280); if (!act.text) return { error: 'Write the message' }; }
+  if (act.type === 'ai_chat') { act.prompt = text(a.prompt, 200); if (!act.prompt) return { error: 'Tell the AI what to write' }; }
+  if (act.type === 'spotlight') { act.linkId = text(a.linkId, 64); act.keyword = text(a.keyword, 20).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'LINK'; if (!act.linkId) return { error: 'Pick a product' }; }
+  if (act.type === 'offer') {
+    act.text = text(a.text, 80); act.code = text(a.code, 24).toUpperCase(); act.minutes = int(a.minutes, 1, 240);
+    if (!act.text) return { error: 'Say what the offer is' };
+    if (act.code && !/^[A-Z0-9-]{2,24}$/.test(act.code)) return { error: 'The code is 2-24 letters, numbers or dashes' };
+    if (act.minutes == null) return { error: 'Pick how long the offer lasts (1-240 minutes)' };
+  }
+  if (act.type === 'pin_link') {
+    act.title = text(a.title, 60); act.url = text(a.url, 500);
+    if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The link must start with https://' };
+  }
+  if (act.type === 'telegram') { act.text = text(a.text, 500); if (!act.text) return { error: 'Write the Telegram post' }; }
+  if (trig.type === 'live_end' && ['spotlight', 'offer', 'pin_link', 'ai_chat'].indexOf(act.type) >= 0) return { error: 'After the show ends, only a chat message or a Telegram post makes sense' };
+  return { trigger: trig, action: act, name: text(r.name, 60) };
+}
+
+// "Welcome {name}!" → filled in. Only these names, nothing else.
+function fill(tpl, ctx) {
+  return String(tpl || '').replace(/\{(name|title|viewers|host)\}/g, function(_, k) { return ctx && ctx[k] != null && ctx[k] !== '' ? String(ctx[k]) : (k === 'name' ? 'everyone' : ''); }).replace(/\s+/g, ' ').trim();
+}
+function names(list) {
+  var l = list.slice(0, GREET_MAX);
+  var more = list.length - l.length;
+  if (more > 0) return l.join(', ') + ' and ' + more + ' more';
+  return l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+}
+
+function create(deps) {
+  var db = deps.db, now = deps.now || Date.now, log = deps.logger || console;
+  db.exec('CREATE TABLE IF NOT EXISTS autopilot_rules (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT, trig TEXT NOT NULL, act TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, fired INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);' +
+    'CREATE INDEX IF NOT EXISTS idx_autopilot_creator ON autopilot_rules(creator_id);');
+  var shows = new Map();      // roomId → runtime state
+  var logs = new Map();       // creatorId → recent actions (newest first)
+
+  function view(r) { return { id: r.id, name: r.name || '', trigger: JSON.parse(r.trig), action: JSON.parse(r.act), enabled: !!r.enabled, fired: r.fired, createdAt: r.created_at }; }
+  function rules(creatorId) { return db.prepare('SELECT * FROM autopilot_rules WHERE creator_id = ? ORDER BY created_at ASC').all(String(creatorId)).map(view); }
+  function add(creatorId, body) {
+    if (rules(creatorId).length >= MAX_RULES) return { ok: false, error: 'Up to ' + MAX_RULES + ' rules. Delete one first.' };
+    var c = cleanRule(body); if (c.error) return { ok: false, error: c.error };
+    var id = crypto.randomBytes(8).toString('hex');
+    db.prepare('INSERT INTO autopilot_rules (id, creator_id, name, trig, act, enabled, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)').run(id, String(creatorId), c.name, JSON.stringify(c.trigger), JSON.stringify(c.action), now());
+    return { ok: true, rule: view(db.prepare('SELECT * FROM autopilot_rules WHERE id = ?').get(id)) };
+  }
+  function update(creatorId, id, body) {
+    var r = db.prepare('SELECT * FROM autopilot_rules WHERE id = ? AND creator_id = ?').get(String(id), String(creatorId));
+    if (!r) return { ok: false, status: 404, error: 'Not found' };
+    if (body && Object.keys(body).length === 1 && 'enabled' in body) {
+      db.prepare('UPDATE autopilot_rules SET enabled = ? WHERE id = ?').run(body.enabled ? 1 : 0, r.id);
+    } else {
+      var cur = view(r);
+      var c = cleanRule({ name: body.name != null ? body.name : cur.name, trigger: body.trigger || cur.trigger, action: body.action || cur.action });
+      if (c.error) return { ok: false, error: c.error };
+      db.prepare('UPDATE autopilot_rules SET name = ?, trig = ?, act = ? WHERE id = ?').run(c.name, JSON.stringify(c.trigger), JSON.stringify(c.action), r.id);
+    }
+    return { ok: true, rule: view(db.prepare('SELECT * FROM autopilot_rules WHERE id = ?').get(r.id)) };
+  }
+  function remove(creatorId, id) { return db.prepare('DELETE FROM autopilot_rules WHERE id = ? AND creator_id = ?').run(String(id), String(creatorId)).changes > 0; }
+  function recent(creatorId) { return (logs.get(String(creatorId)) || []).slice(0, 30); }
+  function note(creatorId, entry) {
+    var k = String(creatorId), l = logs.get(k) || [];
+    l.unshift(entry); if (l.length > 50) l.length = 50; logs.set(k, l);
+  }
+
+  // ── firing ──
+  function fire(roomId, rule, ctx) {
+    var s = shows.get(roomId);
+    if (!s || s.paused) return Promise.resolve(false);
+    var t = now();
+    if (!deps.canUse(s.creatorId)) return Promise.resolve(false);
+    s.hour = s.hour.filter(function(x) { return t - x < 3600000; });
+    if (s.hour.length >= HOURLY_CAP) { note(s.creatorId, { at: t, rule: rule.id, name: rule.name, ok: false, said: 'Skipped: 40 actions this hour already' }); return Promise.resolve(false); }
+    if (rule.action.type === 'telegram') { if (s.telegram >= TELEGRAM_PER_SHOW) return Promise.resolve(false); s.telegram++; }
+    s.hour.push(t);
+    s.last.set(rule.id, t);
+    var c = Object.assign({ title: s.title, host: s.hostName, viewers: s.viewers }, ctx || {});
+    return Promise.resolve().then(function() { return deps.run(roomId, s.creatorId, rule.action, c); }).then(function(out) {
+      db.prepare('UPDATE autopilot_rules SET fired = fired + 1 WHERE id = ?').run(rule.id);
+      note(s.creatorId, { at: t, rule: rule.id, name: rule.name || ACTIONS[rule.action.type].label, ok: true, said: out && out.said ? String(out.said).slice(0, 200) : ACTIONS[rule.action.type].label });
+      return true;
+    }, function(e) {
+      note(s.creatorId, { at: t, rule: rule.id, name: rule.name || ACTIONS[rule.action.type].label, ok: false, said: 'Didn\u2019t work: ' + String(e && e.message || e).slice(0, 120) });
+      log.warn('[autopilot] ' + rule.action.type + ' failed: ' + (e && e.message));
+      return false;
+    });
+  }
+  function live(roomId) { var s = shows.get(roomId); return s ? rules(s.creatorId).filter(function(r) { return r.enabled; }) : []; }
+  function gapOk(s, rule, ms) { var l = s.last.get(rule.id); return !l || now() - l >= ms; }
+
+  function onLive(roomId, info) {
+    if (!info || !info.creatorId || !deps.canUse(info.creatorId)) return;
+    shows.set(roomId, { creatorId: String(info.creatorId), hostName: text(info.hostName, 40), title: text(info.title, 120), started: now(), last: new Map(), hour: [],
+      reached: new Set(), greeted: new Set(), pending: [], viewers: 0, telegram: 0, paused: false });
+    live(roomId).filter(function(r) { return r.trigger.type === 'live_start'; }).forEach(function(r) { fire(roomId, r, {}); });
+  }
+  function onJoin(roomId, who, viewers) {
+    var s = shows.get(roomId); if (!s) return;
+    s.viewers = viewers || s.viewers;
+    live(roomId).forEach(function(r) {
+      if (r.trigger.type === 'viewers_reach' && s.viewers >= r.trigger.count && !s.reached.has(r.id)) { s.reached.add(r.id); fire(roomId, r, {}); }
+    });
+    if (!who || !who.userId || who.userId === s.creatorId || s.greeted.has(who.userId)) return;
+    s.greeted.add(who.userId);
+    s.pending.push(text(who.name, 30) || 'friend');
+    flushGreets(roomId);
+  }
+  function flushGreets(roomId) {
+    var s = shows.get(roomId); if (!s || !s.pending.length) return;
+    var greet = live(roomId).filter(function(r) { return r.trigger.type === 'viewer_join'; });
+    if (!greet.length) { s.pending = []; return; }
+    var ready = greet.filter(function(r) { return gapOk(s, r, GAP_MS.viewer_join); });
+    if (!ready.length) return;                    // tick() tries again
+    var who = names(s.pending); s.pending = [];
+    ready.forEach(function(r) { fire(roomId, r, { name: who }); });
+  }
+  function onChat(roomId, msg) {
+    var s = shows.get(roomId); if (!s || !msg || msg.userId === s.creatorId) return;
+    var m = ' ' + String(msg.text || '').toLowerCase().replace(/[^\p{L}\p{N}' -]+/gu, ' ') + ' ';
+    live(roomId).filter(function(r) { return r.trigger.type === 'keyword'; }).forEach(function(r) {
+      if (m.indexOf(' ' + r.trigger.word + ' ') >= 0 && gapOk(s, r, GAP_MS.keyword)) fire(roomId, r, { name: text(msg.name, 30) });
+    });
+  }
+  function onGift(roomId, g) {
+    var s = shows.get(roomId); if (!s || !g) return;
+    live(roomId).filter(function(r) { return r.trigger.type === 'gift' && (g.valueCents || 0) >= (r.trigger.minCents || 0); }).forEach(function(r) {
+      if (gapOk(s, r, GAP_MS.gift)) fire(roomId, r, { name: text(g.name, 30) });
+    });
+  }
+  function onEnd(roomId) {
+    var s = shows.get(roomId); if (!s) return Promise.resolve();
+    var ends = live(roomId).filter(function(r) { return r.trigger.type === 'live_end'; });
+    return Promise.all(ends.map(function(r) { return fire(roomId, r, {}); })).then(function() { shows.delete(roomId); });
+  }
+  // Every ~15 s: "every N minutes" rules and waiting greetings.
+  function tick() {
+    var t = now();
+    shows.forEach(function(s, roomId) {
+      live(roomId).filter(function(r) { return r.trigger.type === 'every'; }).forEach(function(r) {
+        var since = s.last.get(r.id) || s.started;
+        if (t - since >= r.trigger.minutes * 60000) fire(roomId, r, {});
+      });
+      flushGreets(roomId);
+    });
+  }
+  function pause(roomId, on) { var s = shows.get(roomId); if (!s) return false; s.paused = !!on; return true; }
+  function showState(roomId) { var s = shows.get(roomId); return s ? { on: true, paused: s.paused, rules: live(roomId).length, recent: recent(s.creatorId).slice(0, 8) } : { on: false }; }
+  function forget(roomId) { shows.delete(roomId); }
+
+  return { rules: rules, add: add, update: update, remove: remove, recent: recent,
+    onLive: onLive, onJoin: onJoin, onChat: onChat, onGift: onGift, onEnd: onEnd, tick: tick, pause: pause, showState: showState, forget: forget, _shows: shows };
+}
+
+// Ready-made rule packs the host can add in one tap.
+var TEMPLATES = [
+  { id: 'welcome', label: '👋 Welcome & follow reminder', rules: [
+    { name: 'Welcome new viewers', trigger: { type: 'viewer_join' }, action: { type: 'chat', text: 'Welcome {name}! 👋 Glad you\u2019re here.' } },
+    { name: 'Follow reminder', trigger: { type: 'every', minutes: 20 }, action: { type: 'chat', text: 'Enjoying {title}? Tap Follow so you know when I\u2019m live next.' } } ] },
+  { id: 'supporters', label: '🙏 Thank supporters', rules: [
+    { name: 'Thank gifts', trigger: { type: 'gift' }, action: { type: 'chat', text: 'Thank you {name}! 🙏 That means a lot.' } },
+    { name: 'Crowd milestone', trigger: { type: 'viewers_reach', count: 50 }, action: { type: 'chat', text: '50 of you here right now! 🎉 Thank you for watching.' } } ] },
+  { id: 'merch', label: '🛍 Merch show', rules: [
+    { name: 'Live-only discount', trigger: { type: 'live_start' }, action: { type: 'offer', text: '10% off while we\u2019re live', code: 'LIVE10', minutes: 30 } },
+    { name: 'Link reminder', trigger: { type: 'every', minutes: 15 }, action: { type: 'chat', text: 'Type LINK in chat and I\u2019ll send you the link to what I\u2019m showing.' } } ] },
+  { id: 'telegram', label: '✈️ Tell my Telegram', rules: [
+    { name: 'Live post', trigger: { type: 'live_start' }, action: { type: 'telegram', text: '🔴 I\u2019m live now: {title}' } },
+    { name: 'Thank-you post', trigger: { type: 'live_end' }, action: { type: 'telegram', text: 'Thanks for watching {title}! The replay is up soon.' } } ] },
+  { id: 'ai_hype', label: '✨ AI keeps the chat going', rules: [
+    { name: 'AI conversation starter', trigger: { type: 'every', minutes: 25 }, action: { type: 'ai_chat', prompt: 'Ask the viewers one fun, short question about the show.' } },
+    { name: 'AI hello on "hi"', trigger: { type: 'keyword', word: 'hi' }, action: { type: 'ai_chat', prompt: 'Say a short, warm hello back to {name}.' } } ] },
+];
+
+module.exports = { create: create, cleanRule: cleanRule, fill: fill, names: names, TRIGGERS: TRIGGERS, ACTIONS: ACTIONS, TEMPLATES: TEMPLATES, MAX_RULES: MAX_RULES, HOURLY_CAP: HOURLY_CAP };

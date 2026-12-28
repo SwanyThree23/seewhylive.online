@@ -44,6 +44,7 @@ import PresenceTimeline from './PresenceTimeline.jsx';
 import CoStreamSheet from './CoStreamSheet.jsx';
 import LoungeSheet from './LoungeSheet.jsx';
 import { LiveShopStrip, LiveShopSheet } from './LiveShop.jsx';
+import AutopilotRoomSheet from './autopilot/AutopilotRoomSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
@@ -762,6 +763,7 @@ export default function LiveRoomPage({
   var [showShareSheet, setShowShareSheet] = useState(false);
   var [showLounge, setShowLounge] = useState(false);
   var [showShop, setShowShop] = useState(false);
+  var [showAutopilot, setShowAutopilot] = useState(false);
   var [liveShop, setLiveShop] = useState(null);       // 🛍 product shown now, offer, shown so far
   // Simple view (phones): the stage, Go Live and one bottom bar; every other
   // tool is in More. "Show all tools" switches to the full layout (remembered).
@@ -7760,6 +7762,7 @@ export default function LiveRoomPage({
             { icon: '📹', label: 'Record', on: go(function() { setShowRecorder(true); }) },
             { icon: '🛋', label: 'Lounge tables', on: go(function() { setShowLounge(true); }) },
             canModChat && { icon: '🛍', label: 'Live shopping', on: go(function() { setShowShop(true); }) },
+            (role === 'host' || role === 'cohost') && { icon: '🤖', label: 'Autopilot', on: go(function() { setShowAutopilot(true); }) },
           ] },
           { title: 'Stage', items: [
             { icon: '⚙', label: 'Room settings', on: go(function() { setRoomSettingsOpen(true); }) },
@@ -9662,6 +9665,7 @@ export default function LiveRoomPage({
       )}
       {showLounge && <LoungeSheet socket={socket} onClose={function() { setShowLounge(false); }} />}
       {showShop && canModChat && <LiveShopSheet socket={socket} shop={liveShop} onClose={function() { setShowShop(false); }} />}
+      {showAutopilot && <AutopilotRoomSheet socket={socket} onClose={function() { setShowAutopilot(false); }} />}
       {showShareSheet && (
         <ShareSheet
           shareUrl={roomShareUrl}
