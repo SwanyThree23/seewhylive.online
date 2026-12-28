@@ -58,6 +58,10 @@ module.exports = function(remix, opts) {
   // Music Studio songs (no show needed). Listed before '/:id' so 'studio' isn't read as a show id.
   router.get('/studio/songs', wrap(function(req, res) { res.json({ songs: remix.studioSongs(uid(req)), music: !!remix.status(uid(req)).music, left: remix.songsLeft(uid(req)) }); }));
   router.post('/studio/songs', planGate, aiLimit, wrap(async function(req, res) { res.json(await remix.studioSong(uid(req), req.body || {})); }));
+  var shorts = require('../lib/shortsPlan').create({ db: remix.db, remix: remix });
+  router.get('/studio/shorts', wrap(function(req, res) { res.json({ plans: shorts.list(uid(req), req.query.track ? String(req.query.track) : '') }); }));
+  router.post('/studio/shorts', planGate, aiLimit, wrap(async function(req, res) { res.json(await shorts.make(uid(req), req.body || {})); }));
+  router.delete('/studio/shorts/:id', wrap(function(req, res) { shorts.remove(uid(req), req.params.id); res.json({ ok: true }); }));
   router.delete('/studio/songs/:id', wrap(function(req, res) { remix.removeStudioSong(uid(req), req.params.id); res.json({ ok: true }); }));
 
   router.get('/', wrap(function(req, res) { res.json(Object.assign({ shows: remix.list(uid(req)), usedToday: remix.usedToday(uid(req)) }, remix.status(uid(req)))); }));

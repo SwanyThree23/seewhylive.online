@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+var ShortsPlanSheet = React.lazy(function() { return import('./ShortsPlanSheet.jsx'); });
 
 // ─── Palette ───────────────────────────────────────────────────────────────
 var BG    = 'var(--bg)';
@@ -228,6 +229,7 @@ function TrackCard(props) {
   var onDel       = props.onDel;
   var onShare     = props.onShare;
   var onQuickDrop = props.onQuickDrop;
+  var onShorts    = props.onShorts;
   var dropActive  = props.dropActive;
 
   return (
@@ -265,6 +267,9 @@ function TrackCard(props) {
         <div style={{ display: 'flex', gap: 4 }}>
           {onShare && (
             <button onClick={onShare} style={{ flex: 1, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 6, padding: '5px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>📡 STREAM</button>
+          )}
+          {onShorts && t.serverId && (
+            <button onClick={onShorts} data-testid="track-shorts" style={{ flex: 1, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 6, padding: '5px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>🎬 SHORTS</button>
           )}
           {onQuickDrop && (
             <button onClick={onQuickDrop} style={{ flex: 1, background: dropActive ? 'rgba(255,26,60,.22)' : 'rgba(255,26,60,.08)', border: '1px solid ' + (dropActive ? 'rgba(255,26,60,.5)' : 'rgba(255,26,60,.2)'), borderRadius: 6, padding: '5px', color: RED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>🚀 DROP</button>
@@ -316,7 +321,8 @@ export default function MusicStudioTab(props) {
     return [];
   });
   var [playingId,    setPlayingId]   = useState(null);
-  var [songInfo,     setSongInfo]    = useState(null); // { music, left } from the server
+  var [songInfo,     setSongInfo]    = useState(null);
+  var [shortsTrack,  setShortsTrack] = useState(null); // { music, left } from the server
   var audioRef = useRef(null);
   var blobUrls = useRef({});
 
@@ -1263,6 +1269,7 @@ export default function MusicStudioTab(props) {
                           }}
                           onShare={function() { shareTrack(t); }}
                           onQuickDrop={function() { openQuickDrop(t); }}
+                          onShorts={function() { setShortsTrack(t); }}
                         />
                       );
                     })}
@@ -1621,6 +1628,11 @@ export default function MusicStudioTab(props) {
 
         <div style={{ height: 24 }} />
       </div>
-    </div>
+      {shortsTrack && (
+          <React.Suspense fallback={null}>
+            <ShortsPlanSheet track={shortsTrack} toast={addToast} onClose={function() { setShortsTrack(null); }} />
+          </React.Suspense>
+        )}
+      </div>
   );
 }
