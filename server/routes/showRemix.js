@@ -82,7 +82,7 @@ module.exports = function(remix, opts) {
       var tmp = require('path').join(require('os').tmpdir(), 'vm-' + require('crypto').randomUUID());
       var out = require('fs').createWriteStream(tmp), bytes = 0, done = false;
       var fail = function(status, msg) { if (done) return; done = true; out.destroy(); require('fs').rm(tmp, { force: true }, function() {}); req.unpipe(out); req.resume(); res.status(status).json({ error: msg }); };
-      req.on('data', function(c) { bytes += c.length; if (bytes > info.max) fail(413, info.kind === 'image' ? 'Photos can be up to 15 MB.' : 'Clips can be up to 80 MB. Trim it first.'); });
+      req.on('data', function(c) { bytes += c.length; if (bytes > info.max) fail(413, info.kind === 'image' ? 'Photos can be up to 15 MB.' : 'Clips can be up to 48 MB. Trim it first.'); });
       req.on('aborted', function() { fail(400, 'The upload stopped. Try again.'); });
       out.on('error', function() { fail(500, 'Upload failed.'); });
       out.on('finish', function() {

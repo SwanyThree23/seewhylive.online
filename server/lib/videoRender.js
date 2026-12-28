@@ -27,7 +27,7 @@ var VOICES = ['alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 
 var SIZES = { vertical: [1080, 1920], wide: [1920, 1080] };
 var MEDIA_PER_PLAN = 40;      // swapped-in photos and clips per video plan
 var MAX_IMAGE = 15 * 1024 * 1024;
-var MAX_CLIP = 80 * 1024 * 1024;
+var MAX_CLIP = 48 * 1024 * 1024;   // under nginx's 50M client_max_body_size
 var MEDIA_TYPES = { 'image/jpeg': ['image', 'jpg'], 'image/png': ['image', 'png'], 'image/webp': ['image', 'webp'],
   'video/mp4': ['video', 'mp4'], 'video/quicktime': ['video', 'mov'], 'video/webm': ['video', 'webm'] };
 var STYLE = 'a clean, cinematic illustration with soft light and rich colour, no text or lettering';
@@ -177,7 +177,7 @@ function create(deps) {
     var t = MEDIA_TYPES[String(type || '').split(';')[0].trim().toLowerCase()];
     if (!t) throw err(415, 'Use a JPG, PNG or WebP photo, or an MP4, MOV or WebM clip.');
     var max = t[0] === 'image' ? MAX_IMAGE : MAX_CLIP;
-    if (bytes && bytes > max) throw err(413, t[0] === 'image' ? 'Photos can be up to 15 MB.' : 'Clips can be up to 80 MB. Trim it first.');
+    if (bytes && bytes > max) throw err(413, t[0] === 'image' ? 'Photos can be up to 15 MB.' : 'Clips can be up to 48 MB. Trim it first.');
     var n = db.prepare('SELECT COUNT(*) AS n FROM video_media WHERE user_id = ? AND plan_id = ?').get(String(userId), String(planId)).n;
     if (n >= MEDIA_PER_PLAN) throw err(429, 'This video has ' + MEDIA_PER_PLAN + ' photos and clips already. Remove some first.');
     return { kind: t[0], ext: t[1], max: max };

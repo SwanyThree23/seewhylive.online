@@ -238,7 +238,7 @@ function ShotStrip(props) {
         <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--text)', flex: 1 }}>🎞 Shots</div>
         <div style={{ fontSize: 12, color: 'var(--muted)' }}>{swapped} of {lines.length} with your own footage</div>
       </div>
-      <p style={Object.assign({}, ui.note, { margin: '4px 0 8px' })}>Tap a shot to swap in your own photo or clip (up to 80 MB). The video uses it instead of the card or AI picture.</p>
+      <p style={Object.assign({}, ui.note, { margin: '4px 0 8px' })}>Tap a shot to swap in your own photo or clip (clips up to 48 MB). The video uses it instead of the card or AI picture.</p>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" style={{ display: 'none' }} data-testid="vm-strip-file" onChange={function(e) { upload(e.target.files && e.target.files[0]); }} />
       <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 6, scrollSnapType: 'x mandatory' }}>
         {lines.map(function(l, i) {
