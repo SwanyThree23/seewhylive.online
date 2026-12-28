@@ -6436,6 +6436,11 @@ var autopilot = _autopilotLib.create({
       .map(function(r) { return { id: r.id, title: r.title, at: r.scheduled_at, creatorId: r.creator_id }; }); } catch (e) { return []; }
   },
   hostName: function(uid) { return _profileField(uid, 'username') || ''; },
+  // "My replay is up": replays the host has put up for fans (on sale), finished since `sinceMs`.
+  newReplays: function(sinceMs) {
+    try { return db.prepare("SELECT id, title, host_id FROM replay_recordings WHERE status = 'ready' AND active = 1 AND ended_at > ? LIMIT 200").all(sinceMs)
+      .map(function(r) { return { id: r.id, title: r.title, creatorId: r.host_id, url: _appUrl + '/replay.html?id=' + encodeURIComponent(r.id) }; }); } catch (e) { return []; }
+  },
   canUse: _autopilotOk,
   run: function(roomId, creatorId, a, ctx) {
     if (a.type === 'chat') {
@@ -6509,7 +6514,7 @@ var autopilot = _autopilotLib.create({
     if (a.type === 'telegram') {
       if (!telegram.ready()) throw new Error('Telegram isn’t set up on this server');
       var text = _autopilotLib.fill(a.text, ctx);
-      return telegram.announce(String(creatorId), { hostName: ctx.host, title: ctx.title, url: roomId ? _appUrl + '/?room=' + encodeURIComponent(roomId) : _appUrl }, { force: true, chatsOnly: true, text: text })
+      return telegram.announce(String(creatorId), { hostName: ctx.host, title: ctx.title, url: ctx.url || (roomId ? _appUrl + '/?room=' + encodeURIComponent(roomId) : _appUrl) }, { force: true, chatsOnly: true, text: text })
         .then(function(res) { if (!res || !res.sent) throw new Error('No Telegram channel or group is connected'); return { said: 'Telegram: ' + text }; });
     }
     throw new Error('Unknown action');

@@ -39,6 +39,7 @@ var TRIGGERS = {
   viewers_reach: { label: 'Viewers reach a number' },
   live_end: { label: 'I end the show' },
   before_show: { label: 'Before a scheduled show' },
+  replay_ready: { label: 'My replay is up' },
 };
 var PLATFORM_DAILY_CAP = 6; // posts a day per host from rules that run outside live rooms
 var ACTIONS = {
@@ -108,6 +109,7 @@ function cleanRule(r) {
     if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The page must start with https://' };
   }
   if (trig.type === 'before_show' && act.type !== 'telegram') return { error: 'Before a scheduled show, Autopilot can post to your Telegram' };
+  if (trig.type === 'replay_ready' && act.type !== 'telegram') return { error: 'When a replay is up, Autopilot can post it to your Telegram' };
   if (trig.type === 'live_end' && ['spotlight', 'offer', 'pin_link', 'ai_chat', 'open_page', 'shuffle_tables', 'speak'].indexOf(act.type) >= 0) return { error: 'After the show ends, only a chat message or a Telegram post makes sense' };
   return { trigger: trig, action: act, name: text(r.name, 60) };
 }
@@ -249,10 +251,21 @@ function create(deps) {
   function platformTick() {
     if (!deps.upcoming) return Promise.resolve(0);
     var t = now(), nowSec = Math.floor(t / 1000);
-    var list = db.prepare("SELECT * FROM autopilot_rules WHERE enabled = 1 AND trig LIKE '%\"before_show\"%'").all().map(function(r) { var v = view(r); v.creatorId = r.creator_id; return v; });
-    if (!list.length) return Promise.resolve(0);
-    var shows2 = deps.upcoming(nowSec, nowSec + 86400);
+    var all = db.prepare("SELECT * FROM autopilot_rules WHERE enabled = 1 AND (trig LIKE '%\"before_show\"%' OR trig LIKE '%\"replay_ready\"%')").all().map(function(r) { var v = view(r); v.creatorId = r.creator_id; return v; });
+    if (!all.length) return Promise.resolve(0);
+    var list = all.filter(function(r) { return r.trigger.type === 'before_show'; });
+    var shows2 = list.length ? deps.upcoming(nowSec, nowSec + 86400) : [];
     var jobs = [];
+    // "My replay is up": replays that went public in the last 2 days, once each.
+    var rr = all.filter(function(r) { return r.trigger.type === 'replay_ready'; });
+    var reps = rr.length && deps.newReplays ? deps.newReplays(t - 2 * 86400000) : [];
+    rr.forEach(function(rule) {
+      reps.filter(function(x) { return String(x.creatorId) === String(rule.creatorId); }).forEach(function(x) {
+        var ref = 'replay:' + x.id;
+        if (db.prepare('SELECT 1 FROM autopilot_done WHERE rule_id = ? AND ref = ?').get(rule.id, ref)) return;
+        jobs.push({ rule: rule, ref: ref, ctx: { title: text(x.title, 120), url: x.url } });
+      });
+    });
     list.forEach(function(rule) {
       shows2.filter(function(sh) { return String(sh.creatorId) === String(rule.creatorId || '') ; }).forEach(function(sh) {
         if (nowSec < sh.at - rule.trigger.minutes * 60 || nowSec >= sh.at) return;
@@ -270,8 +283,11 @@ function create(deps) {
         var today = db.prepare('SELECT COUNT(*) AS c FROM autopilot_done WHERE creator_id = ? AND at > ?').get(cid, t - 86400000).c;
         db.prepare('INSERT OR IGNORE INTO autopilot_done (rule_id, ref, creator_id, at) VALUES (?, ?, ?, ?)').run(j.rule.id, j.ref, cid, t);
         if (today >= PLATFORM_DAILY_CAP) { note(cid, { at: t, rule: j.rule.id, name: j.rule.name, ok: false, said: 'Skipped: ' + PLATFORM_DAILY_CAP + ' posts today already' }); return n; }
+        var ctx = j.ctx ? Object.assign({ host: deps.hostName ? text(deps.hostName(cid), 40) : '' }, j.ctx) : null;
+        if (!ctx) {
         var mins = Math.max(1, Math.round((j.show.at - nowSec) / 60));
-        var ctx = { title: text(j.show.title, 120), host: deps.hostName ? text(deps.hostName(cid), 40) : '', minutes: mins, when: mins >= 60 ? 'in ' + Math.round(mins / 60) + ' h' : 'in ' + mins + ' min' };
+        ctx = { title: text(j.show.title, 120), host: deps.hostName ? text(deps.hostName(cid), 40) : '', minutes: mins, when: mins >= 60 ? 'in ' + Math.round(mins / 60) + ' h' : 'in ' + mins + ' min' };
+        }
         return Promise.resolve().then(function() { return deps.run(null, cid, j.rule.action, ctx); }).then(function(out) {
           db.prepare('UPDATE autopilot_rules SET fired = fired + 1 WHERE id = ?').run(j.rule.id);
           note(cid, { at: t, rule: j.rule.id, name: j.rule.name, ok: true, said: out && out.said ? String(out.said).slice(0, 200) : 'Posted' });
@@ -316,6 +332,8 @@ var TEMPLATES = [
   { id: 'reminders', label: '⏰ Remind fans before a show', rules: [
     { name: 'Day-before heads-up', trigger: { type: 'before_show', minutes: 1440 }, action: { type: 'telegram', text: '📅 Tomorrow: {title}. Set a reminder and come say hi!' } },
     { name: 'Starting soon', trigger: { type: 'before_show', minutes: 15 }, action: { type: 'telegram', text: '⏰ {title} starts {when}. See you there!' } } ] },
+  { id: 'replay', label: '🎬 Share my replay', rules: [
+    { name: 'Replay post', trigger: { type: 'replay_ready' }, action: { type: 'telegram', text: '🎬 Missed {title}? The replay is up now.' } } ] },
   { id: 'ai_hype', label: '✨ AI keeps the chat going', rules: [
     { name: 'AI conversation starter', trigger: { type: 'every', minutes: 25 }, action: { type: 'ai_chat', prompt: 'Ask the viewers one fun, short question about the show.' } },
     { name: 'AI hello on "hi"', trigger: { type: 'keyword', word: 'hi' }, action: { type: 'ai_chat', prompt: 'Say a short, warm hello back to {name}.' } } ] },
