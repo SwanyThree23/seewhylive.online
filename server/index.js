@@ -1850,6 +1850,7 @@ function getJoinStateForRoom(roomId) {
   state.pinnedMessage   = pinnedMessages.get(roomId) || null;
   state.slowMode        = slowModeSeconds.get(roomId) || 0;
   state.chatPaused      = chatPaused.has(roomId);
+  state.roomLinks       = roomLinks.list(roomId);
   state.streamGoal      = streamGoals.get(roomId) || null;
   var _isLiveRoom = rooms.get(roomId);
   state.isLive          = !!(_isLiveRoom && _isLiveRoom.isLive);
@@ -4207,6 +4208,7 @@ app.locals.ingestKeyOwner = function(key) {
 // Personal RTMP channel (OBS: <channel_id>?key=<personal key>), see lib/personalIngest.js.
 var p2pRelay = require('./lib/p2pRelay');
 var stageLeave = require('./lib/stageLeave');
+var roomLinks = require('./lib/roomLinks');
 // A media worker died mid-show: its rooms' connections are gone. After the
 // replacement had time to start, everyone in each room reconnects: on the
 // media server if it can take the room again, else in direct mode.
@@ -8663,6 +8665,32 @@ io.on('connection', function(socket) {
     _auditTeamMod(socket, on ? 'chat.paused' : 'chat.resumed');
   });
 
+  // ── room links (📎) ────────────────────────────────────────────────────
+  // The crew pins up to 5 links for everyone (slides, sign-up form, merch).
+  // Opened in a new tab with the real domain shown; never embedded.
+  socket.on('room-link-add', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    if (!_canModChat(socket)) return cb({ ok: false, error: 'Only the host and crew can pin links' });
+    var roomId = socket.data.roomId;
+    if (!roomId) return cb({ ok: false, error: 'Not in a room' });
+    var r = roomLinks.add(roomId, data && data.title, data && data.url);
+    if (!r.ok) return cb(r);
+    io.to(roomId).emit('room-links-update', { links: r.links });
+    _auditTeamMod(socket, 'link.pinned');
+    cb({ ok: true });
+  });
+  socket.on('room-link-remove', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    if (!_canModChat(socket)) return cb({ ok: false });
+    var roomId = socket.data.roomId;
+    if (!roomId) return cb({ ok: false });
+    var r = roomLinks.remove(roomId, data && data.id);
+    if (!r.ok) return cb(r);
+    io.to(roomId).emit('room-links-update', { links: r.links });
+    _auditTeamMod(socket, 'link.removed');
+    cb({ ok: true });
+  });
+
   // ── stage-remove ───────────────────────────────────────────────────────
   socket.on('stage-remove', function(data) {
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
@@ -12693,6 +12721,7 @@ io.on('connection', function(socket) {
     giftLeaderboards.delete(roomId);
     slowModeSeconds.delete(roomId);
     chatPaused.delete(roomId);
+    roomLinks.forget(roomId);
     slowModeUserTs.forEach(function(_, k) { if (k.startsWith(roomId + ':')) slowModeUserTs.delete(k); });
     pinnedMessages.delete(roomId);
     streamGoals.delete(roomId);

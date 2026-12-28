@@ -63,6 +63,7 @@ import RoomDoorSheet from './RoomDoorSheet.jsx';
 import StageNamesSheet from './StageNamesSheet.jsx';
 import RoomCheck from './RoomCheck.jsx';
 import RoomSettingsSheet from './RoomSettingsSheet.jsx';
+import RoomLinks from './RoomLinks.jsx';
 import ShowPlanSheet, { ShowPlanStrip, useShowPlan } from './ShowPlan.jsx';
 import SwSelect from './SwSelect.jsx';
 import { PollStarters, VersusStarters } from './RoomTemplates.jsx';
@@ -1034,6 +1035,7 @@ export default function LiveRoomPage({
   var [shoutout,           setShoutout]           = useState(null); // { username, by } | null
   var [slowModeSec,        setSlowModeSec]        = useState(0);   // room slow mode (seconds)
   var [chatPausedOn,       setChatPausedOn]       = useState(false); // ⏸ only the crew can chat
+  var [roomLinkList,       setRoomLinkList]       = useState([]);    // 📎 links pinned for everyone
   var [slowWaitSec,        setSlowWaitSec]        = useState(0);   // viewer countdown until next message
   var slowWaitRef = useRef(null);
   var [kicked,             setKicked]             = useState(false);
@@ -1235,6 +1237,7 @@ export default function LiveRoomPage({
         setPinnedMsg({ id: data.pinnedMessage.id || '', username: data.pinnedMessage.username || '', message: String(data.pinnedMessage.message).slice(0, 300), ts: data.pinnedMessage.ts || 0 });
       }
       setChatPausedOn(!!data.chatPaused);
+      setRoomLinkList(Array.isArray(data.roomLinks) ? data.roomLinks : []);
       if (data.slowMode && data.slowMode > 0) {
         setSlowModeSec(data.slowMode);
       }
@@ -1718,6 +1721,7 @@ export default function LiveRoomPage({
       if (addToastRef.current) addToastRef.current(on ? '⏸ Chat paused: only the crew can write for now' : '▶ Chat is open again', 'info');
     });
     socket.on('chat-paused', function() { setChatPausedOn(true); });
+    socket.on('room-links-update', function(data) { setRoomLinkList((data && Array.isArray(data.links)) ? data.links : []); });
     socket.on('slow-mode-update', function(data) {
       if (!data) return;
       setSlowModeSec(data.seconds || 0);
@@ -2115,6 +2119,7 @@ export default function LiveRoomPage({
       socket.off('slow-mode-update');
       socket.off('chat-slow-mode');
       socket.off('chat-paused-update');
+      socket.off('room-links-update');
       socket.off('chat-paused');
       socket.off('shoutout');
       socket.off('qa-answering');
@@ -6883,6 +6888,7 @@ export default function LiveRoomPage({
               )}
             </div>
           )}
+          <RoomLinks links={roomLinkList} canEdit={canModChat} socket={socket} addToast={addToast} />
           {/* Pinned message banner */}
           {pinnedMsg && (
             <div style={{ padding: '7px 14px', background: 'rgba(var(--gold-rgb),.10)', borderBottom: '1px solid rgba(var(--gold-rgb),.22)', display: 'flex', alignItems: 'flex-start', gap: 8, flexShrink: 0 }}>
