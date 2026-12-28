@@ -73,3 +73,39 @@ test('pause between steps, resume reuses finished lines', { skip: !hasFfmpeg }, 
   s.r.resume('u1', job.id); await s.r.idle();
   assert.strictEqual(s.r.list('u1')[0].status, 'done'); assert.strictEqual(s.calls.tts, 3, 'line 1 not voiced again');
 });
+
+test('swap in my own photo and clip: checked, owner-only, used in the video, gone with the plan', { skip: !hasFfmpeg }, async () => {
+  const m = media(); const s = setup({ m, tts: false, pics: 0 });
+  const clip = path.join(tmp, 'clip.mp4');
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=640x360:d=1:r=30', '-pix_fmt', 'yuv420p', clip]);
+  const put = async (user, type, bytes) => {
+    const info = s.r.mediaCheck(user, s.planId, type, bytes.length);
+    const f = path.join(tmp, 'up-' + Math.random()); fs.writeFileSync(f, bytes);
+    return s.r.mediaAdd(user, s.planId, info, f);
+  };
+  assert.throws(() => s.r.mediaCheck('u2', s.planId, 'image/png', 10), /Not found/);
+  assert.throws(() => s.r.mediaCheck('u1', s.planId, 'application/pdf', 10), /JPG, PNG/);
+  assert.throws(() => s.r.mediaCheck('u1', s.planId, 'image/png', 16 * 1024 * 1024), /15 MB/);
+  await assert.rejects(put('u1', 'image/png', Buffer.from('not really a picture')), /isn’t a photo/);
+  const photo = await put('u1', 'image/png', m.png);
+  const vid = await put('u1', 'video/mp4', fs.readFileSync(clip));
+  assert.strictEqual(vid.kind, 'video'); assert.ok(vid.seconds > 0.5);
+  assert.ok(fs.existsSync(s.r.mediaPath('u1', vid.id, true).file), 'preview made');
+  assert.throws(() => s.r.mediaPath('u2', photo.id), /Not found/);
+  assert.strictEqual(s.r.mediaList('u1', s.planId).length, 2);
+
+  const plans = require('../lib/videoPlan').create({ db: s.db, remix: s.remix });
+  const p = plans.save('u1', s.planId, { lines: [
+    { text: 'Every tire has a date code.', shot: 'film', what: 'hands on a tire', media: vid.id },
+    { text: 'A warehouse full of tires.', shot: 'ai', what: 'dusty warehouse', realistic: true, media: photo.id },
+    { text: 'Check yours today.', shot: 'text', what: '', media: 'not-an-id' }] });
+  assert.strictEqual(p.lines[0].media, vid.id); assert.strictEqual(p.lines[2].media, undefined);
+  assert.strictEqual(p.disclosure.needed, false, 'own photo replaces the realistic AI picture');
+  const job = s.r.start('u1', s.planId, { voice: 'none', shape: 'wide' });
+  await s.r.idle();
+  const v = s.r.list('u1')[0]; assert.strictEqual(v.status, 'done', v.error);
+  assert.ok(dur(s.r.videoPath('u1', job.id)) >= 7);
+
+  s.r.purgePlan('u1', s.planId);
+  assert.strictEqual(s.r.mediaList('u1', s.planId).length, 0);
+});

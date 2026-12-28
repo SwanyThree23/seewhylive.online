@@ -72,6 +72,32 @@ module.exports = function(remix, opts) {
     router.post('/video/render/:rid/pause', wrap(function(req, res) { res.json(render.pause(uid(req), req.params.rid)); }));
     router.post('/video/render/:rid/resume', planGate, wrap(function(req, res) { res.json(render.resume(uid(req), req.params.rid)); }));
     router.delete('/video/render/:rid', wrap(function(req, res) { render.remove(uid(req), req.params.rid); res.json({ ok: true }); }));
+    // Swap a line's shot for the creator's own photo or clip. The body is the
+    // raw file; it streams to disk and stops at the size limit.
+    router.get('/video/plans/:id/media', wrap(function(req, res) { res.json({ media: render.mediaList(uid(req), req.params.id) }); }));
+    router.post('/video/plans/:id/media', aiLimit, function(req, res) {
+      var info;
+      try { info = render.mediaCheck(uid(req), req.params.id, req.headers['content-type'], parseInt(req.headers['content-length'], 10) || 0); }
+      catch (e) { req.resume(); return res.status(e.status || 500).json({ error: e.status ? e.message : 'Upload failed.' }); }
+      var tmp = require('path').join(require('os').tmpdir(), 'vm-' + require('crypto').randomUUID());
+      var out = require('fs').createWriteStream(tmp), bytes = 0, done = false;
+      var fail = function(status, msg) { if (done) return; done = true; out.destroy(); require('fs').rm(tmp, { force: true }, function() {}); req.unpipe(out); req.resume(); res.status(status).json({ error: msg }); };
+      req.on('data', function(c) { bytes += c.length; if (bytes > info.max) fail(413, info.kind === 'image' ? 'Photos can be up to 15 MB.' : 'Clips can be up to 80 MB. Trim it first.'); });
+      req.on('aborted', function() { fail(400, 'The upload stopped. Try again.'); });
+      out.on('error', function() { fail(500, 'Upload failed.'); });
+      out.on('finish', function() {
+        if (done) return; done = true;
+        if (!bytes) { require('fs').rm(tmp, { force: true }, function() {}); return res.status(400).json({ error: 'The file was empty.' }); }
+        render.mediaAdd(uid(req), req.params.id, info, tmp).then(function(m) { res.json(m); }, function(e) { require('fs').rm(tmp, { force: true }, function() {}); res.status(e.status || 500).json({ error: e.status ? e.message : 'Upload failed.' }); });
+      });
+      req.pipe(out);
+    });
+    router.get('/video/media/:mid', wrap(function(req, res) {
+      var m = render.mediaPath(uid(req), req.params.mid, !!req.query.thumb);
+      res.set('Cache-Control', 'private, max-age=3600');
+      res.type(m.ext === 'mov' ? 'video/quicktime' : m.ext === 'jpg' ? 'image/jpeg' : (m.kind + '/' + m.ext)).sendFile(m.file);
+    }));
+    router.delete('/video/media/:mid', wrap(function(req, res) { render.mediaRemove(uid(req), req.params.mid); res.json({ ok: true }); }));
     router.get('/video/render/:rid/video', wrap(function(req, res) {
       var f = render.videoPath(uid(req), req.params.rid);
       if (req.query.download) res.attachment('video.mp4');
@@ -82,7 +108,7 @@ module.exports = function(remix, opts) {
   router.post('/video/ideas', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.ideas(uid(req), req.body || {})); }));
   router.post('/video/plans', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.script(uid(req), req.body || {})); }));
   router.put('/video/plans/:id', wrap(function(req, res) { res.json(video.save(uid(req), req.params.id, req.body || {})); }));
-  router.delete('/video/plans/:id', wrap(function(req, res) { video.remove(uid(req), req.params.id); res.json({ ok: true }); }));
+  router.delete('/video/plans/:id', wrap(function(req, res) { video.remove(uid(req), req.params.id); if (render) render.purgePlan(uid(req), req.params.id); res.json({ ok: true }); }));
   router.delete('/studio/songs/:id', wrap(function(req, res) { remix.removeStudioSong(uid(req), req.params.id); res.json({ ok: true }); }));
 
   router.get('/', wrap(function(req, res) { res.json(Object.assign({ shows: remix.list(uid(req)), usedToday: remix.usedToday(uid(req)) }, remix.status(uid(req)))); }));
