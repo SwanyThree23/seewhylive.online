@@ -226,6 +226,8 @@ function create(opts) {
     var rows = db.prepare("SELECT * FROM content_links WHERE creator_id = ? AND active = 1 AND (room_id = '' OR room_id = ?) ORDER BY pinned DESC, created_at DESC LIMIT 50").all(String(creatorId || ''), String(roomId || ''));
     return rows.map(function (r) { return linkView(r, owner); });
   }
+  // One link as the public sees it, only while it is still active.
+  function publicLink(id) { var r = db.prepare('SELECT * FROM content_links WHERE id = ? AND active = 1').get(String(id || '')); return r ? linkView(r, false) : null; }
   function myLinks(creatorId) { return db.prepare('SELECT * FROM content_links WHERE creator_id = ? ORDER BY active DESC, pinned DESC, created_at DESC').all(String(creatorId)).map(function (r) { return linkView(r, true); }); }
   function updateLink(creatorId, id, b) {
     var r = db.prepare('SELECT * FROM content_links WHERE id = ? AND creator_id = ?').get(String(id), String(creatorId));
@@ -243,7 +245,7 @@ function create(opts) {
   return { setProgram: setProgram, program: program, join: join, setStatus: setStatus, attribute: attribute, creatorCut: creatorCut,
     recordCreatorSale: recordCreatorSale, recordPlanPayment: recordPlanPayment, reverse: reverse, release: release, summary: summary,
     programStats: programStats, payable: payable, markPaid: markPaid, addLink: addLink, linksFor: linksFor, myLinks: myLinks,
-    updateLink: updateLink, clickLink: clickLink };
+    updateLink: updateLink, clickLink: clickLink, publicLink: publicLink };
 }
 
 module.exports = { create: create, PLATFORM_RATE_BPS: PLATFORM_RATE_BPS, PLATFORM_MONTHS: PLATFORM_MONTHS, HOLD_DAYS: HOLD_DAYS, MIN_PAYOUT_CENTS: MIN_PAYOUT_CENTS };

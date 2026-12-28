@@ -3124,6 +3124,24 @@ var chapterTitles = require('./lib/chapterTitles').create({
     return true;
   }
 });
+// 🛍 Shoppable replay: the products shown during the show, as segments of the
+// replay (seconds from its start). Only products still on sale are listed.
+app.get('/api/replay/shop', replayActivityRateLimit, function(req, res) {
+  var roomId = String(req.query.roomId || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+  if (roomPrivateMap.has(roomId)) return res.status(404).json({ error: 'Not found' });
+  var win = replayActivity.parseWindow(req.query);
+  if (!win) return res.status(400).json({ error: 'from and to (unix seconds) required' });
+  try {
+    var items = liveShop.replayItems(db, roomId, win.from, win.to, function(id) { var l = affiliates.publicLink(id); return l ? liveShop.card(l) : null; });
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ items: items });
+  } catch (e) {
+    logger.error('[replay/shop] ' + e.message);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 app.get('/api/replay/chapters', replayActivityRateLimit, function(req, res) {
   var roomId = String(req.query.roomId || '');
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) return res.status(400).json({ error: 'invalid room' });
@@ -4336,6 +4354,8 @@ var p2pRelay = require('./lib/p2pRelay');
 var stageLeave = require('./lib/stageLeave');
 var roomLinks = require('./lib/roomLinks');
 var liveShop = require('./lib/liveShop');
+liveShop.ensureSchema(db);
+function _shopRecord(roomId, linkId) { try { liveShop.record(db, roomId, linkId, Date.now() / 1000); } catch (e) { logger.warn('[liveShop] record: ' + e.message); } }
 // A media worker died mid-show: its rooms' connections are gone. After the
 // replacement had time to start, everyone in each room reconnects: on the
 // media server if it can take the room again, else in direct mode.
@@ -8935,6 +8955,7 @@ io.on('connection', function(socket) {
     var link = affiliates.linksFor(_whipHostOf(roomId), roomId, false).filter(function(l) { return l.id === id; })[0];
     var r = liveShop.spotlight(roomId, link, data && data.keyword);
     if (!r.ok) return cb(r);
+    _shopRecord(roomId, link.id);  // the replay shows it from here
     io.to(roomId).emit('shop:update', liveShop.view(roomId));
     _auditTeamMod(socket, 'shop.spotlight');
     cb({ ok: true });
@@ -8942,6 +8963,7 @@ io.on('connection', function(socket) {
   socket.on('shop:clear', function(data, ack) {
     var cb = typeof ack === 'function' ? ack : function() {};
     if (!_canModChat(socket) || !socket.data.roomId) return cb({ ok: false });
+    if (liveShop.view(socket.data.roomId).now) _shopRecord(socket.data.roomId, '');
     liveShop.clearSpotlight(socket.data.roomId);
     io.to(socket.data.roomId).emit('shop:update', liveShop.view(socket.data.roomId));
     cb({ ok: true });
@@ -13025,6 +13047,7 @@ io.on('connection', function(socket) {
     slowModeSeconds.delete(roomId);
     chatPaused.delete(roomId);
     roomLinks.forget(roomId);
+    if (liveShop.view(roomId).now) _shopRecord(roomId, '');
     liveShop.forget(roomId);
     slowModeUserTs.forEach(function(_, k) { if (k.startsWith(roomId + ':')) slowModeUserTs.delete(k); });
     pinnedMessages.delete(roomId);

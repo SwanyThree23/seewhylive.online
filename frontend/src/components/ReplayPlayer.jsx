@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { buildDescription } from '../replayDescription.js';
 import ReplayDiscussion from './ReplayDiscussion.jsx';
+import { ProductCard } from './LiveShop.jsx';
 
 // Replay player: the recording plus an activity timeline (where chat and
 // gifts spiked), jump-to chapters, playback speed, bookmarks and sharing.
@@ -59,12 +60,14 @@ export default function ReplayPlayer(props) {
   var [desc, setDesc] = useState('');
   var [descCopied, setDescCopied] = useState(false);
   var [chapterTitles, setChapterTitles] = useState({});
+  var [shopItems, setShopItems] = useState([]);   // 🛍 products shown during the show: { offset, end, product }
   var titledPeaks = (activity ? activity.peaks : []).map(function(p) { return chapterTitles[p.offset] ? Object.assign({}, p, { title: chapterTitles[p.offset] }) : p; });
 
   useEffect(function() {
     setBookmarks(loadBookmarks(vod.id));
     setActivity(null);
     setChapterTitles({});
+    setShopItems([]);
     var from = toUnix(vod.created_at);
     var len = vod.duration_seconds || 0;
     if (!vod.stream_id || !from || len < 10) return;
@@ -84,6 +87,12 @@ export default function ReplayPlayer(props) {
         d.chapters.forEach(function(c) { if (c && typeof c.title === 'string') m[c.offset] = c.title; });
         setChapterTitles(m);
       })
+      .catch(function() {});
+    // Products the host showed, at the moment they showed them.
+    fetch('/api/replay/shop?roomId=' + encodeURIComponent(vod.stream_id) + '&from=' + from + '&to=' + (from + len),
+      ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) { if (d && Array.isArray(d.items)) setShopItems(d.items); })
       .catch(function() {});
     return function() { if (ctrl) ctrl.abort(); };
   }, [vod.id]);
@@ -201,6 +210,31 @@ export default function ReplayPlayer(props) {
           {vod.view_count > 0 && <Pill>👥 {vod.view_count} replayed</Pill>}
           {vod.created_at && <Pill>{new Date(toUnix(vod.created_at) * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}</Pill>}
         </div>
+
+        {/* 🛍 Shoppable replay: the product on screen right now, and all of them */}
+        {shopItems.length > 0 && (function() {
+          var nowItem = shopItems.filter(function(i) { return cur >= i.offset && cur < i.end; })[0];
+          var seen = {}, list = shopItems.filter(function(i) { if (seen[i.product.id]) return false; seen[i.product.id] = true; return true; });
+          return (
+            <div data-testid="replay-shop" style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {nowItem && <ProductCard product={nowItem.product} live={false} testid="replay-shop-now" hint={'Shown at ' + fmtClock(nowItem.offset) + ' in the show'} />}
+              <details data-testid="replay-shop-list">
+                <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 700, color: MUTED }}>🛍 Products in this show ({list.length})</summary>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+                  {list.map(function(i) {
+                    return (
+                      <div key={i.product.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <button type="button" data-testid="replay-shop-jump" onClick={function() { seek(i.offset); }} aria-label={'Watch from ' + fmtClock(i.offset)}
+                          style={{ flexShrink: 0, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 999, color: INK, padding: '6px 10px', fontFamily: MONO, fontSize: 12, cursor: 'pointer', minHeight: 36 }}>▶ {fmtClock(i.offset)}</button>
+                        <div style={{ flex: 1, minWidth: 0 }}><ProductCard product={i.product} testid="replay-shop-card" /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
+            </div>
+          );
+        })()}
 
         {/* time / bookmark / speed / total */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, fontFamily: MONO, fontSize: 12, color: INK }}>
