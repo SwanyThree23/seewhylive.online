@@ -6317,6 +6317,77 @@ app.locals.embedTokenOk = _embedTokenOk;
 // The player page (frontend/embed.html → dist/embed.html). It may be framed by
 // any site, or only by the site a token is bound to.
 var EMBED_HTML = path.join(__dirname, '..', 'frontend', 'dist', 'embed.html');
+// ─── 🎵 Release links (lib/releaseLinks.js, lib/releasePage.js) ──────────────
+// /l/<slug>: a page between an ad and Spotify/Apple Music/…; each tap is
+// counted by where the visitor came from (utm_source / utm_campaign).
+var releases = require('./lib/releaseLinks').create({ db: db });
+var _releasePage = require('./lib/releasePage');
+var _RELEASE_LABELS = {}; require('./lib/releaseLinks').SERVICES.forEach(function(s) { _RELEASE_LABELS[s.id] = s.label; });
+var _releaseOrigin = String(process.env.RELEASE_LINK_ORIGIN || _appUrl).replace(/\/+$/, '');
+function _releaseSrc(q) { return { source: q.utm_source || q.s || '', campaign: q.utm_campaign || q.c || '' }; }
+app.get('/l/:slug', function(req, res) {
+  var page = releases.bySlug(req.params.slug);
+  res.set('Cache-Control', 'no-store');
+  if (!page) return res.status(404).type('text/plain').send('This link doesn\u2019t exist (or was deleted).');
+  var src = _releaseSrc(req.query);
+  releases.count(page, 'view', '', { ip: req.ip, ua: req.get('user-agent') }, src);
+  var nonce = crypto.randomBytes(16).toString('base64');
+  res.set('Content-Security-Policy', _releasePage.csp(nonce, !!page.pixelId));
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.type('html').send(_releasePage.render(page, { services: _RELEASE_LABELS, src: src, nonce: nonce, origin: _releaseOrigin }));
+});
+app.get('/l/:slug/go/:service', function(req, res) {
+  var page = releases.bySlug(req.params.slug);
+  res.set('Cache-Control', 'no-store');
+  if (!page) return res.status(404).type('text/plain').send('This link doesn\u2019t exist (or was deleted).');
+  var service = String(req.params.service || '');
+  var src = _releaseSrc(req.query);
+  var to = releases.destination(page, service, src);
+  if (!to) return res.redirect(302, '/l/' + encodeURIComponent(page.slug));
+  releases.count(page, 'tap', service, { ip: req.ip, ua: req.get('user-agent') }, src);
+  res.redirect(302, to);
+});
+function _releaseUid(req, res) { var u = _jwtUserId(req); if (!u) res.status(401).json({ error: 'Sign in first' }); return u; }
+function _releaseOut(p) { return Object.assign({}, p, { url: _releaseOrigin + '/l/' + p.slug }); }
+app.get('/api/creator/releases', function(req, res) {
+  var uid = _releaseUid(req, res); if (!uid) return;
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ services: require('./lib/releaseLinks').SERVICES.map(function(s) { return { id: s.id, label: s.label }; }),
+    pages: releases.mine(uid).map(function(p) { var st = releases.stats(p, 30); return Object.assign(_releaseOut(p), { views30: st.views, taps30: st.taps }); }) });
+});
+app.post('/api/creator/releases', function(req, res) {
+  var uid = _releaseUid(req, res); if (!uid) return;
+  var r = releases.createPage(uid, req.body || {});
+  if (!r.ok) return res.status(400).json({ error: r.error, field: r.field });
+  res.json({ page: _releaseOut(r.page) });
+});
+app.put('/api/creator/releases/:id', function(req, res) {
+  var uid = _releaseUid(req, res); if (!uid) return;
+  var r = releases.updatePage(uid, req.params.id, req.body || {});
+  if (!r.ok) return res.status(r.status || 400).json({ error: r.error, field: r.field });
+  res.json({ page: _releaseOut(r.page) });
+});
+app.delete('/api/creator/releases/:id', function(req, res) {
+  var uid = _releaseUid(req, res); if (!uid) return;
+  if (!releases.deletePage(uid, req.params.id)) return res.status(404).json({ error: 'Not found' });
+  res.json({ ok: true });
+});
+app.get('/api/creator/releases/:id/stats', function(req, res) {
+  var uid = _releaseUid(req, res); if (!uid) return;
+  var p = releases.byId(req.params.id);
+  if (!p || p.creatorId !== String(uid)) return res.status(404).json({ error: 'Not found' });
+  res.set('Cache-Control', 'private, no-store');
+  res.json(releases.stats(p, req.query.days));
+});
+app.put('/api/creator/releases/:id/spend', function(req, res) {
+  var uid = _releaseUid(req, res); if (!uid) return;
+  var b = req.body || {};
+  var r = releases.setSpend(uid, req.params.id, b.campaign, b.dollars);
+  if (!r.ok) return res.status(r.status || 400).json({ error: r.error });
+  var p = releases.byId(req.params.id);
+  res.json(releases.stats(p, b.days));
+});
+
 app.get('/embed/:roomId', function(req, res) {
   var roomId = String(req.params.roomId || '');
   if (!ROOM_ID_RE.test(roomId)) return res.status(400).type('text/plain').send('bad room id');
