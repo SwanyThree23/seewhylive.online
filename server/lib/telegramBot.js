@@ -32,13 +32,26 @@ function ensureSchema(db) {
     'CREATE TABLE IF NOT EXISTS tg_codes (code TEXT PRIMARY KEY, creator_id TEXT NOT NULL, expires_at INTEGER NOT NULL);' +
     'CREATE TABLE IF NOT EXISTS tg_creator_chats (creator_id TEXT NOT NULL, chat_id TEXT NOT NULL, title TEXT, kind TEXT, linked_at INTEGER NOT NULL, PRIMARY KEY (creator_id, chat_id));' +
     'CREATE TABLE IF NOT EXISTS tg_fans (chat_id TEXT NOT NULL, creator_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (chat_id, creator_id));' +
-    'CREATE INDEX IF NOT EXISTS idx_tg_fans_creator ON tg_fans(creator_id);'
+    'CREATE INDEX IF NOT EXISTS idx_tg_fans_creator ON tg_fans(creator_id);' +
+    // Photos a host picked for their Autopilot posts. Sent to Telegram as an upload, never hosted publicly.
+    'CREATE TABLE IF NOT EXISTS tg_photos (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, mime TEXT NOT NULL, bytes BLOB NOT NULL, created_at INTEGER NOT NULL);' +
+    'CREATE INDEX IF NOT EXISTS idx_tg_photos_creator ON tg_photos(creator_id);'
   );
 }
 
+var PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+var PHOTOS_PER_CREATOR = 12;
+var PHOTO_ID_RE = /^[a-f0-9]{16}$/;
+// The file's own first bytes decide the type, not what the browser says.
+function photoMime(buf) {
+  if (!buf || buf.length < 8) return null;
+  if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return 'image/jpeg';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) return 'image/png';
+  return null;
+}
 function plain(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 120); }
 
-// deps: { db, env, fetch, now, secret, logger, apiBase, appUrl, nameOf(creatorId) -> Promise<string|null> }
+// deps: { db, env, fetch, now, secret, logger, apiBase, appUrl, nameOf(creatorId) -> Promise<string|null>, wait(ms) }
 function create(deps) {
   var db = deps.db;
   var env = deps.env || process.env;
@@ -49,6 +62,7 @@ function create(deps) {
   var nameOf = deps.nameOf || function() { return Promise.resolve(null); };
   var botUser = env.TELEGRAM_BOT_USERNAME ? String(env.TELEGRAM_BOT_USERNAME).replace(/^@/, '') : null;
   var lastAnnounce = new Map();
+  var wait = deps.wait || function(ms) { return new Promise(function(r) { setTimeout(r, ms); }); };
   ensureSchema(db);
 
   function configured() { return !!env.TELEGRAM_BOT_TOKEN; }
@@ -67,6 +81,50 @@ function create(deps) {
         throw e;
       });
     });
+  }
+
+  // Same as call(), for uploads (sendPhoto with the picture itself).
+  function callForm(method, fields, file) {
+    if (!configured()) return Promise.reject(Object.assign(new Error('not configured'), { code: 'not_configured' }));
+    var form = new FormData();
+    Object.keys(fields).forEach(function(k) { if (fields[k] != null) form.append(k, typeof fields[k] === 'string' ? fields[k] : JSON.stringify(fields[k])); });
+    form.append(file.field, new Blob([file.bytes], { type: file.mime }), file.mime === 'image/png' ? 'photo.png' : 'photo.jpg');
+    return doFetch(apiBase + '/bot' + env.TELEGRAM_BOT_TOKEN + '/' + method, {
+      method: 'POST', body: form, signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
+    }).then(function(r) {
+      return r.json().catch(function() { return {}; }).then(function(j) {
+        if (j && j.ok) return j.result;
+        var e = new Error('telegram ' + method + ' ' + r.status + ': ' + plain(j && j.description, 100));
+        e.status = r.status; e.retryAfter = j && j.parameters && j.parameters.retry_after;
+        throw e;
+      });
+    });
+  }
+
+  // ── photos for Autopilot posts ──
+  function savePhoto(creatorId, buf) {
+    var mime = photoMime(buf);
+    if (!mime) return { ok: false, error: 'Pick a JPEG or PNG photo' };
+    if (buf.length > PHOTO_MAX_BYTES) return { ok: false, error: 'That photo is over 2 MB' };
+    var key = String(creatorId);
+    var id = crypto.randomBytes(8).toString('hex');
+    db.prepare('INSERT INTO tg_photos (id, creator_id, mime, bytes, created_at) VALUES (?, ?, ?, ?, ?)').run(id, key, mime, buf, now());
+    var extra = db.prepare('SELECT id FROM tg_photos WHERE creator_id = ? ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?').all(key, PHOTOS_PER_CREATOR);
+    extra.forEach(function(r) { db.prepare('DELETE FROM tg_photos WHERE id = ?').run(r.id); });
+    return { ok: true, id: id };
+  }
+  function getPhoto(creatorId, id) {
+    if (!PHOTO_ID_RE.test(String(id || ''))) return null;
+    var r = db.prepare('SELECT mime, bytes FROM tg_photos WHERE id = ? AND creator_id = ?').get(String(id), String(creatorId));
+    return r ? { mime: r.mime, bytes: r.bytes } : null;
+  }
+  function deletePhoto(creatorId, id) { return db.prepare('DELETE FROM tg_photos WHERE id = ? AND creator_id = ?').run(String(id), String(creatorId)).changes > 0; }
+  function purgeUser(creatorId) {
+    var k = String(creatorId);
+    db.prepare('DELETE FROM tg_photos WHERE creator_id = ?').run(k);
+    db.prepare('DELETE FROM tg_creator_chats WHERE creator_id = ?').run(k);
+    db.prepare('DELETE FROM tg_fans WHERE creator_id = ?').run(k);
+    db.prepare('DELETE FROM tg_codes WHERE creator_id = ?').run(k);
   }
 
   function webhookSecret() { return crypto.createHmac('sha256', String(deps.secret)).update('telegram-webhook').digest('hex').slice(0, 48); }
@@ -127,10 +185,28 @@ function create(deps) {
     return 'https://t.me/' + botUser + '?start=f_' + creatorId;
   }
 
-  function say(chatId, text, url) {
+  function say(chatId, text, url, photo, button) {
+    var markup = url ? { inline_keyboard: [[{ text: button || '▶ Watch live', url: url }]] } : null;
+    if (photo) {
+      // A photo post: the text is its caption (Telegram allows 1,024 characters).
+      return callForm('sendPhoto', { chat_id: String(chatId), caption: String(text || '').slice(0, 1024), reply_markup: markup },
+        { field: 'photo', bytes: photo.bytes, mime: photo.mime });
+    }
     var body = { chat_id: chatId, text: text, disable_web_page_preview: true };
-    if (url) body.reply_markup = { inline_keyboard: [[{ text: '▶ Watch live', url: url }]] };
+    if (markup) body.reply_markup = markup;
     return call('sendMessage', body);
+  }
+  // Try again when Telegram says "too many requests" (it says how long to
+  // wait, up to 30 s) or for a brief error on its side or the network. Not for
+  // a blocked bot or a removed chat: those won't get better.
+  function sayWithRetry(chatId, text, url, photo, button, tries) {
+    tries = tries == null ? 2 : tries;
+    return say(chatId, text, url, photo, button).catch(function(e) {
+      var transient = e.status === 429 || !e.status || e.status >= 500;
+      if (!transient || tries <= 0) throw e;
+      var ms = e.status === 429 ? Math.min(30, Math.max(1, Number(e.retryAfter) || 3)) * 1000 : 2000;
+      return wait(ms).then(function() { return sayWithRetry(chatId, text, url, photo, button, tries - 1); });
+    });
   }
 
   // ── updates from Telegram ──
@@ -199,14 +275,14 @@ function create(deps) {
     var title = plain(info.title, 120);
     return '🔴 ' + who + ' is live on SeeWhy LIVE' + (title ? '\n\n' + title : '');
   }
-  function sendAll(targets, text, url, onGone) {
+  function sendAll(targets, text, url, onGone, photo, button) {
     var sent = 0, failed = 0, i = 0;
     return new Promise(function(resolve) {
       function next() {
         if (i >= targets.length) return resolve({ sent: sent, failed: failed });
         var batch = targets.slice(i, i + SEND_PER_SEC); i += SEND_PER_SEC;
         Promise.all(batch.map(function(t) {
-          return say(t, text, url).then(function() { sent++; }, function(e) {
+          return sayWithRetry(t, text, url, photo, button).then(function() { sent++; }, function(e) {
             failed++;
             if (e.status === 403 || e.status === 400) onGone(t);   // blocked the bot, left, or chat gone
           });
@@ -227,7 +303,7 @@ function create(deps) {
     var targets = chatIds.concat(fanIds.filter(function(f) { return chatIds.indexOf(f) < 0; }));
     return sendAll(targets, opts.text || message(info), info.url, function(t) {
       db.prepare('DELETE FROM tg_fans WHERE chat_id = ? AND creator_id = ?').run(String(t), key);
-    });
+    }, opts.photo || null, opts.button || null);
   }
   function testPost(creatorId, info) {
     return announce(creatorId, info, { force: true, chatsOnly: true, text: '✅ Test from SeeWhy LIVE: your live alerts will look like the next one.\n\n' + message(info) });
@@ -238,7 +314,8 @@ function create(deps) {
     webhookSecret: webhookSecret, verify: verify, start: start, handleUpdate: handleUpdate,
     newCode: newCode, chats: chats, unlinkChat: unlinkChat, fanCount: fanCount, fanUrl: fanUrl,
     announce: announce, testPost: testPost, message: message,
+    savePhoto: savePhoto, getPhoto: getPhoto, deletePhoto: deletePhoto, purgeUser: purgeUser, sayWithRetry: sayWithRetry,
   };
 }
 
-module.exports = { create: create, MAX_CHATS: MAX_CHATS, ANNOUNCE_COOLDOWN_MS: ANNOUNCE_COOLDOWN_MS };
+module.exports = { create: create, MAX_CHATS: MAX_CHATS, ANNOUNCE_COOLDOWN_MS: ANNOUNCE_COOLDOWN_MS, PHOTO_MAX_BYTES: PHOTO_MAX_BYTES, PHOTOS_PER_CREATOR: PHOTOS_PER_CREATOR, photoMime: photoMime };

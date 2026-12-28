@@ -892,6 +892,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { stageTxPref.purgeUser(uid); } catch (e) { logger.warn('[account-delete] stage transcript: ' + e.message); }
+    try { telegram.purgeUser(uid); } catch (e) { logger.warn('[account-delete] telegram: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
     try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
     try { channelLend.purgeUser(uid); aiKeys.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
@@ -6514,7 +6515,7 @@ var autopilot = _autopilotLib.create({
     if (a.type === 'telegram') {
       if (!telegram.ready()) throw new Error('Telegram isn’t set up on this server');
       var text = _autopilotLib.fill(a.text, ctx);
-      return telegram.announce(String(creatorId), { hostName: ctx.host, title: ctx.title, url: ctx.url || (roomId ? _appUrl + '/?room=' + encodeURIComponent(roomId) : _appUrl) }, { force: true, chatsOnly: true, text: text })
+      return telegram.announce(String(creatorId), { hostName: ctx.host, title: ctx.title, url: ctx.url || (roomId ? _appUrl + '/?room=' + encodeURIComponent(roomId) : _appUrl) }, { force: true, chatsOnly: true, text: text, photo: a.photoId ? telegram.getPhoto(String(creatorId), a.photoId) : null })
         .then(function(res) { if (!res || !res.sent) throw new Error('No Telegram channel or group is connected'); return { said: 'Telegram: ' + text }; });
     }
     throw new Error('Unknown action');
@@ -6527,6 +6528,28 @@ var _autopilotDraftLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, standa
   keyGenerator: function(req) { return 'ap:' + (_jwtUserId(req) || req.ip); }, message: { error: 'That’s a lot of drafts. Try again in an hour.' } });
 function _apUid(req, res) { var u = _jwtUserId(req); if (!u) res.status(401).json({ error: 'Sign in first' }); return u; }
 function _apGate(uid, res) { if (_autopilotOk(uid)) return true; res.status(402).json({ error: 'Autopilot is part of the Pro and Studio plans', upgrade: true }); return false; }
+// Photos for Autopilot's Telegram posts (lib/telegramBot.js tg_photos). The
+// host's own only; sent to Telegram as an upload, never shown to anyone else.
+var _apPhotoLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, validate: { xForwardedForHeader: false },
+  keyGenerator: function(req) { return 'app:' + (_jwtUserId(req) || req.ip); }, message: { error: 'That’s a lot of photos. Try again in an hour.' } });
+app.post('/api/autopilot/photos', _apPhotoLimit, express.raw({ type: ['image/jpeg', 'image/png'], limit: '2.5mb' }), function(req, res) {
+  var uid = _apUid(req, res); if (!uid) return;
+  if (!_apGate(uid, res)) return;
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Pick a JPEG or PNG photo' });
+  var r = telegram.savePhoto(uid, req.body);
+  if (!r.ok) return res.status(400).json({ error: r.error });
+  res.json({ id: r.id });
+});
+app.get('/api/autopilot/photos/:id', function(req, res) {
+  var uid = _apUid(req, res); if (!uid) return;
+  var p = telegram.getPhoto(uid, req.params.id);
+  if (!p) return res.status(404).json({ error: 'Not found' });
+  res.set('Cache-Control', 'private, max-age=3600').type(p.mime).send(p.bytes);
+});
+app.delete('/api/autopilot/photos/:id', function(req, res) {
+  var uid = _apUid(req, res); if (!uid) return;
+  res.json({ ok: telegram.deletePhoto(uid, req.params.id) });
+});
 app.get('/api/autopilot', function(req, res) {
   var uid = _apUid(req, res); if (!uid) return;
   res.set('Cache-Control', 'private, no-store');

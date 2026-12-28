@@ -32,6 +32,6 @@ export function doText(a, products) {
   if (a.type === 'spotlight') { var p = (products || []).filter(function (x) { return x.id === a.linkId; })[0]; return 'show ' + (p ? p.title : 'a product') + ' (chat word ' + a.keyword + ')'; }
   if (a.type === 'offer') return 'start “' + a.text + '”' + (a.code ? ' · ' + a.code : '') + ' for ' + a.minutes + ' min';
   if (a.type === 'pin_link') return 'pin ' + (a.title || a.url);
-  if (a.type === 'telegram') return 'post to Telegram: “' + a.text + '”';
+  if (a.type === 'telegram') return 'post to Telegram' + (a.photoId ? ' with a photo' : '') + ': “' + a.text + '”';
   return a.type;
 }
