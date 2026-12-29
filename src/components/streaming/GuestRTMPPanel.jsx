@@ -9,26 +9,9 @@ var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_U
 
 var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
 
-async function saveKeyToVault(guestId, destId, plainKey) {
-  try {
-    var r = await fetch(`${API_BASE}/vault/save-key`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guest_id: guestId, dest_id: destId, plain_key: plainKey }),
-    });
-    return r.ok;
-  } catch { return false; }
-}
-
-async function deleteKeyFromVault(guestId, destId) {
-  try {
-    await fetch(`${API_BASE}/vault/delete-key`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guest_id: guestId, dest_id: destId }),
-    });
-  } catch { /* non-critical */ }
-}
+import { saveKeyToVault as vaultSave, deleteKeyFromVault as vaultDelete, VAULT_SENTINEL } from '@/lib/keyVault';
+function saveKeyToVault(guestId, destId, plainKey) { return vaultSave(destId, plainKey); }
+function deleteKeyFromVault(guestId, destId) { return vaultDelete(destId); }
 
 var PLATFORM_PRESETS = [
   { id: 'youtube',   label: 'YouTube Live',   color: '#ff0000', server: 'rtmp://a.rtmp.youtube.com/live2' },
@@ -79,15 +62,12 @@ function DestinationRow({ dest, userId, onRemove }) {
 
   var save = async () => {
     if (!localKey.trim()) { toast.error('Enter a stream key first'); return; }
-    // Save encrypted to DB (masked reference only) + plaintext to server Vault Pro
-    updateMutation.mutate({ data: { stream_key_encrypted: '***vault***', server_url: localUrl, status: 'ready' } });
+    // The key goes only to the server's encrypted vault; the record keeps a marker.
     var ok = await saveKeyToVault(userId, dest.id, localKey.trim());
     setVaultStored(ok);
-    if (ok) {
-      toast.success('Key saved — AES-256-GCM encrypted in Vault Pro');
-    } else {
-      toast.success('Key saved (vault unavailable — stored locally)');
-    }
+    if (!ok) { toast.error('Couldn’t save your key securely. Check you’re signed in and try again.'); return; }
+    updateMutation.mutate({ data: { stream_key_encrypted: VAULT_SENTINEL, server_url: localUrl, status: 'ready' } });
+    toast.success('Key saved, encrypted on the server');
     setLocalKey('');
   };
 
