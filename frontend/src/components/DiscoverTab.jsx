@@ -1,6 +1,7 @@
 'use strict';
 import React, { useState, useEffect, useRef } from 'react';
 import SignalBars from './SignalBars';
+import { QRCodeCanvas } from 'qrcode.react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import PullToRefresh from './PullToRefresh.jsx';
 import LiveRoomCard from './LiveRoomCard.jsx';
@@ -1013,101 +1014,16 @@ export default function DiscoverTab(props) {
     );
   }
 
+  // On a computer: open the site on your phone to go live there (the website
+  // works on phones, no app to wait for).
   var renderMobileBanner = function() {
-    return React.createElement(
-      'div',
-      {
-        style: {
-          background: 'linear-gradient(135deg,rgba(128,0,32,.15),rgba(var(--gold-rgb),.08))',
-          border: '1px solid rgba(var(--gold-rgb),.2)',
-          borderRadius: 12,
-          padding: '14px',
-          marginTop: 4,
-        }
-      },
-      React.createElement(
-        'div',
-        { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 } },
-        React.createElement(
-          'div',
-          {
-            style: {
-              fontFamily: "'Bebas Neue',sans-serif",
-              fontSize: 16,
-              color: 'var(--gold-ink)',
-              letterSpacing: 1.2,
-            }
-          },
-          '📱 SEEWHY LIVE MOBILE'
-        ),
-        React.createElement(
-          'span',
-          {
-            style: {
-              background: 'rgba(var(--gold-rgb),.15)',
-              border: '1px solid rgba(var(--gold-rgb),.3)',
-              borderRadius: 4,
-              padding: '2px 7px',
-              fontFamily: "'DM Mono',monospace",
-              fontSize: 8,
-              color: 'var(--gold-ink)',
-              letterSpacing: 1,
-            }
-          },
-          'COMING SOON'
-        )
-      ),
-      React.createElement(
-        'div',
-        {
-          style: {
-            fontFamily: "'Barlow Condensed',sans-serif",
-            fontSize: 11,
-            color: 'var(--muted)',
-            marginBottom: 3,
-          }
-        },
-        'Go live from your phone'
-      ),
-      React.createElement(
-        'div',
-        { style: { display: 'flex', gap: 8 } },
-        React.createElement(
-          'span',
-          {
-            style: {
-              background: 'rgba(93,99,112,.1)',
-              border: '1px solid rgba(61,48,32,.25)',
-              borderRadius: 6,
-              padding: '4px 12px',
-              fontFamily: "'Barlow Condensed',sans-serif",
-              fontWeight: 700,
-              fontSize: 10,
-              color: 'var(--muted)',
-              letterSpacing: 0.5,
-            }
-          },
-          '🍎 iOS COMING SOON'
-        ),
-        React.createElement(
-          'span',
-          {
-            style: {
-              background: 'rgba(93,99,112,.1)',
-              border: '1px solid rgba(61,48,32,.25)',
-              borderRadius: 6,
-              padding: '4px 12px',
-              fontFamily: "'Barlow Condensed',sans-serif",
-              fontWeight: 700,
-              fontSize: 10,
-              color: 'var(--muted)',
-              letterSpacing: 0.5,
-            }
-          },
-          '🤖 ANDROID COMING'
-        )
-      )
-    );
+    var url = window.location.origin + '/';
+    return React.createElement('div', { 'data-testid': 'phone-qr-card', style: { display: 'flex', gap: 14, alignItems: 'center', margin: '16px 0', padding: 14, borderRadius: 14, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'rgba(var(--gold-rgb),.06)' } },
+      React.createElement('div', { style: { background: '#fff', padding: 6, borderRadius: 8, flexShrink: 0, lineHeight: 0 } },
+        React.createElement(QRCodeCanvas, { value: url, size: 92, 'aria-label': 'QR code to open SeeWhy LIVE on your phone' })),
+      React.createElement('div', { style: { minWidth: 0 } },
+        React.createElement('div', { style: { fontWeight: 800, fontSize: 15, color: 'var(--text)' } }, '📱 Go live from your phone'),
+        React.createElement('div', { style: { fontSize: 13, color: 'var(--muted)', marginTop: 4, lineHeight: 1.4 } }, 'Scan with your phone camera to open SeeWhy LIVE there. No app to install: go live, join a stage and chat right in the browser. Tip: add it to your home screen from the browser’s share menu.')));
   }
 
   var renderComingSoon = function(label) {
@@ -1589,7 +1505,7 @@ export default function DiscoverTab(props) {
                 ).map(renderStreamCard))
             : React.createElement('div', null, filteredCreators.map(renderCreatorCard)),
     renderFeaturedYouTube(),
-    // Phones already go live here: the "app coming soon" card would confuse.
+    // Phones are already here: the "scan to open on your phone" card is for computers.
     isPhone ? null : renderMobileBanner()
   )
   );

@@ -112,11 +112,12 @@ router.get('/search', async function(req, res) {
   }
 });
 
-// GET /api/users/creators — recent/active creators (public, no auth)
+// GET /api/users/creators — recent/active creators (public, no auth). Only people
+// who have streamed: viewers' accounts are never listed as creators.
 router.get('/creators', async function(req, res) {
   try {
     var result = await db.pool.query(
-      "SELECT u.id, u.display_name, u.avatar_url, u.account_type, COUNT(s.id) AS stream_count FROM users u LEFT JOIN streams s ON s.creator_id = u.id WHERE u.tenant_id = $1 AND u.deleted_at IS NULL GROUP BY u.id ORDER BY stream_count DESC LIMIT 30",
+      "SELECT u.id, u.display_name, u.avatar_url, u.account_type, COUNT(s.id) AS stream_count FROM users u LEFT JOIN streams s ON s.creator_id = u.id WHERE u.tenant_id = $1 AND u.deleted_at IS NULL GROUP BY u.id HAVING COUNT(s.id) > 0 ORDER BY stream_count DESC LIMIT 30",
       [req.tenantId]
     );
     return res.json({ creators: result.rows.map(function(u) {
