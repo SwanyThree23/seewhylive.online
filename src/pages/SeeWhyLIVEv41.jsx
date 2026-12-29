@@ -1239,41 +1239,24 @@ function TranscriptionPanel() {
     { code: 'ar', label: 'العربية',    flag: '🇸🇦' },
   ];
 
-  var DEMO_CAPTIONS = [
-    'Welcome to SeeWhy LIVE — the creator platform.',
-    "Tonight we're breaking down the top 10 plays of the week.",
-    'Real-time live streaming for creators and communities.',
-    'Chat is going crazy right now — keep it coming!',
-    'Shoutout to everyone in the watch party tonight.',
-  ];
-
+  // Your own caption lines (typed, pasted, or copied from your caption tool).
+  // Nothing here is made up: translate and export use exactly these lines.
   var [roomName, setRoomName] = useState('mystream');
   var [targetLang, setTargetLang] = useState('es');
-  var [demoIdx, setDemoIdx] = useState(0);
-  var [history, setHistory] = useState([DEMO_CAPTIONS[0]]);
+  var [text, setText] = useState('');
+  var history = text.split('\n').map(function(l) { return l.trim(); }).filter(Boolean).slice(0, 300);
   var [translating, setTranslating] = useState(false);
   var [translated, setTranslated] = useState('');
   var [toastMsg, setToastMsg] = useState('');
-
-  useEffect(function() {
-    var iv = setInterval(function() {
-      setDemoIdx(function(i) {
-        var next = (i + 1) % DEMO_CAPTIONS.length;
-        var line = DEMO_CAPTIONS[next];
-        setHistory(function(h) { return [line].concat(h).slice(0, 30); });
-        return next;
-      });
-    }, 3500);
-    return function() { clearInterval(iv); };
-  }, []);
 
   var captionNinjaUrl = 'https://caption.ninja/?room=' + encodeURIComponent(roomName) + '&lang=' + targetLang;
   var obsOverlayUrl   = 'https://caption.ninja/overlay?room=' + encodeURIComponent(roomName) + '&lang=' + targetLang;
 
   async function doTranslate() {
+    if (!history.length) { toast('Add some caption lines first', setToastMsg); return; }
     setTranslating(true);
     setTranslated('');
-    var src = history.slice(0, 5).join(' ');
+    var src = history.slice(0, 40).join('\n');
     try {
       var result = await fetch(API_BASE + '/translate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ text: src, targetLang: targetLang }) }).then(function(r) { return r.ok ? r.json() : {}; });
       setTranslated(typeof result === 'string' ? result : ((result && result.translated) || (result && result.text) || (result && result.content) || JSON.stringify(result)));
@@ -1284,6 +1267,7 @@ function TranscriptionPanel() {
   }
 
   function exportSRT() {
+    if (!history.length) { toast('Add some caption lines first', setToastMsg); return; }
     var content = history.map(function(line, i) {
       var start = formatSRTTime(i * 3.5);
       var end   = formatSRTTime((i + 1) * 3.5);
@@ -1294,11 +1278,13 @@ function TranscriptionPanel() {
   }
 
   function exportTXT() {
+    if (!history.length) { toast('Add some caption lines first', setToastMsg); return; }
     downloadBlob(history.join('\n'), 'captions-' + roomName + '.txt', 'text/plain');
     toast('TXT exported', setToastMsg);
   }
 
   function exportJSON() {
+    if (!history.length) { toast('Add some caption lines first', setToastMsg); return; }
     var data = history.map(function(line, i) { return { index: i + 1, time: i * 3.5, text: line }; });
     downloadBlob(JSON.stringify(data, null, 2), 'captions-' + roomName + '.json', 'application/json');
     toast('JSON exported', setToastMsg);
@@ -1361,38 +1347,18 @@ function TranscriptionPanel() {
         )}
       </Card>
 
-      {/* Live Caption Demo */}
+      {/* Your lines */}
       <Card style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <p style={{ color: C.textD, fontSize: 12, fontWeight: 600 }}>Live Caption Preview</p>
-          <Badge label="LIVE" color={C.ruby} />
-        </div>
-        <div style={{
-          background: 'rgba(0,0,0,0.75)',
-          borderRadius: 8,
-          padding: '18px 20px',
-          minHeight: 64,
-          display: 'flex',
-          alignItems: 'center',
-          marginBottom: 10,
-        }}>
-          <p style={{
-            color: '#fff',
-            fontSize: 16,
-            fontWeight: 600,
-            textAlign: 'center',
-            width: '100%',
-            textShadow: '0 2px 4px rgba(0,0,0,0.9)',
-            lineHeight: 1.4,
-          }}>{DEMO_CAPTIONS[demoIdx]}</p>
-        </div>
-        <p style={{ color: C.textM, fontSize: 10 }}>Auto-cycles every 3.5s to simulate live captions</p>
+        <p style={{ color: C.textD, fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Your caption lines</p>
+        <p style={{ color: C.textM, fontSize: 11, marginBottom: 8 }}>Type or paste lines (one per line), for example copied from your caption tool after the show. Translate and export use exactly these lines.</p>
+        <textarea value={text} onChange={function(e) { setText(e.target.value); }} rows={6} placeholder="Welcome back, everyone…"
+          style={{ width: '100%', boxSizing: 'border-box', background: C.bg2, color: C.text, border: '1px solid ' + C.slate, borderRadius: 8, padding: 10, fontSize: 13, lineHeight: 1.5, fontFamily: 'inherit' }} />
       </Card>
 
       {/* Caption History */}
       <Card>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <p style={{ color: C.textD, fontSize: 12, fontWeight: 600 }}>Caption History ({history.length}/30)</p>
+          <p style={{ color: C.textD, fontSize: 12, fontWeight: 600 }}>Lines ({history.length}) · exports use 3.5 s per line; adjust timing in your editor</p>
           <div style={{ display: 'flex', gap: 6 }}>
             <Btn onClick={exportSRT} small style={{ background: C.ruby }}>SRT</Btn>
             <Btn onClick={exportTXT} small style={{ background: C.slate }}>TXT</Btn>

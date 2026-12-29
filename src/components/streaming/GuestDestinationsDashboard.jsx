@@ -10,6 +10,7 @@
  *    per guest with -c copy transmuxing (no re-encoding, <2s startup latency).
  *  - Status is polled from GET /fanout-status?stream_id=...
  */
+import { saveKeyToVault, deleteKeyFromVault } from '@/lib/keyVault';
 import React, { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -105,12 +106,9 @@ function DestRow({ dest, userId, streamStatus, onUpdate, onDelete }) {
     if (!localKey.trim()) { toast.error('Enter a stream key first'); return; }
     setSaving(true);
     try {
-      // Save to server Vault Pro
-      var r = await fetch(`${API_BASE}/vault/save-key`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ guest_id: userId, dest_id: dest.id, plain_key: localKey.trim() }),
-      });
-      var vaultOkResult = r.ok;
+      // Save to the server's encrypted vault (signed in); never the record itself.
+      var vaultOkResult = await saveKeyToVault(dest.id, localKey.trim());
+      if (!vaultOkResult) { toast.error('Couldn’t save your key securely. Check you’re signed in and try again.'); setSaving(false); return; }
       // Update DB record (store sentinel, not plaintext)
       await base44.entities.RTMPDestination.update(dest.id, {
         stream_key_encrypted: '***vault***',
@@ -120,7 +118,7 @@ function DestRow({ dest, userId, streamStatus, onUpdate, onDelete }) {
       setVaultOk(vaultOkResult);
       setLocalKey('');
       onUpdate();
-      toast.success(vaultOkResult ? 'Key secured in Vault Pro (AES-256-GCM)' : 'Key saved');
+      toast.success('Key saved, encrypted on the server');
     } catch { toast.error('Save failed'); }
     setSaving(false);
   };
@@ -425,10 +423,7 @@ export default function GuestDestinationsDashboard({ userId, roomId, isHost, par
 
   var onDelete = async (destId) => {
     try {
-      await fetch(`${API_BASE}/vault/delete-key`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ guest_id: userId, dest_id: destId }),
-      });
+      await deleteKeyFromVault(destId);
       await base44.entities.RTMPDestination.delete(destId);
       refetchDests();
       toast.success('Destination removed');

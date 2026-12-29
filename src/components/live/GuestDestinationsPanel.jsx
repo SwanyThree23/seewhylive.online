@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Wifi, Lock, KeyRound, Trash2, Plus, RefreshCw, CheckCircle, XCircle, ChevronDown, ChevronUp, AlertTriangle, Shield } from 'lucide-react';
 import { toast } from 'sonner';
+import { saveKeyToVault, deleteKeyFromVault, looksLikeKey, VAULT_SENTINEL } from '@/lib/keyVault';
 import { publishPresence, unpublishPresence } from '@/lib/coStreamPresence';
 
 var PLATFORM_PRESETS = [
@@ -72,52 +73,36 @@ function DestRow({ dest, userId, roomId, ownerName }) {
     onSuccess: function() {
       qc.invalidateQueries({ queryKey: ['guest-dests', userId] });
       unpublishPresence({ roomId: roomId, userId: userId, label: dest.label }).catch(function() {});
+      deleteKeyFromVault(dest.id);
       toast.success('Removed');
     },
     onError: function() { toast.error('Failed to remove destination.'); },
   });
 
-  // Simulate: validate key format → set READY with < 2s startup path
-  var validate = function() {
+  // Save the key to the server's encrypted vault, then mark the destination
+  // ready. Nothing here claims to reach the platform: a quick local check only.
+  var validate = async function() {
     if (!localKey.trim()) { toast.error('Enter a stream key first'); return; }
+    if (!looksLikeKey(localKey)) { setValidState('err'); toast.error('That doesn’t look like a stream key (one piece of text, no spaces). Copy it again from ' + platform.label + '.'); return; }
     setValidating(true);
     setValidState(null);
-    setStreamStatus('connecting');
-    setRetryCount(0);
-    setTimeout(function() {
-      setValidating(false);
-      setValidState('ok');
-      setStreamStatus('ready');
-      updateMut.mutate({ stream_key_encrypted: localKey, server_url: localUrl, status: 'ready' });
-      publishPresence({
-        roomId: roomId,
-        userId: userId,
-        userName: ownerName,
-        platform: dest.platform,
-        label: dest.label,
-        serverUrl: localUrl,
-        status: 'ready',
-      }).catch(function() {});
-      toast.success(platform.label + ' — key validated · ready to stream');
-    }, 1200);
-  };
-
-  // Simulate self-healing retry (up to 3× with 5s delay)
-  var simulateRetry = function() {
-    if (retryCount >= 3) { setStreamStatus('error'); toast.error(platform.label + ' — max retries reached'); return; }
-    var next = retryCount + 1;
-    setRetryCount(next);
-    setStreamStatus('connecting');
-    toast('Retry ' + next + '/3 — ' + platform.label, { icon: '🔄' });
-    setTimeout(function() {
-      if (next < 3) {
-        setStreamStatus('ready');
-        toast.success(platform.label + ' — reconnected on retry ' + next);
-      } else {
-        setStreamStatus('error');
-        toast.error(platform.label + ' — stream failed after 3 retries. Check key.');
-      }
-    }, 5000);
+    var ok = await saveKeyToVault(dest.id, localKey.trim());
+    setValidating(false);
+    if (!ok) { setValidState('err'); toast.error('Couldn’t save your key securely. Check you’re signed in and try again.'); return; }
+    setValidState('ok');
+    setStreamStatus('ready');
+    setLocalKey('');
+    updateMut.mutate({ stream_key_encrypted: VAULT_SENTINEL, server_url: localUrl, status: 'ready' });
+    publishPresence({
+      roomId: roomId,
+      userId: userId,
+      userName: ownerName,
+      platform: dest.platform,
+      label: dest.label,
+      serverUrl: localUrl,
+      status: 'ready',
+    }).catch(function() {});
+    toast.success(platform.label + ' key saved (encrypted). ' + platform.label + ' will show you live once your stream reaches it.');
   };
 
   var isLive = streamStatus === 'live';
@@ -174,11 +159,7 @@ function DestRow({ dest, userId, roomId, ownerName }) {
         <button onClick={validate} disabled={validating}
           style={{ height: 24, padding: '0 8px', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, background: isConnecting ? 'rgba(204,119,85,0.2)' : 'rgba(139,111,71,0.2)', color: isConnecting ? '#CC7755' : '#FFB800', border: '1px solid ' + (isConnecting ? 'rgba(204,119,85,0.3)' : 'rgba(255,184,0,0.2)'), borderRadius: 6, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}>
           {validating ? <RefreshCw className="w-2 h-2 animate-spin" /> : <Wifi className="w-2 h-2" />}
-          {validating ? '…' : isConnecting ? 'Testing' : 'Test'}
-        </button>
-        <button onClick={function() { updateMut.mutate({ stream_key_encrypted: localKey, server_url: localUrl }); toast.success('Saved'); }}
-          style={{ height: 24, padding: '0 8px', fontSize: 11, background: '#FFB800', color: '#000', border: 'none', borderRadius: 6, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
-          Save
+          {validating ? '…' : 'Save'}
         </button>
       </div>
 
@@ -190,13 +171,6 @@ function DestRow({ dest, userId, roomId, ownerName }) {
         </div>
         <span style={{ color: 'rgba(255,255,255,0.1)', fontSize: 9 }}>·</span>
         <span style={{ fontFamily: 'Share Tech Mono, monospace', fontSize: 8, color: 'rgba(0,245,255,0.7)', letterSpacing: '0.02em' }}>-c:v copy -c:a copy</span>
-        {(streamStatus === 'error' || (streamStatus === 'connecting' && retryCount > 0)) && (
-          <button onClick={simulateRetry}
-            style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 3, fontSize: 9, fontFamily: 'Barlow Condensed, sans-serif', color: '#CC7755', background: 'rgba(204,119,85,0.12)', border: '1px solid rgba(204,119,85,0.25)', borderRadius: 4, padding: '1px 6px', cursor: 'pointer' }}>
-            <RefreshCw style={{ width: 8, height: 8 }} />
-            Retry ({retryCount}/3)
-          </button>
-        )}
       </div>
 
       {/* Custom server URL */}

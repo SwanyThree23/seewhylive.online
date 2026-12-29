@@ -163,30 +163,13 @@ export default function TranscriptionStudio() {
     if (autoScroll && bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [lines, autoScroll]);
 
-  var SIMULATED = [
-    "Alright, the players are taking their seats — this is going to be intense.",
-    "Georgia is looking sharp tonight, they've been training hard for this rematch.",
-    "Seven rock format means the first team to one-fifty wins the game.",
-    "Washington's captain is already calling plays — strategic dominoes.",
-    "The crowd here is electric, Jamar's Sports Bar showing out!",
-    "Double elimination means one loss doesn't end your night.",
-    "The host is in the building with the official commentary.",
-    "Chat, drop your predictions — who's taking it tonight?",
-    "Remember, creator keeps ninety percent on SeeWhy LIVE.",
-    "Let's get this bracket started, domino culture all day.",
-  ];
-  var simIdx = useRef(0);
-
+  // GO LIVE transcribes your real microphone with your own Deepgram key
+  // (VaultPro → AI Keys). Without a key it says so; nothing is made up.
   function startLive() {
+    if (!getDgKey()) { toast.error('Add your Deepgram API key in VaultPro → AI Keys first. Live captions come from your real microphone.'); return; }
     setLive(true);
-    tickRef.current = setInterval(function() {
-      var secs = Math.floor(Date.now() / 1000) % 3600;
-      var mm   = String(Math.floor(secs / 60)).padStart(2, '0');
-      var ss   = String(secs % 60).padStart(2, '0');
-      var text = SIMULATED[simIdx.current % SIMULATED.length];
-      simIdx.current++;
-      setLines(function(prev) { return [...prev, { id: idRef.current++, time: `00:${mm}:${ss}`, text }]; });
-    }, 3800);
+    startMsRef.current = Date.now();
+    startDeepgram();
   }
 
   // ── Deepgram live transcription ──────────────────────────────────────────────
@@ -224,15 +207,18 @@ export default function TranscriptionStudio() {
             var confidence = alt.confidence != null ? Math.round(alt.confidence * 100) : null;
             setDgLines(function(prev) { return [...prev, { text: alt.transcript.trim(), startMs: now, endMs: now + 3000, lang: activeLang, confidence }]; });
             setCaptionHistory(function(prev) { return [...prev, { text: alt.transcript.trim(), startMs: now, endMs: now + 3000, lang: activeLang }]; });
+            var secs = Math.floor(now / 1000);
+            setLines(function(prev) { return [...prev, { id: idRef.current++, time: '00:' + String(Math.floor(secs / 60) % 60).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0'), text: alt.transcript.trim() }]; });
             setDemoText(alt.transcript.trim());
             setTimeout(function() { return setDemoText(''); }, 4000);
           }
         } catch {}
       };
       ws.onerror = function() { return stopDeepgram(); };
-      ws.onclose = function() { return setDgLive(false); };
+      ws.onclose = function() { setDgLive(false); setLive(false); };
       dgWsRef.current = ws;
     } catch (e) {
+      setLive(false);
       toast.error(`Microphone access denied: ${e.message}`);
     }
   }
