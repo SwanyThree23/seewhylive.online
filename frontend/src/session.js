@@ -41,6 +41,13 @@ export function saveSession(data, store) {
   } catch (e) {}
 }
 
+// Sign out on this device: forget the session (the date-of-birth check and
+// settings stay). Every tab shares localStorage, so they all sign out.
+export function clearSession(store) {
+  var ls = store || localStorage;
+  ['sw_token', 'sw_role', 'sw_userId', 'sw_handle', 'sw_username'].forEach(function(k) { try { ls.removeItem(k); } catch (e) {} });
+}
+
 export function linkSignIn(loc) {
   var l = loc || (typeof window !== 'undefined' ? window.location : null);
   if (!l) return null;
