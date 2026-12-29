@@ -6987,6 +6987,16 @@ export default function LiveRoomPage({
                 );
               }
               if (m.type === 'photo') return <ChatPhotoMessage key={m.id || i} m={m} nameColor={gold} />;
+              if (m.type === 'whisper') {
+                // 🔒 Autopilot's private reply: only this viewer's devices ever get it.
+                return (
+                  <div key={m.id || i} data-testid="chat-whisper" style={{ marginBottom: 12, padding: '8px 10px', borderRadius: 10, border: '1px dashed rgba(var(--gold-rgb),.5)', background: 'rgba(var(--gold-rgb),.07)' }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold-ink)', marginBottom: 3 }}>🔒 {m.username} · only you can see this</div>
+                    <p style={{ fontSize: 13, color: TEXT, margin: 0, lineHeight: 1.4 }}>{m.message}</p>
+                    {m.link && <a data-testid="chat-whisper-link" href={m.link} target="_blank" rel="noopener noreferrer nofollow" style={{ display: 'inline-block', marginTop: 6, fontSize: 13, fontWeight: 700, color: 'var(--gold-ink)', wordBreak: 'break-all' }}>Open link ↗</a>}
+                  </div>
+                );
+              }
               if (m.type === 'gif') {
                 return (
                   <div key={m.id || i} style={{ marginBottom: 12, animation: 'fadeSlideIn .2s ease' }}>

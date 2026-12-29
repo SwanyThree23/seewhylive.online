@@ -6640,6 +6640,14 @@ var autopilot = _autopilotLib.create({
       if (!mix.ok) throw new Error(mix.error || 'No lounge tables to mix');
       return { said: 'Mixed the lounge tables (' + mix.moves.length + ' moved)' };
     }
+    if (a.type === 'whisper') {
+      // Only that person's own devices in this room get it; it's never posted to chat.
+      var sids = io.sockets.adapter.rooms.get(roomId), sent = 0;
+      var msg = { id: uuidv4(), from: ctx.host || 'Host', text: _autopilotLib.fill(a.text, ctx), url: a.url || null, ts: Math.floor(Date.now() / 1000) };
+      if (sids) sids.forEach(function(sid) { var so = io.sockets.sockets.get(sid); if (so && String(so.data.userId || '') === String(ctx.toUserId || '')) { so.emit('autopilot:whisper', msg); sent++; } });
+      if (!sent) throw new Error('They had already left');
+      return { said: '🔒 To ' + (ctx.name || 'a viewer') + ': ' + msg.text };
+    }
     if (a.type === 'ai_chat') return autopilotAi.write(roomId, a.prompt, ctx).then(function(t) { _autopilotSay(roomId, t); return { said: '✨ ' + t }; });
     if (a.type === 'spotlight') {
       var link = affiliates.linksFor(creatorId, roomId, false).filter(function(l) { return l.id === a.linkId; })[0];

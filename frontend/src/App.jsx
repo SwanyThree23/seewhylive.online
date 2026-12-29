@@ -1117,6 +1117,12 @@ export default function App() {
       if (!msg) return;
       setChat(function(prev) { return receiveChat(prev, msg, usernameRef.current); });
     });
+    // 🔒 A private reply from the host's Autopilot (only this viewer gets it).
+    socket.on('autopilot:whisper', function(w) {
+      if (!w || !w.text) return;
+      var link = typeof w.url === 'string' && /^https:\/\//i.test(w.url) ? w.url : null;
+      setChat(function(prev) { return prev.concat([{ id: w.id, type: 'whisper', username: w.from || 'Host', message: w.text, link: link, ts: w.ts }]); });
+    });
 
     // My chat shows the moment I send it (pending); the server's copy
     // replaces it. No copy within 8s → "Not sent" with a retry.
@@ -1803,6 +1809,7 @@ export default function App() {
       socket.off('roster-update');
       socket.off('viewer-count');
       socket.off('chat-message');
+      socket.off('autopilot:whisper');
       socket.offAnyOutgoing(onOutgoing);
       socket.off('chat-slow-mode', onRefused);
       socket.off('chat-paused', onRefused);

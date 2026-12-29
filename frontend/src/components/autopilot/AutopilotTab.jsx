@@ -59,7 +59,7 @@ export default function AutopilotTab(props) {
   var setType = function (part, type) {
     var base = part === 'trigger'
       ? { type: type, minutes: type === 'every' ? 20 : type === 'after' ? 30 : undefined, word: type === 'keyword' ? 'link' : undefined, count: type === 'viewers_reach' ? 25 : undefined, minCents: type === 'gift' ? 0 : undefined }
-      : { type: type, lang: type === 'speak' ? 'en' : undefined, text: type === 'speak' ? 'Welcome to {title}!' : type === 'chat' ? 'Thanks for being here, {name}!' : type === 'telegram' ? '🔴 I’m live: {title}' : type === 'offer' ? '10% off while we’re live' : undefined,
+      : { type: type, lang: type === 'speak' ? 'en' : undefined, text: type === 'speak' ? 'Welcome to {title}!' : type === 'whisper' ? 'Thanks {name}! Here’s the link I mentioned 👇' : type === 'chat' ? 'Thanks for being here, {name}!' : type === 'telegram' ? '🔴 I’m live: {title}' : type === 'offer' ? '10% off while we’re live' : undefined,
           prompt: type === 'ai_chat' ? 'Ask the viewers one fun question about the show.' : undefined, minutes: type === 'offer' ? 30 : undefined, code: type === 'offer' ? 'LIVE10' : undefined,
           linkId: type === 'spotlight' ? ((d.products[0] || {}).id || '') : undefined, keyword: type === 'spotlight' ? 'LINK' : undefined, url: type === 'pin_link' || type === 'open_page' ? 'https://' : undefined, title: type === 'pin_link' || type === 'open_page' ? '' : undefined };
     setForm(function (f) { var n = Object.assign({}, f); n[part] = base;
@@ -170,6 +170,10 @@ export default function AutopilotTab(props) {
               <label><span style={ui.label}>Offer</span>{input('action', 'text', { maxLength: 80 })}</label>
               <label><span style={ui.label}>Code (optional)</span>{input('action', 'code', { maxLength: 24 })}</label>
               <label><span style={ui.label}>Minutes</span>{input('action', 'minutes', { type: 'number', min: 1, max: 240 })}</label></div>}
+            {form.action.type === 'whisper' && <>
+              <label><span style={ui.label}>Private message</span>{input('action', 'text', { maxLength: 280, 'data-testid': 'ap-whisper-text' })}</label>
+              <label><span style={ui.label}>Link (optional, https://…)</span>{input('action', 'url', { maxLength: 500, inputMode: 'url', placeholder: 'https://', 'data-testid': 'ap-whisper-url' })}</label>
+              <span style={ui.note}>Only that person sees it, in their chat, marked “only you can see this”. Each person gets it once per show. Works with “Chat says a word” (tell viewers: “type LINK to get it”) or “Someone joins”.</span></>}
             {form.action.type === 'pin_link' && <div style={ui.grid(180)}>
               <label><span style={ui.label}>Title</span>{input('action', 'title', { maxLength: 60 })}</label>
               <label><span style={ui.label}>Link (https://…)</span>{input('action', 'url', { maxLength: 500, inputMode: 'url' })}</label></div>}
