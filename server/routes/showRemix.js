@@ -104,6 +104,13 @@ module.exports = function(remix, opts) {
       res.type('video/mp4').sendFile(f);
     }));
   }
+  // 🖼 Still ad: a picture made from a plan (hook, own photo, call to action).
+  router.get('/video/plans/:id/poster', aiLimit, wrap(async function(req, res) {
+    if (!render) return res.status(503).json({ error: 'Making pictures isn’t switched on for this server.' });
+    var f = await render.poster(uid(req), req.params.id, String(req.query.shape || 'square'));
+    res.set('Cache-Control', 'private, no-store');
+    res.type('png').sendFile(f);
+  }));
   // Ad maker: product → audience problems and wanted results → several ads (each a video plan).
   router.get('/video/ads', wrap(function(req, res) { res.json({ sets: video.adSets(uid(req)) }); }));
   router.post('/video/ads', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.ads(uid(req), req.body || {})); }));

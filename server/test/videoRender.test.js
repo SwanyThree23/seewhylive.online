@@ -122,3 +122,29 @@ test('quality and snappy pacing: 720p frame, shorter video with tight lines', { 
   assert.strictEqual(wh(fa), '720,1280'); assert.strictEqual(wh(fb), '480,854');
   assert.ok(dur(fb) < dur(fa) - 1, 'snappy is shorter: ' + dur(fb) + ' vs ' + dur(fa));
 });
+
+test('still ad: a picture in each shape, own photo used, owner-only, gone with the plan', { skip: !hasFfmpeg }, async () => {
+  const m = media(); const s = setup({ m, tts: false, pics: 0 });
+  const wh = (f) => execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f]).toString().trim();
+  const card = await s.r.poster('u1', s.planId, 'square');
+  assert.strictEqual(wh(card), '1080,1080');
+  assert.strictEqual(wh(await s.r.poster('u1', s.planId, 'story')), '1080,1920');
+  assert.strictEqual(wh(await s.r.poster('u1', s.planId, 'portrait')), '1080,1350');
+  await assert.rejects(s.r.poster('u2', s.planId, 'square'), /Not found/);
+  // With the creator's own photo on a line, the picture is built on it (more colour than the plain card).
+  const info = s.r.mediaCheck('u1', s.planId, 'image/png', m.png.length);
+  const f = path.join(tmp, 'up-poster'); fs.writeFileSync(f, m.png);
+  const photo = await s.r.mediaAdd('u1', s.planId, info, f);
+  const plans = require('../lib/videoPlan').create({ db: s.db, remix: s.remix });
+  const lines = plans.own('u1', s.planId); const p = JSON.parse(lines.output);
+  plans.save('u1', s.planId, { lines: p.lines.map((l, i) => Object.assign({}, l, i === 0 ? { media: photo.id } : {})) });
+  // The test photo is solid red: the middle of the picture should be red.
+  const mid = (f) => execFileSync('ffmpeg', ['-loglevel', 'error', '-i', f, '-vf', 'crop=4:4:538:600,scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+  const before = mid(card);
+  const withPhoto = await s.r.poster('u1', s.planId, 'square');
+  const px = mid(withPhoto);
+  assert.ok(px[0] > 180 && px[1] < 80 && px[2] < 80, 'own photo used: ' + [...px]);
+  assert.ok(!(before[0] > 180 && before[1] < 80), 'plain card is not red');
+  s.r.purgePlan('u1', s.planId); await new Promise((r) => setTimeout(r, 200));
+  assert.ok(!fs.existsSync(withPhoto), 'removed with the plan');
+});

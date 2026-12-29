@@ -445,6 +445,45 @@ function ShotStrip(props) {
 }
 
 // Before you post: everything YouTube will ask, in order, with copy buttons.
+// 🖼 Still ad: a picture for feeds and stories, made from this script (hook on
+// top, your own photo if a shot has one, call to action at the bottom).
+function StillAd(props) {
+  var [shape, setShape] = useState('square');
+  var [url, setUrl] = useState('');
+  var [busy, setBusy] = useState(false);
+  var make = function(sh) {
+    setBusy(true);
+    fetch('/api/remix/video/plans/' + encodeURIComponent(props.planId) + '/poster?shape=' + sh, { headers: auth() })
+      .then(function(r) { if (!r.ok) return r.json().then(function(d) { throw new Error(d.error || 'Couldn’t make the picture'); }); return r.blob(); })
+      .then(function(b) { setUrl(function(old) { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(b); }); setBusy(false); },
+        function(e) { setBusy(false); props.toast && props.toast(e.message, 'error'); });
+  };
+  useEffect(function() { return function() { if (url) URL.revokeObjectURL(url); }; }, [url]);
+  var save = function() {
+    var a = document.createElement('a'); a.href = url; a.download = fileName(props.name).replace(/\.mp4$/, '-' + shape + '.png');
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  return (
+    <div style={ui.card} data-testid="vm-still">
+      <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)' }}>🖼 Still ad</div>
+      <p style={Object.assign({}, ui.note, { margin: '4px 0 8px' })}>A picture for feeds and stories: your hook on top, your call to action at the bottom, over your own photo or clip if a shot has one. {props.dirty ? 'Save your changes first.' : ''}</p>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {[['square', '⬛ Square (feed)'], ['portrait', '▯ Portrait 4:5'], ['story', '📱 Story 9:16']].map(function(x) {
+          return <button key={x[0]} type="button" data-testid={'vm-still-' + x[0]} style={ui.pill(shape === x[0])} onClick={function() { setShape(x[0]); if (url) make(x[0]); }}>{x[1]}</button>;
+        })}
+      </div>
+      <div style={{ height: 10 }} />
+      <button type="button" data-testid="vm-still-make" style={Object.assign({}, ui.btn, { width: '100%' }, busy || props.dirty ? { opacity: .6 } : {})} disabled={busy || props.dirty} onClick={function() { make(shape); }}>{busy ? 'Making…' : url ? '↻ Make again' : '🖼 Make the picture'}</button>
+      {url && (
+        <div style={{ marginTop: 10, textAlign: 'center' }}>
+          <img data-testid="vm-still-img" src={url} alt="Your still ad" style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 10, border: '1px solid var(--dim)' }} />
+          <button type="button" data-testid="vm-still-save" style={Object.assign({}, ui.ghost, { width: '100%', marginTop: 8, minHeight: 44 })} onClick={save}>⬇ Download picture</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PublishChecklist(props) {
   var p = props.plan, d = p.disclosure || {};
   var key = 'sw_video_publish_' + p.id;
@@ -562,6 +601,7 @@ function ScriptEditor(props) {
         <button type="button" style={ui.ghost} onClick={function() { copy(desc, 'Description'); }}>Copy description</button>
       </div>
       <MakeVideo planId={p.id} dirty={dirty} toast={props.toast} />
+      <StillAd planId={p.id} name={p.angle || p.title} dirty={dirty} toast={props.toast} />
       <PublishChecklist plan={p} toast={props.toast} />
       <LaunchPlan planId={p.id} />
     </div>
