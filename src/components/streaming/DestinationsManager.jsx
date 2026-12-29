@@ -4,30 +4,38 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, X, Eye, EyeOff, Copy, Trash2, AlertCircle, Lock } from 'lucide-react';
 import { toast } from 'sonner';
-import { useVaultPro } from '@/hooks/useVaultPro';
+import { API_BASE, ensureMediaToken, authHeaders } from '@/lib/ingestApi';
+
+// Destinations live on the SeeWhy server (/api/rtmp/destinations): keys are
+// encrypted there and used by the restream when you go live. The browser
+// never gets a saved key back, only its last 4 characters.
+async function destApi(path, method, body) {
+  await ensureMediaToken();
+  var r = await fetch(API_BASE + '/rtmp/destinations' + (path || ''), { method: method || 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()), body: body ? JSON.stringify(body) : undefined });
+  var d = await r.json().catch(function() { return {}; });
+  if (!r.ok) throw new Error(d.error || 'Request failed');
+  return d;
+}
 
 var GOLD = '#FFB800';
 var PLATFORMS = [
   { id: 'youtube', name: 'YouTube', icon: '▶', color: '#FF0000', hint: 'rtmps://a.rtmp.youtube.com/live2' },
-  { id: 'twitch', name: 'Twitch', icon: '◉', color: '#9146FF', hint: 'rtmps://live-[region].twitch.tv/app' },
-  { id: 'tiktok', name: 'TikTok', icon: '♫', color: '#69C9D0', hint: 'rtmps://ingest-[region].tiktok.com:443/live' },
+  { id: 'twitch', name: 'Twitch', icon: '◉', color: '#9146FF', hint: 'rtmp://live.twitch.tv/app' },
+  { id: 'tiktok', name: 'TikTok', icon: '♫', color: '#69C9D0', hint: '', ask: 'Copy the server URL from TikTok LIVE Studio or TikTok’s Live settings' },
 ];
 
 export default function DestinationsManager({ userId }) {
-  var { mask } = useVaultPro();
   var [showForm, setShowForm] = useState(false);
   var [selectedPlatform, setSelectedPlatform] = useState(null);
   var [label, setLabel] = useState('');
   var [streamKey, setStreamKey] = useState('');
   var [serverUrl, setServerUrl] = useState('');
-  var [bitrate, setBitrate] = useState(3000);
   var [showKey, setShowKey] = useState(false);
-  var [revealedId, setRevealedId] = useState(null);
   var qc = useQueryClient();
 
   var { data: destinations = [] } = useQuery({
     queryKey: ['destinations', userId],
-    queryFn: () => userId ? base44.entities.RTMPDestination.filter({ creator_id: userId }) : Promise.resolve([]),
+    queryFn: () => userId ? destApi('', 'GET').then(function(d) { return d.destinations || []; }) : Promise.resolve([]),
     enabled: !!userId,
   });
 
@@ -38,19 +46,12 @@ export default function DestinationsManager({ userId }) {
         return;
       }
       var platform = PLATFORMS.find(p => p.id === selectedPlatform);
-      await base44.entities.RTMPDestination.create({
-        creator_id: userId,
-        platform: selectedPlatform,
-        label: label || platform.name,
-        server_url: serverUrl || platform.hint,
-        stream_key_encrypted: streamKey,
-        bitrate_kbps: bitrate,
-        is_enabled: true,
-      });
+      var url = (serverUrl || platform.hint || '').trim();
+      if (!url) { toast.error(platform.ask || 'Enter the server URL'); return; }
+      await destApi('', 'POST', { platform: selectedPlatform, label: label || platform.name, server_url: url, stream_key: streamKey.trim() });
       setLabel('');
       setStreamKey('');
       setServerUrl('');
-      setBitrate(3000);
       setSelectedPlatform(null);
       setShowForm(false);
       toast.success('Destination added!');
@@ -63,11 +64,11 @@ export default function DestinationsManager({ userId }) {
         }).catch(() => {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: (e) => toast.error(e && e.message ? e.message : 'Action failed.'),
   });
 
   var deleteDest = useMutation({
-    mutationFn: (destId) => base44.entities.RTMPDestination.delete(destId),
+    mutationFn: (destId) => destApi('/' + encodeURIComponent(destId), 'DELETE'),
     onSuccess: () => {
       toast.success('Destination removed');
       qc.invalidateQueries({ queryKey: ['destinations', userId] });
@@ -124,7 +125,7 @@ export default function DestinationsManager({ userId }) {
                   <label className="text-[10px] font-bold uppercase" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>
                     Server URL
                   </label>
-                  <input type="text" placeholder={platform?.hint}
+                  <input type="text" placeholder={(platform && (platform.hint || platform.ask)) || ''}
                     value={serverUrl}
                     onChange={(e) => setServerUrl(e.target.value)}
                     className="w-full mt-1 px-3 py-1.5 rounded-lg text-[11px] bg-black/30 border border-white/10 text-white/80"
@@ -150,17 +151,8 @@ export default function DestinationsManager({ userId }) {
                   <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.25)' }}>Your key will be securely encrypted</p>
                 </div>
 
-                {/* Bitrate */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[10px] font-bold uppercase" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>
-                      Bitrate (kbps)
-                    </label>
-                    <input type="number" min="500" max="8000" value={bitrate}
-                      onChange={(e) => setBitrate(parseInt(e.target.value))}
-                      className="w-full mt-1 px-3 py-1.5 rounded-lg text-[11px] bg-black/30 border border-white/10 text-white/80"
-                    />
-                  </div>
+                {/* Label */}
+                <div className="grid grid-cols-1 gap-3">
                   <div>
                     <label className="text-[10px] font-bold uppercase" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>
                       Label
@@ -207,22 +199,18 @@ export default function DestinationsManager({ userId }) {
                   <div className="flex-1 min-w-0">
                     <p className="text-[11px] font-bold text-white truncate">{dest.label}</p>
                     <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                      {dest.bitrate_kbps}kbps • {dest.server_url.replace('rtmps://', '').split('/')[0]}
+                      {String(dest.rtmp_url || '').replace(/^rtmps?:\/\//, '').split('/')[0] || 'No server URL'}
                     </p>
                     <div className="flex items-center gap-1 mt-0.5">
                       <Lock className="w-2.5 h-2.5" style={{ color: 'rgba(255,184,0,0.4)' }} />
-                      <span className="text-[10px] font-mono" style={{ color: 'rgba(255,184,0,0.6)', letterSpacing: '0.05em' }}>
-                        {revealedId === dest.id ? dest.stream_key_encrypted : mask(dest.stream_key_encrypted)}
+                      <span className="text-[10px] font-mono" style={{ color: dest.key_ok === false ? '#FF6060' : 'rgba(255,184,0,0.6)', letterSpacing: '0.05em' }}>
+                        {!dest.has_key ? 'No key yet' : dest.key_ok === false ? 'Key needs re-entering' : 'Key saved (encrypted)' + (dest.key_hint ? ' · ' + dest.key_hint : '')}
                       </span>
-                      <button onClick={() => setRevealedId(revealedId === dest.id ? null : dest.id)}
-                        className="text-[9px] ml-1" style={{ color: 'rgba(255,255,255,0.25)' }}>
-                        {revealedId === dest.id ? 'hide' : 'show'}
-                      </button>
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => { navigator.clipboard.writeText(dest.server_url + '/' + dest.stream_key_encrypted).then(() => toast.success('Copied!')).catch(() => toast.error('Copy failed.')); }}
+                  <button title="Copy server URL" onClick={() => { navigator.clipboard.writeText(dest.rtmp_url || '').then(() => toast.success('Server URL copied')).catch(() => toast.error('Copy failed.')); }}
                     className="w-8 h-8 flex items-center justify-center rounded-lg transition-all"
                     style={{ background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)' }}>
                     <Copy className="w-3.5 h-3.5" style={{ color: GOLD }} />
