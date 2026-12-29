@@ -484,6 +484,73 @@ function StillAd(props) {
   );
 }
 
+// 🎠 Carousel: several pictures for one swipeable post (made on the server).
+function Carousel(props) {
+  var [shape, setShape] = useState('portrait');
+  var [slides, setSlides] = useState([]);   // [{ url, blob }]
+  var [caption, setCaption] = useState('');
+  var [busy, setBusy] = useState(false);
+  var [ix, setIx] = useState(0);
+  var base = '/api/remix/video/plans/' + encodeURIComponent(props.planId) + '/carousel';
+  var clear = function() { setSlides(function(old) { old.forEach(function(x) { URL.revokeObjectURL(x.url); }); return []; }); };
+  useEffect(function() { return clear; }, []);
+  var make = function() {
+    setBusy(true);
+    fetch(base, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth()), body: JSON.stringify({ shape: shape }) })
+      .then(function(r) { return r.json().then(function(d) { if (!r.ok) throw new Error(d.error || 'Couldn’t make the slides'); return d; }); })
+      .then(function(d) {
+        setCaption(d.caption || '');
+        var all = []; for (var i = 1; i <= d.count; i++) all.push(i);
+        return Promise.all(all.map(function(n) { return fetch(base + '/' + n, { headers: auth() }).then(function(r) { if (!r.ok) throw new Error('Couldn’t load slide ' + n); return r.blob(); }); }));
+      })
+      .then(function(blobs) { clear(); setSlides(blobs.map(function(b) { return { blob: b, url: URL.createObjectURL(b) }; })); setIx(0); setBusy(false); },
+        function(e) { setBusy(false); props.toast && props.toast(e.message, 'error'); });
+  };
+  var stem = fileName(props.name).replace(/\.mp4$/, '');
+  var saveAll = function() {
+    slides.forEach(function(sl, i) { setTimeout(function() { var a = document.createElement('a'); a.href = sl.url; a.download = stem + '-' + (i + 1) + '.png'; document.body.appendChild(a); a.click(); a.remove(); }, i * 300); });
+  };
+  var files = slides.map(function(sl, i) { return typeof File === 'function' ? new File([sl.blob], stem + '-' + (i + 1) + '.png', { type: 'image/png' }) : null; }).filter(Boolean);
+  var canShare = files.length && navigator.canShare && navigator.canShare({ files: files });
+  var share = function() {
+    navigator.share({ files: files, text: caption }).catch(function(e) { if (e && e.name !== 'AbortError') props.toast && props.toast('Couldn’t open sharing. Download them instead.', 'error'); });
+  };
+  var copyCaption = function() { if (navigator.clipboard) navigator.clipboard.writeText(caption).then(function() { props.toast && props.toast('Caption copied', 'success'); }); };
+  var cur = slides[ix];
+  return (
+    <div style={ui.card} data-testid="vm-carousel">
+      <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)' }}>🎠 Carousel</div>
+      <p style={Object.assign({}, ui.note, { margin: '4px 0 8px' })}>A swipeable post: a cover with your hook, one slide per point, and your call to action last (up to 10). Slides use your own photo or clip when a shot has one. {props.dirty ? 'Save your changes first.' : ''}</p>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {[['portrait', '▯ Portrait 4:5'], ['square', '⬛ Square']].map(function(x) {
+          return <button key={x[0]} type="button" data-testid={'vm-car-' + x[0]} style={ui.pill(shape === x[0])} onClick={function() { setShape(x[0]); }}>{x[1]}</button>;
+        })}
+      </div>
+      <div style={{ height: 10 }} />
+      <button type="button" data-testid="vm-car-make" style={Object.assign({}, ui.btn, { width: '100%' }, busy || props.dirty ? { opacity: .6 } : {})} disabled={busy || props.dirty} onClick={make}>{busy ? 'Making slides…' : slides.length ? '↻ Make again' : '🎠 Make the slides'}</button>
+      {cur && (
+        <div style={{ marginTop: 10 }}>
+          <div style={{ position: 'relative', textAlign: 'center' }}>
+            <img data-testid="vm-car-img" src={cur.url} alt={'Slide ' + (ix + 1) + ' of ' + slides.length} style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 10, border: '1px solid var(--dim)' }} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 6 }}>
+            <button type="button" aria-label="Previous slide" data-testid="vm-car-prev" style={Object.assign({}, ui.ghost, { minWidth: 44, minHeight: 44 })} disabled={ix === 0} onClick={function() { setIx(ix - 1); }}>‹</button>
+            <span data-testid="vm-car-count" style={ui.note}>{ix + 1} / {slides.length}</span>
+            <button type="button" aria-label="Next slide" data-testid="vm-car-next" style={Object.assign({}, ui.ghost, { minWidth: 44, minHeight: 44 })} disabled={ix === slides.length - 1} onClick={function() { setIx(ix + 1); }}>›</button>
+          </div>
+          {caption && <label style={{ display: 'block', marginTop: 8 }}><span style={ui.note}>Caption</span>
+            <textarea data-testid="vm-car-caption" value={caption} onChange={function(e) { setCaption(e.target.value); }} rows={4} style={{ width: '100%', boxSizing: 'border-box', borderRadius: 8, border: '1px solid var(--dim)', padding: 8, background: 'var(--surface)', color: 'var(--text)', fontSize: 14, fontFamily: 'inherit' }} /></label>}
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+            {canShare ? <button type="button" data-testid="vm-car-share" style={Object.assign({}, ui.btn, { flex: 1, minHeight: 44 })} onClick={share}>📤 Share all {slides.length}</button> : null}
+            <button type="button" data-testid="vm-car-save" style={Object.assign({}, ui.ghost, { flex: 1, minHeight: 44 })} onClick={saveAll}>⬇ Download all {slides.length}</button>
+            {caption && <button type="button" data-testid="vm-car-copy" style={Object.assign({}, ui.ghost, { flex: 1, minHeight: 44 })} onClick={copyCaption}>📋 Copy caption</button>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PublishChecklist(props) {
   var p = props.plan, d = p.disclosure || {};
   var key = 'sw_video_publish_' + p.id;
@@ -602,6 +669,7 @@ function ScriptEditor(props) {
       </div>
       <MakeVideo planId={p.id} dirty={dirty} toast={props.toast} />
       <StillAd planId={p.id} name={p.angle || p.title} dirty={dirty} toast={props.toast} />
+      <Carousel planId={p.id} name={p.angle || p.title} dirty={dirty} toast={props.toast} />
       <PublishChecklist plan={p} toast={props.toast} />
       <LaunchPlan planId={p.id} />
     </div>

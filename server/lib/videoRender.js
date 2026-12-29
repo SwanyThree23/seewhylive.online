@@ -233,6 +233,7 @@ function create(deps) {
   function purgePlan(userId, planId) {
     db.prepare('SELECT id FROM video_media WHERE user_id = ? AND plan_id = ?').all(String(userId), String(planId)).forEach(function(m) { mediaRemove(userId, m.id); });
     Object.keys(POSTER_SIZES).forEach(function(sh) { fs.rm(path.join(posterDir(userId), hash(planId + '|' + sh) + '.png'), { force: true }, function() {}); });
+    fs.rm(slideDir(userId, planId), { recursive: true, force: true }, function() {});
   }
   // The file for a line, only if it's this creator's and from this plan.
   function lineMedia(userId, planId, mid) {
@@ -411,7 +412,68 @@ function create(deps) {
     return out;
   }
 
-  return { poster: poster, POSTER_SIZES: POSTER_SIZES, mediaCheck: mediaCheck, mediaAdd: mediaAdd, mediaList: mediaList, mediaPath: mediaPath, mediaRemove: mediaRemove, purgePlan: purgePlan,
+  // 🎠 Carousel: a swipeable set of pictures from a plan (cover with the hook,
+  // one slide per point, the call to action last), up to 10, for feeds that
+  // take several pictures in one post. Each slide uses that line's own photo
+  // or clip when it has one. Made on the server with ffmpeg (no AI cost).
+  var MAX_SLIDES = 10;
+  function slideDir(userId, planId) { return path.join(posterDir(userId), 'c-' + hash(planId)); }
+  function slidePlan(plan) {
+    var lines = (plan.lines || []).filter(function(l) { return plain(l.text); });
+    var hook = plain(plan.hook || (lines[0] || {}).text || plan.title);
+    var mid = lines.slice(0, lines.length > 1 ? -1 : lines.length);
+    if (mid.length && plain(mid[0].text).toLowerCase() === hook.toLowerCase()) mid = mid.slice(1);
+    var cta = lines.length > 1 ? lines[lines.length - 1] : null;
+    var list = [{ kind: 'cover', text: hook, media: (lines.filter(function(l) { return l.media; })[0] || {}).media }];
+    mid.slice(0, MAX_SLIDES - (cta ? 2 : 1)).forEach(function(l) { list.push({ kind: 'point', text: plain(l.text), media: l.media }); });
+    if (cta) list.push({ kind: 'cta', text: plain(cta.text), media: cta.media });
+    return list;
+  }
+  async function carousel(userId, planId, shape) {
+    var r = plans.own(userId, planId);
+    var plan = JSON.parse(r.output);
+    var size = shape === 'portrait' ? POSTER_SIZES.portrait : POSTER_SIZES.square;
+    var list = slidePlan(plan);
+    var d = slideDir(userId, planId);
+    fs.rmSync(d, { recursive: true, force: true });
+    fs.mkdirSync(d, { recursive: true });
+    var w = size[0], h = size[1];
+    for (var i = 0; i < list.length; i++) {
+      var sl = list[i], out = path.join(d, (i + 1) + '.png');
+      var mine = lineMedia(userId, planId, sl.media);
+      var tf = out + '.t.txt', nf = out + '.n.txt';
+      fs.writeFileSync(tf, plain(wrap(sl.text, sl.kind === 'cover' ? 18 : sl.kind === 'cta' ? 26 : 24)));
+      fs.writeFileSync(nf, sl.kind === 'cover' ? 'Swipe >' : (i + 1) + ' / ' + list.length);
+      var input = mine ? (mine.kind === 'video' ? ['-ss', '1', '-i', mine.file] : ['-i', mine.file]) : ['-f', 'lavfi', '-i', 'color=c=0x15151f:s=' + w + 'x' + h];
+      var base = 'scale=' + w + ':' + h + ':force_original_aspect_ratio=increase,crop=' + w + ':' + h + ',setsar=1' + (mine ? ',drawbox=x=0:y=0:w=iw:h=ih:color=black@0.5:t=fill' : '');
+      var size1 = Math.round(w / (sl.kind === 'cover' ? 12 : 17));
+      var main = sl.kind === 'cta'
+        ? 'drawtext=textfile=' + tf + ':font=DejaVu Sans:x=(w-text_w)/2:y=(h-text_h)/2:fontsize=' + size1 + ':fontcolor=0x1a1408:box=1:boxcolor=0xF3D27A:boxborderw=' + Math.round(w / 30) + ':line_spacing=12'
+        : 'drawtext=textfile=' + tf + ':font=DejaVu Sans:fontcolor=white:borderw=3:bordercolor=black@0.6:x=(w-text_w)/2:y=(h-text_h)/2:fontsize=' + size1 + ':line_spacing=16';
+      var num = 'drawtext=textfile=' + nf + ':font=DejaVu Sans:fontcolor=0xF3D27A:fontsize=' + Math.round(w / 28) + (sl.kind === 'cover' ? ':x=(w-text_w)/2:y=h*0.88' : ':x=w-text_w-w*0.05:y=h*0.05');
+      var vf = base + ',' + main + ',' + num;
+      var fancyIn = mine ? input : ['-f', 'lavfi', '-i', 'gradients=s=' + w + 'x' + h + ':c0=0x15151f:c1=0x3b2a12:x0=0:y0=0:x1=' + w + ':y1=' + h + ':d=1'];
+      var fancyVf = vf.replace(/:x=\(w-text_w\)\/2:y=\(h-text_h\)\/2/g, ':x=(w-text_w)/2:y=(h-text_h)/2:text_align=C');
+      try { await ffmpeg(fancyIn.concat(['-frames:v', '1', '-vf', fancyVf, '-y', out]), 60000); }
+      catch (e0) {
+        try { await ffmpeg(input.concat(['-frames:v', '1', '-vf', vf, '-y', out]), 60000); }
+        catch (e) { fs.rmSync(d, { recursive: true, force: true }); throw err(500, 'Couldn’t make the slides. Try again.'); }
+      }
+      finally { try { fs.unlinkSync(tf); fs.unlinkSync(nf); } catch (e2) {} }
+    }
+    return { count: list.length, shape: shape === 'portrait' ? 'portrait' : 'square', caption: plain(plan.description || '').slice(0, 2000) };
+  }
+  // A slide already made (owner only).
+  function slidePath(userId, planId, n) {
+    plans.own(userId, planId);
+    var k = Math.round(Number(n));
+    if (!(k >= 1 && k <= MAX_SLIDES)) throw err(404, 'Not found');
+    var f = path.join(slideDir(userId, planId), k + '.png');
+    if (!fs.existsSync(f)) throw err(404, 'Make the slides first');
+    return f;
+  }
+
+  return { carousel: carousel, slidePath: slidePath, MAX_SLIDES: MAX_SLIDES, poster: poster, POSTER_SIZES: POSTER_SIZES, mediaCheck: mediaCheck, mediaAdd: mediaAdd, mediaList: mediaList, mediaPath: mediaPath, mediaRemove: mediaRemove, purgePlan: purgePlan,
     status: status, start: start, pause: pause, resume: resume, remove: remove, list: list, videoPath: videoPath, purgeUser: purgeUser,
     idle: function() { return new Promise(function(res) { (function w() { if (!running && !queue.length) return res(); setTimeout(w, 50); })(); }); } };
 }
