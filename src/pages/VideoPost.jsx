@@ -125,17 +125,20 @@ export default function VideoPost() {
     setUploadProgress(10);
 
     try {
-      // Simulate progress
-      var progressInterval = setInterval(function() {
-        setUploadProgress(function(p) { return Math.min(p + 15, 85); });
-      }, 400);
-
+      // Real upload progress (bytes sent), up to 90%; the rest is saving the post.
       var _fd = new FormData();
       _fd.append('file', selectedFile);
-      var _upR = await fetch(API_BASE + '/media/upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() }, body: _fd }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('upload_failed')); });
+      var _upR = await new Promise(function(resolve, reject) {
+        var x = new XMLHttpRequest();
+        x.open('POST', API_BASE + '/media/upload');
+        x.setRequestHeader('Authorization', 'Bearer ' + getToken());
+        x.upload.onprogress = function(e) { if (e.lengthComputable) setUploadProgress(Math.max(10, Math.round(e.loaded / e.total * 90))); };
+        x.onload = function() { if (x.status >= 200 && x.status < 300) { try { resolve(JSON.parse(x.responseText)); } catch (e) { reject(new Error('upload_failed')); } } else reject(new Error('upload_failed')); };
+        x.onerror = function() { reject(new Error('upload_failed')); };
+        x.send(_fd);
+      });
       var file_url = _upR.url || null;
-      clearInterval(progressInterval);
-      setUploadProgress(100);
+      setUploadProgress(95);
 
       // Save as a stream row of type "video"
       var _postR = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: form.title, status: 'offline', category: 'video', viewer_count: 0 }) }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('post_failed')); });
