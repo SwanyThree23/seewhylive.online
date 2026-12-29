@@ -76,6 +76,180 @@ var ui = {
 
 var STEP = { voice: 'Recording the voice', pictures: 'Making AI pictures', render: 'Putting it together', done: 'Done' };
 
+// Quality (smaller files for testing many ads) and pacing (snappy cuts the
+// silence around each spoken line).
+function QualityPacing(props) {
+  return (
+    <div>
+      <div style={ui.label}>Quality</div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {[['1080', '1080p'], ['720', '720p'], ['480', '480p (fast test)']].map(function(x) { return <button key={x[0]} type="button" data-testid={'vm-q-' + x[0]} style={ui.pill(props.quality === x[0])} onClick={function() { props.setQuality(x[0]); }}>{x[1]}</button>; })}
+      </div>
+      <div style={ui.label}>Pacing</div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {[['normal', 'Normal'], ['snappy', '⚡ Snappy (cut pauses)']].map(function(x) { return <button key={x[0]} type="button" data-testid={'vm-pace-' + x[0]} style={ui.pill(props.pacing === x[0])} onClick={function() { props.setPacing(x[0]); }}>{x[1]}</button>; })}
+      </div>
+    </div>
+  );
+}
+
+function download(id, name, toast) {
+  return fetch('/api/remix/video/render/' + encodeURIComponent(id) + '/video', { headers: auth() }).then(function(r) { if (!r.ok) throw new Error(); return r.blob(); })
+    .then(function(b) { var u = URL.createObjectURL(b); var a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function() { URL.revokeObjectURL(u); }, 4000); },
+      function() { toast && toast('Couldn’t download ' + name, 'error'); });
+}
+function fileName(s) { return (String(s || 'ad').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 50) || 'ad') + '.mp4'; }
+
+var AD_STATUS = function(j) {
+  if (!j) return '';
+  return j.status === 'done' ? '✓ Ready' : j.status === 'failed' ? '⚠ Stopped' : j.status === 'paused' ? '⏸ Paused' : j.status === 'queued' ? '⏳ Waiting' : (STEP[j.step] || 'Working') + '… ' + j.done + '/' + j.total;
+};
+
+// 📣 Ad maker: describe your product → the problems and wanted results of
+// the people it's for → several ads with different angles → make them all.
+function AdMaker(props) {
+  var toast = props.toast;
+  var [product, setProduct] = useState('');
+  var [audience, setAudience] = useState('');
+  var [offer, setOffer] = useState('');
+  var [count, setCount] = useState(3);
+  var [seconds, setSeconds] = useState(30);
+  var [busy, setBusy] = useState(false);
+  var [sets, setSets] = useState([]);
+  var [set, setSet] = useState(null);
+  var [plans, setPlans] = useState([]);
+  var [jobs, setJobs] = useState([]);
+  var [st, setSt] = useState(null);
+  var [voice, setVoice] = useState('nova');
+  var [shape, setShape] = useState('vertical');
+  var [quality, setQuality] = useState('720');
+  var [pacing, setPacing] = useState('snappy');
+  var loadJobs = function() { return api('/video/render').then(function(d) { setJobs(d.renders || []); setSt(d); if (!d.voice) setVoice('none'); }, function() {}); };
+  useEffect(function() { api('/video/ads').then(function(d) { setSets(d.sets || []); }, function() {}); loadJobs(); }, []);
+  var openSet = function(x) {
+    api('/video/ads/' + encodeURIComponent(x.id)).then(function(full) {
+      setSet(full);
+      api('/video/plans').then(function(d) { setPlans((d.plans || []).filter(function(p) { return full.planIds.indexOf(p.id) >= 0; })); });
+    }, function(e) { toast && toast(e.message, 'error'); });
+  };
+  var write = function() {
+    if (product.trim().length < 10) { toast && toast('Describe what you’re advertising in a sentence or two', 'error'); return; }
+    setBusy(true);
+    api('/video/ads', 'POST', { product: product, audience: audience, offer: offer, count: count, seconds: seconds }).then(function(d) {
+      setBusy(false); setSet(d); setPlans(d.plans); setSets(function(xs) { return [d].concat(xs); }); props.onPlans && props.onPlans(d.plans);
+    }, function(e) { setBusy(false); toast && toast(e.upgrade ? 'The ad maker comes with the Creator plan and up.' : e.message, 'error'); });
+  };
+  var latest = function(planId) { return jobs.filter(function(j) { return j.planId === planId; })[0]; };
+  var active = set && plans.some(function(p) { var j = latest(p.id); return j && (j.status === 'queued' || j.status === 'running'); });
+  useEffect(function() { if (!active) return; var t = setInterval(loadJobs, 3000); return function() { clearInterval(t); }; }, [active]);
+  var makeAll = function() {
+    setBusy(true);
+    api('/video/ads/' + encodeURIComponent(set.id) + '/render', 'POST', { voice: voice, shape: shape, quality: quality, pacing: pacing, pictures: true }).then(function(d) {
+      setBusy(false); loadJobs();
+      var lim = d.skipped.filter(function(x) { return x.why === 'daily limit'; }).length;
+      if (!d.started.length && d.skipped.every(function(x) { return x.why === 'already made'; })) { toast && toast('All of these are already made. Edit an ad to make a new version.', 'info'); return; }
+      toast && toast(d.started.length + ' ad' + (d.started.length === 1 ? '' : 's') + ' started' + (lim ? '. Daily limit reached: tap Make all again tomorrow for the other ' + lim + '.' : '. You can close this page.'), d.started.length ? 'success' : 'error');
+    }, function(e) { setBusy(false); toast && toast(e.message, 'error'); });
+  };
+  var ready = plans.map(function(p) { return { p: p, j: latest(p.id) }; }).filter(function(x) { return x.j && x.j.status === 'done' && x.j.hasVideo; });
+  var downloadAll = function() {
+    // One after another, so the phone doesn't block them as pop-ups.
+    ready.reduce(function(chain, x) { return chain.then(function() { return download(x.j.id, fileName(x.p.angle), toast); }).then(function() { return new Promise(function(r) { setTimeout(r, 700); }); }); }, Promise.resolve());
+  };
+
+  if (set) {
+    return (
+      <div data-testid="vm-adset">
+        <button type="button" style={Object.assign({}, ui.ghost, { marginBottom: 12 })} onClick={function() { setSet(null); }}>← All ad sets</button>
+        <div style={ui.card}>
+          <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)' }}>📣 {set.product.slice(0, 80)}</div>
+          {set.audience && <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>For: {set.audience}</div>}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 10, marginTop: 10 }}>
+            {[['😣 Their problems', set.pains], ['🎯 What they want', set.outcomes]].map(function(c) {
+              return (
+                <div key={c[0]} data-testid="vm-research">
+                  <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--muted)', marginBottom: 4 }}>{c[0]}</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{(c[1] || []).map(function(t, i) { return <span key={i} style={{ fontSize: 12, borderRadius: 999, border: '1px solid var(--dim)', padding: '3px 9px', color: 'var(--text)' }}>{t}</span>; })}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        {plans.map(function(p) {
+          var j = latest(p.id);
+          return (
+            <div key={p.id} data-testid="vm-ad" style={Object.assign({}, ui.card, { display: 'flex', gap: 10, alignItems: 'center' })}>
+              <button type="button" onClick={function() { props.onOpen(p); }} style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)' }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--gold-ink)' }}>{p.angle}</div>
+                <div style={{ fontSize: 14, fontWeight: 700 }}>“{p.hook || (p.lines[0] || {}).text}”</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{p.lines.length} shots · ~{p.seconds || 30}s{p.disclosure && p.disclosure.needed ? ' · 🏷 AI label' : ''} · tap to edit</div>
+              </button>
+              <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                {j && <div data-testid="vm-ad-status" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>{AD_STATUS(j)}</div>}
+                {j && j.status === 'done' && j.hasVideo && <button type="button" style={Object.assign({}, ui.ghost, { marginTop: 4 })} onClick={function() { download(j.id, fileName(p.angle), toast); }}>⬇</button>}
+              </div>
+            </div>
+          );
+        })}
+        <div style={ui.card} data-testid="vm-make-all">
+          <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)' }}>🌙 Make all {plans.length}</div>
+          <p style={Object.assign({}, ui.note, { margin: '4px 0 0' })}>Same settings for every ad, so you can test them side by side. Edit any ad first if you like.
+            {st ? (st.left >= plans.length ? ' Uses ' + plans.length + ' of your ' + st.left + ' videos left today.' : ' You have ' + st.left + ' video' + (st.left === 1 ? '' : 's') + ' left today: ' + (st.left ? 'the first ' + st.left + ' will be made, then tap again tomorrow for the rest.' : 'come back tomorrow.')) : ''}</p>
+          <div style={ui.label}>Voice</div>
+          <select value={voice} onChange={function(e) { setVoice(e.target.value); }} style={Object.assign({}, ui.input, { width: 'auto' })}>
+            <option value="none">No voice (text and music)</option>
+            {st && st.voice && (st.voices || []).map(function(v) { return <option key={v} value={v}>AI voice: {v}</option>; })}
+          </select>
+          <div style={ui.label}>Shape</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {[['vertical', '📱 Vertical'], ['wide', '🖥 Wide']].map(function(x) { return <button key={x[0]} type="button" style={ui.pill(shape === x[0])} onClick={function() { setShape(x[0]); }}>{x[1]}</button>; })}
+          </div>
+          <QualityPacing quality={quality} setQuality={setQuality} pacing={pacing} setPacing={setPacing} />
+          <div style={{ height: 12 }} />
+          <button type="button" data-testid="vm-make-all-go" style={Object.assign({}, ui.btn, { width: '100%' }, busy ? { opacity: .6 } : {})} disabled={busy || !plans.length} onClick={makeAll}>🌙 Make all {plans.length}</button>
+          {ready.length > 0 && <button type="button" data-testid="vm-download-all" style={Object.assign({}, ui.ghost, { width: '100%', marginTop: 8, minHeight: 44 })} onClick={downloadAll}>⬇ Download all ready ({ready.length})</button>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div style={ui.card}>
+        <p style={Object.assign({}, ui.note, { marginTop: 0 })}>Describe what you’re selling or promoting. The AI works out the problems your audience has and the results they want, then writes several short ads with different angles to test. Spoken by you or a narrator: never made-up customer reviews.</p>
+        <div style={Object.assign({}, ui.label, { marginTop: 0 })}>What are you advertising?</div>
+        <textarea data-testid="vm-ad-product" rows={3} value={product} maxLength={600} onChange={function(e) { setProduct(e.target.value); }} style={ui.input} placeholder="e.g. My Friday night live show: beat-making with viewers, giveaways every week" />
+        <div style={ui.label}>Who is it for? (optional)</div>
+        <input data-testid="vm-ad-audience" value={audience} maxLength={300} onChange={function(e) { setAudience(e.target.value); }} style={ui.input} placeholder="e.g. bedroom producers starting out" />
+        <div style={ui.label}>Offer or call to action (optional)</div>
+        <input data-testid="vm-ad-offer" value={offer} maxLength={200} onChange={function(e) { setOffer(e.target.value); }} style={ui.input} placeholder="e.g. Join free this Friday at 8pm" />
+        <div style={ui.label}>How many ads</div>
+        <div style={{ display: 'flex', gap: 6 }}>{[3, 5].map(function(n) { return <button key={n} type="button" style={ui.pill(count === n)} onClick={function() { setCount(n); }}>{n} ads</button>; })}</div>
+        <div style={ui.label}>Length</div>
+        <div style={{ display: 'flex', gap: 6 }}>{[15, 30, 45].map(function(n) { return <button key={n} type="button" style={ui.pill(seconds === n)} onClick={function() { setSeconds(n); }}>{n}s</button>; })}</div>
+        <div style={{ height: 12 }} />
+        <button type="button" data-testid="vm-ad-write" style={Object.assign({}, ui.btn, { width: '100%' }, busy ? { opacity: .6 } : {})} disabled={busy} onClick={write}>{busy ? 'Researching and writing…' : '✍️ Write ' + count + ' ads'}</button>
+      </div>
+      {sets.length > 0 && (
+        <div>
+          <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)', margin: '6px 0 8px' }}>Your ad sets</div>
+          {sets.map(function(x) {
+            return (
+              <div key={x.id} data-testid="vm-adset-row" style={Object.assign({}, ui.card, { display: 'flex', gap: 10, alignItems: 'center' })}>
+                <button type="button" onClick={function() { openSet(x); }} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)' }}>
+                  <div style={{ fontSize: 14, fontWeight: 700 }}>📣 {String(x.product || '').slice(0, 70)}</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>{(x.planIds || []).length} ads · {x.seconds || 30}s</div>
+                </button>
+                <button type="button" aria-label="Delete this ad set" style={ui.ghost} onClick={function() { if (window.confirm('Delete this ad set? The ads stay in Your videos.')) { api('/video/ads/' + encodeURIComponent(x.id), 'DELETE').catch(function() {}); setSets(function(xs) { return xs.filter(function(y) { return y.id !== x.id; }); }); } }}>🗑</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Step 2: make the MP4 in the background (server: lib/videoRender.js).
 function MakeVideo(props) {
   var planId = props.planId;
@@ -86,6 +260,8 @@ function MakeVideo(props) {
   var [pictures, setPictures] = useState(true);
   var [songId, setSongId] = useState('');
   var [shape, setShape] = useState('vertical');
+  var [quality, setQuality] = useState('1080');
+  var [pacing, setPacing] = useState('normal');
   var [busy, setBusy] = useState(false);
   var [urls, setUrls] = useState({});
   var load = function() {
@@ -105,7 +281,7 @@ function MakeVideo(props) {
   var start = function() {
     if (props.dirty) { props.toast && props.toast('Save your script changes first', 'error'); return; }
     setBusy(true);
-    api('/video/plans/' + encodeURIComponent(planId) + '/render', 'POST', { voice: voice, pictures: pictures, songId: songId || null, shape: shape })
+    api('/video/plans/' + encodeURIComponent(planId) + '/render', 'POST', { voice: voice, pictures: pictures, songId: songId || null, shape: shape, quality: quality, pacing: pacing })
       .then(function() { setBusy(false); load(); props.toast && props.toast('Started. You can close this page: it keeps going.', 'success'); }, function(e) { setBusy(false); props.toast && props.toast(e.upgrade ? 'The video maker comes with the Creator plan and up.' : e.message, 'error'); });
   };
   var act = function(j, what) {
@@ -143,6 +319,7 @@ function MakeVideo(props) {
           <div style={{ display: 'flex', gap: 6 }}>
             {[['vertical', '📱 Vertical (Shorts, Reels)'], ['wide', '🖥 Wide (YouTube)']].map(function(x) { return <button key={x[0]} type="button" style={ui.pill(shape === x[0])} onClick={function() { setShape(x[0]); }}>{x[1]}</button>; })}
           </div>
+          <QualityPacing quality={quality} setQuality={setQuality} pacing={pacing} setPacing={setPacing} />
           <div style={{ height: 12 }} />
           <button type="button" data-testid="vm-start" style={Object.assign({}, ui.btn, { width: '100%' }, busy ? { opacity: .6 } : {})} disabled={busy} onClick={start}>🌙 Make it</button>
           <div style={Object.assign({}, ui.note, { margin: '6px 0 0', textAlign: 'center' })}>{st.left} of {st.perDay} videos left today.</div>
@@ -395,6 +572,7 @@ export default function VideoMakerTab(props) {
   var [plans, setPlans] = useState([]);
   var [open, setOpen] = useState(null);
   var [custom, setCustom] = useState('');
+  var [mode, setMode] = useState('channel');
 
   useEffect(function() { if (localStorage.getItem('sw_token')) api('/video/plans').then(function(d) { setPlans(d.plans || []); }, function() {}); }, []);
 
@@ -426,6 +604,11 @@ export default function VideoMakerTab(props) {
   return (
     <div style={{ padding: 16, maxWidth: 760, margin: '0 auto' }}>
       <h2 style={ui.h}>🌙 Video maker</h2>
+      <div role="tablist" style={{ display: 'flex', gap: 6, margin: '6px 0 12px' }}>
+        {[['channel', '🎥 Channel videos'], ['ads', '📣 Ads']].map(function(x) { return <button key={x[0]} type="button" role="tab" aria-selected={mode === x[0]} data-testid={'vm-mode-' + x[0]} style={ui.pill(mode === x[0])} onClick={function() { setMode(x[0]); }}>{x[1]}</button>; })}
+      </div>
+      {mode === 'ads' ? <AdMaker toast={toast} onOpen={function(p) { setOpen(p); }} onPlans={function(ps) { setPlans(function(old) { return ps.concat(old); }); }} /> : (
+      <div>
       <p style={ui.note}>Start a channel without showing your face. Type what it’s about, get 10 specific titles, then a script with one shot per sentence that you can change before you make anything.</p>
       <div style={ui.card}>
         <div style={Object.assign({}, ui.label, { marginTop: 0 })}>What’s it about?</div>
@@ -478,6 +661,9 @@ export default function VideoMakerTab(props) {
         </div>
       </div>
 
+      </div>
+      )}
+
       {plans.length > 0 && (
         <div>
           <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)', margin: '6px 0 8px' }}>Your videos</div>
@@ -486,7 +672,7 @@ export default function VideoMakerTab(props) {
               <div key={p.id} data-testid="vm-plan" style={Object.assign({}, ui.card, { display: 'flex', gap: 10, alignItems: 'center' })}>
                 <button type="button" onClick={function() { setOpen(p); }} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)' }}>
                   <div style={{ fontSize: 14, fontWeight: 700 }}>{p.title}</div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>{(p.lines || []).length} shots{p.disclosure && p.disclosure.needed ? ' · 🏷 needs AI label' : ''}</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>{p.format === 'ad' ? '📣 Ad · ' : ''}{(p.lines || []).length} shots{p.disclosure && p.disclosure.needed ? ' · 🏷 needs AI label' : ''}</div>
                 </button>
                 <button type="button" aria-label={'Delete ' + p.title} style={ui.ghost} onClick={function() { if (window.confirm('Delete this video plan?')) del(p.id); }}>🗑</button>
               </div>

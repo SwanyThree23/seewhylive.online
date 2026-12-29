@@ -50,3 +50,30 @@ test('ideas → script → edit → list → delete, owner-only, counted toward 
   s.v.remove('u1', p.id); assert.strictEqual(s.v.list('u1').length, 0);
   delete process.env.OPENROUTER_API_KEY;
 });
+
+test('ad maker: research + several ads saved as editable plans; rules against fake testimonials in the prompt', async () => {
+  const reply = JSON.stringify({ pains: ['No time to edit', 'Low views https://spam.x'], outcomes: ['More clips a week'],
+    ads: [
+      { angle: 'Problem first', title: 'Edit less', lines: [{ text: 'Editing eats your weekend?', shot: 'text' }, { text: 'Clip it in one tap.', shot: 'film', what: 'phone screen' }, { text: 'Try it free today.', shot: 'text' }], description: 'Try it free' },
+      { angle: 'Before and after', title: 'Before/after', lines: [{ text: 'Before: 3 hours.', shot: 'ai', realistic: true, what: 'tired editor' }, { text: 'After: 3 minutes.', shot: 'film' }] },
+      { angle: 'Too short', lines: [{ text: 'Only one line', shot: 'text' }] }] });
+  process.env.OPENROUTER_API_KEY = 'test-placeholder';
+  const s = setup([reply]);
+  await assert.rejects(s.v.ads('u1', { product: 'short' }), /Describe what/);
+  const set = await s.v.ads('u1', { product: 'A clipping app for live streamers', audience: 'new streamers', offer: '7 days free', count: 3, seconds: 15 });
+  const sys = s.asked[0].system || JSON.stringify(s.asked[0]);
+  assert.match(sys, /NEVER invent customer testimonials/); assert.match(sys, /exactly 3 ads/);
+  assert.strictEqual(set.plans.length, 2, 'the one-line ad is dropped');
+  assert.deepStrictEqual(set.pains, ['No time to edit', 'Low views']);
+  assert.strictEqual(set.plans[0].format, 'ad'); assert.strictEqual(set.plans[0].setId, set.id);
+  assert.strictEqual(set.plans[1].disclosure.needed, true);
+  // Each ad is a normal plan: listed, editable, owner-only.
+  assert.strictEqual(s.v.list('u1').filter((p) => p.format === 'ad').length, 2);
+  assert.ok(s.v.save('u1', set.plans[0].id, { lines: [{ text: 'New hook', shot: 'text' }] }));
+  assert.throws(() => s.v.adSet('u2', set.id), /Not found/);
+  s.v.remove('u1', set.plans[1].id);
+  assert.deepStrictEqual(s.v.adSet('u1', set.id).planIds, [set.plans[0].id]);
+  assert.strictEqual(s.v.adSets('u1').length, 1);
+  s.v.removeAdSet('u1', set.id); assert.strictEqual(s.v.adSets('u1').length, 0);
+  delete process.env.OPENROUTER_API_KEY;
+});
