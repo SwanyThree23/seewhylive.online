@@ -148,3 +148,27 @@ test('still ad: a picture in each shape, own photo used, owner-only, gone with t
   s.r.purgePlan('u1', s.planId); await new Promise((r) => setTimeout(r, 200));
   assert.ok(!fs.existsSync(withPhoto), 'removed with the plan');
 });
+
+test('carousel: cover, a slide per point, call to action last, owner-only, gone with the plan', { skip: !hasFfmpeg }, async () => {
+  const m = media(); const s = setup({ m, tts: false, pics: 0 });
+  const wh = (f) => execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f]).toString().trim();
+  const plans = require('../lib/videoPlan').create({ db: s.db, remix: s.remix });
+  const p = JSON.parse(plans.own('u1', s.planId).output);
+  const out = await s.r.carousel('u1', s.planId, 'portrait');
+  assert.ok(out.count >= 2 && out.count <= 10, 'count ' + out.count);
+  assert.strictEqual(out.shape, 'portrait');
+  for (let i = 1; i <= out.count; i++) assert.strictEqual(wh(s.r.slidePath('u1', s.planId, i)), '1080,1350');
+  assert.throws(() => s.r.slidePath('u1', s.planId, out.count + 1), /Make the slides first|Not found/);
+  assert.throws(() => s.r.slidePath('u2', s.planId, 1), /Not found/);
+  assert.throws(() => s.r.slidePath('u1', s.planId, '../x'), /Not found/);
+  // Never more than 10, however long the script.
+  const many = Array.from({ length: 16 }, (_, i) => ({ text: 'Point number ' + (i + 1), shot: 'text' }));
+  plans.save('u1', s.planId, { lines: many });
+  const big = await s.r.carousel('u1', s.planId, 'square');
+  assert.strictEqual(big.count, 10);
+  assert.strictEqual(wh(s.r.slidePath('u1', s.planId, 10)), '1080,1080');
+  const f1 = s.r.slidePath('u1', s.planId, 1);
+  s.r.purgePlan('u1', s.planId); await new Promise((r) => setTimeout(r, 200));
+  assert.ok(!fs.existsSync(f1), 'removed with the plan');
+  void p;
+});

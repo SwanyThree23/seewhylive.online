@@ -111,6 +111,17 @@ module.exports = function(remix, opts) {
     res.set('Cache-Control', 'private, no-store');
     res.type('png').sendFile(f);
   }));
+  // 🎠 Carousel: make the slides (one call), then fetch each picture.
+  router.post('/video/plans/:id/carousel', aiLimit, wrap(async function(req, res) {
+    if (!render) return res.status(503).json({ error: 'Making pictures isn’t switched on for this server.' });
+    res.json(await render.carousel(uid(req), req.params.id, String((req.body || {}).shape || 'square')));
+  }));
+  router.get('/video/plans/:id/carousel/:n', wrap(function(req, res) {
+    if (!render) return res.status(503).json({ error: 'Making pictures isn’t switched on for this server.' });
+    var f = render.slidePath(uid(req), req.params.id, req.params.n);
+    res.set('Cache-Control', 'private, no-store');
+    res.type('png').sendFile(f);
+  }));
   // Ad maker: product → audience problems and wanted results → several ads (each a video plan).
   router.get('/video/ads', wrap(function(req, res) { res.json({ sets: video.adSets(uid(req)) }); }));
   router.post('/video/ads', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.ads(uid(req), req.body || {})); }));
