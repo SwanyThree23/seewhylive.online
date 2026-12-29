@@ -114,6 +114,7 @@ function AdMaker(props) {
   var [offer, setOffer] = useState('');
   var [count, setCount] = useState(3);
   var [seconds, setSeconds] = useState(30);
+  var [style, setStyle] = useState('direct');
   var [busy, setBusy] = useState(false);
   var [sets, setSets] = useState([]);
   var [set, setSet] = useState(null);
@@ -135,7 +136,7 @@ function AdMaker(props) {
   var write = function() {
     if (product.trim().length < 10) { toast && toast('Describe what you’re advertising in a sentence or two', 'error'); return; }
     setBusy(true);
-    api('/video/ads', 'POST', { product: product, audience: audience, offer: offer, count: count, seconds: seconds }).then(function(d) {
+    api('/video/ads', 'POST', { product: product, audience: audience, offer: offer, count: count, seconds: seconds, style: style }).then(function(d) {
       setBusy(false); setSet(d); setPlans(d.plans); setSets(function(xs) { return [d].concat(xs); }); props.onPlans && props.onPlans(d.plans);
     }, function(e) { setBusy(false); toast && toast(e.upgrade ? 'The ad maker comes with the Creator plan and up.' : e.message, 'error'); });
   };
@@ -223,6 +224,11 @@ function AdMaker(props) {
         <input data-testid="vm-ad-audience" value={audience} maxLength={300} onChange={function(e) { setAudience(e.target.value); }} style={ui.input} placeholder="e.g. bedroom producers starting out" />
         <div style={ui.label}>Offer or call to action (optional)</div>
         <input data-testid="vm-ad-offer" value={offer} maxLength={200} onChange={function(e) { setOffer(e.target.value); }} style={ui.input} placeholder="e.g. Join free this Friday at 8pm" />
+        <div style={ui.label}>Style</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {[['direct', '🎯 Straight to the point'], ['story', '📖 Story (mini-drama)']].map(function(x) { return <button key={x[0]} type="button" data-testid={'vm-ad-style-' + x[0]} style={ui.pill(style === x[0])} onClick={function() { setStyle(x[0]); }}>{x[1]}</button>; })}
+        </div>
+        {style === 'story' && <p style={Object.assign({}, ui.note, { margin: '6px 0 0' })}>A short made-up skit that ends on your product: someone with a hidden skill, a doubter proven wrong, a ticking clock, a big reveal. Stories hold attention longer. Original characters only, and the caption says “Dramatization”.</p>}
         <div style={ui.label}>How many ads</div>
         <div style={{ display: 'flex', gap: 6 }}>{[3, 5].map(function(n) { return <button key={n} type="button" style={ui.pill(count === n)} onClick={function() { setCount(n); }}>{n} ads</button>; })}</div>
         <div style={ui.label}>Length</div>
@@ -238,7 +244,7 @@ function AdMaker(props) {
               <div key={x.id} data-testid="vm-adset-row" style={Object.assign({}, ui.card, { display: 'flex', gap: 10, alignItems: 'center' })}>
                 <button type="button" onClick={function() { openSet(x); }} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)' }}>
                   <div style={{ fontSize: 14, fontWeight: 700 }}>📣 {String(x.product || '').slice(0, 70)}</div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>{(x.planIds || []).length} ads · {x.seconds || 30}s</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>{x.style === 'story' ? '📖 Story · ' : ''}{(x.planIds || []).length} ads · {x.seconds || 30}s</div>
                 </button>
                 <button type="button" aria-label="Delete this ad set" style={ui.ghost} onClick={function() { if (window.confirm('Delete this ad set? The ads stay in Your videos.')) { api('/video/ads/' + encodeURIComponent(x.id), 'DELETE').catch(function() {}); setSets(function(xs) { return xs.filter(function(y) { return y.id !== x.id; }); }); } }}>🗑</button>
               </div>

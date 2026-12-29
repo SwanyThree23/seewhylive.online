@@ -2185,6 +2185,7 @@ function buildGuestList(room) {
       var _ge = { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)), backstage: backstage.isBackstage(room, g.guestId), audioPro: !!(room.audioPro && room.audioPro.has(g.guestId)) };
       if (g.producer) _ge.producer = true;
       if (g.avatar) _ge.avatar = g.avatar;
+      if (g.viz) _ge.viz = g.viz;
       _seen.set(g.guestId, _ge);
     }
   });
@@ -3843,6 +3844,8 @@ app.get('/api/users/me', requireAuth, function(req, res) {
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
+
+var VIZ_STYLES = ['ring', 'bars', 'wave', 'radial', 'grid', 'glow'];
 
 function _refreshRoomAvatar(userId) {
   var av = roomAvatar.lookup(db, userId);
@@ -7893,6 +7896,7 @@ io.on('connection', function(socket) {
       var _gEntry = { guestId: guestId, username: username, role: role };
       if (_isProducer) _gEntry.producer = true;
       if (socket.data.avatar) _gEntry.avatar = socket.data.avatar;
+      if (socket.data.viz) _gEntry.viz = socket.data.viz;
       room.guests.set(socket.id, _gEntry);
       room.viewers.delete(socket.id); // remove if upgrading from viewer → participant
       broadcastStats.leave(roomId, socket.id);
@@ -9432,6 +9436,20 @@ io.on('connection', function(socket) {
     if (!roomId || !guestId) return;
     var camOff = !!data.camOff;
     io.to(roomId).emit('guest-cam-state', { guestId: guestId, camOff: camOff });
+  });
+
+  // ── set-visualizer (self) ─────────────────────────────────────────────
+  // How your tile moves with your voice while your camera is off. A fixed
+  // list, so nothing else can ride along on the roster.
+  socket.on('set-visualizer', function(data) {
+    var style = data && data.style;
+    if (VIZ_STYLES.indexOf(style) < 0) return;
+    socket.data.viz = style;
+    var roomId = socket.data.roomId, room = roomId && rooms.get(roomId);
+    if (!room || !room.guests) return;
+    var changed = false;
+    room.guests.forEach(function(g) { if (g.guestId === socket.data.userId && g.viz !== style) { g.viz = style; changed = true; } });
+    if (changed) emitRoster(roomId, room);
   });
 
   // ── toggle-mic (self) ─────────────────────────────────────────────────

@@ -1,3 +1,4 @@
+import VoiceViz, { VIZ_STYLES, myViz, saveViz } from './VoiceViz';
 import React, { useEffect, useRef, useState } from 'react';
 import * as audioPro from '../audioPro.js';
 import { openMedia, explain, partialNote } from '../media.js';
@@ -62,6 +63,18 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
   var guestId   = guest && guest.guestId ? guest.guestId : (guest && guest.userId ? guest.userId : 'unknown');
   var guestName = guest && guest.username ? guest.username : guestId;
   var isOwnCell = guestId === userId;
+  // Your visualizer style (camera off): kept on this device and told to the room.
+  var [ownViz, setOwnViz] = useState(myViz);
+  useEffect(function() {
+    if (isOwnCell && socket && roomId) socket.emit('set-visualizer', { style: ownViz });
+  }, [isOwnCell, socket, roomId, ownViz]);
+  var nextViz = function(e) {
+    e.stopPropagation();
+    var i = VIZ_STYLES.findIndex(function(x) { return x[0] === ownViz; });
+    var v = VIZ_STYLES[(i + 1) % VIZ_STYLES.length][0];
+    saveViz(v); setOwnViz(v);
+  };
+  var vizStyle = isOwnCell ? ownViz : ((guest && guest.viz) || 'ring');
   var color     = fadesMode && guest && guest.teamColor ? guest.teamColor : (branding && branding.gold ? branding.gold : 'var(--gold)');
 
   // Own cell: acquire camera immediately (no rtcManager dependency)
@@ -606,8 +619,13 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         {/* Cam off overlay — own cell */}
         {online && isCamOff && isOwnCell && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 4 }}>
-            <div style={{ fontSize: 28 }}>🚫</div>
-            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>CAM OFF</div>
+            <VoiceViz analyserRef={analyserRef} style={vizStyle} color={color} muted={isMuted} />
+            <div style={{ fontSize: 28, position: 'relative' }}>🚫</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', position: 'relative' }}>CAM OFF</div>
+            <button type="button" data-testid="viz-style" onClick={nextViz} title="Change how your tile moves with your voice"
+              style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 4, minHeight: 32, whiteSpace: 'nowrap', fontSize: 11, fontWeight: 700, borderRadius: 999, border: '1px solid var(--dim)', background: 'var(--card)', color: 'var(--text)', padding: '2px 8px', cursor: 'pointer' }}>
+              {(VIZ_STYLES.find(function(x) { return x[0] === ownViz; }) || VIZ_STYLES[0])[1]}
+            </button>
           </div>
         )}
         {/* Mic only — own cell has no camera (none found, blocked or busy) */}
@@ -627,6 +645,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         {/* Cam off overlay — remote cell whose producer was paused */}
         {online && !isOwnCell && guest && guest.remoteCamOff && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 4 }}>
+            <VoiceViz analyserRef={analyserRef} style={vizStyle} color={color} muted={!!(guest.remoteMuted || guest.remoteMicOff)} />
             <div style={{ width: avatarSz, height: avatarSz, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + color + ' 13%,transparent),' + 'color-mix(in srgb,' + color + ' 7%,transparent))', border: '2px solid ' + 'color-mix(in srgb,' + color + ' 20%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {guest && guest.avatar ? <span data-testid="tile-avatar" aria-hidden="true" style={{ fontSize: avatarFs, lineHeight: 1 }}>{guest.avatar}</span> : <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: 'color-mix(in srgb,' + color + ' 53%,transparent)', lineHeight: 1 }}>{guestName ? guestName.charAt(0).toUpperCase() : '?'}</span>}
             </div>
@@ -968,6 +987,7 @@ function areOctCellPropsEqual(prev, next) {
     pg.teamColor        === ng.teamColor       &&
     pg.remoteMuted     === ng.remoteMuted     &&
     pg.remoteCamOff    === ng.remoteCamOff    &&
+    pg.viz             === ng.viz             &&
     pg.remoteMicOff    === ng.remoteMicOff    &&
     pg.hostMuted       === ng.hostMuted       &&
     prev.crew           === next.crew          &&
