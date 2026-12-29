@@ -350,7 +350,7 @@ export default function TournamentBracket({ hostId }) {
 
           {/* Legend */}
           <div className="flex items-center gap-4 text-[10px]" style={{ color: ET.sand + '60' }}>
-            <span>Click ▶ Start to run a match · ⚡ Simulate auto-determines winner</span>
+            <span>Tap a player to declare the winner of each match</span>
           </div>
         </div>
       )}
