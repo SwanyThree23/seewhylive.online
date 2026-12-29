@@ -1,146 +1,78 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Webhook, Plus, Trash2, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
-var EVENTS = [{
-  id: 'stream.start',
-  label: 'Stream Started',
-  color: 'text-[#00FF88]'
-}, {
-  id: 'stream.end',
-  label: 'Stream Ended',
-  color: 'text-[#FF2040]'
-}, {
-  id: 'viewer.join',
-  label: 'Viewer Joined',
-  color: 'text-blue-400'
-}, {
-  id: 'chat.message',
-  label: 'Chat Message',
-  color: 'text-white/60'
-}, {
-  id: 'tip.received',
-  label: 'Tip Received',
-  color: 'text-[#FFB800]'
-}, {
-  id: 'subscription.new',
-  label: 'New Subscriber',
-  color: 'text-[#FF8C00]'
-}, {
-  id: 'goal.reached',
-  label: 'Goal Reached',
-  color: 'text-[#00FF88]'
-}, {
-  id: 'raid.incoming',
-  label: 'Incoming Raid',
-  color: 'text-[#FF8C00]'
-}];
+import { API_BASE, ensureMediaToken, authHeaders } from '@/lib/ingestApi';
+
+// Real webhooks: saved on the server (/api/outbound-webhooks), which signs
+// every POST (x-seewhy-signature: sha256=HMAC of the body with your secret)
+// and never sends to private addresses.
+var EVENTS = [
+  { id: 'room.started', label: 'Stream Started', color: 'text-[#00FF88]' },
+  { id: 'room.ended', label: 'Stream Ended', color: 'text-[#FF2040]' },
+  { id: 'user.joined', label: 'Viewer Joined', color: 'text-blue-400' },
+  { id: 'tip.received', label: 'Tip Received', color: 'text-[#FFB800]' },
+  { id: 'hand.raised', label: 'Hand Raised', color: 'text-white/60' },
+  { id: 'battle.result', label: 'Battle Result', color: 'text-[#FF8C00]' },
+  { id: 'clip.ready', label: 'Clip Ready', color: 'text-[#00FF88]' },
+  { id: 'ticket.purchased', label: 'Ticket Bought', color: 'text-[#FF8C00]' },
+];
+async function call(path, method, body) {
+  await ensureMediaToken();
+  var r = await fetch(API_BASE + '/outbound-webhooks' + path, { method: method || 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()), body: body ? JSON.stringify(body) : undefined });
+  var d = await r.json().catch(function () { return {}; });
+  if (!r.ok) throw new Error(d.error || (r.status === 401 ? 'Sign in again to manage webhooks' : 'Couldn’t reach the server'));
+  return d;
+}
 export default function WebhookHooks({
   roomId,
   isHost
 }) {
   var [expanded, setExpanded] = useState(function () {
-    try {
-      return localStorage.getItem('webhook_expanded') === 'true';
-    } catch {
-      return false;
-    }
+    try { return localStorage.getItem('webhook_expanded') === 'true'; } catch { return false; }
   });
-  var [hooks, setHooks] = useState(function () {
-    try {
-      var s = localStorage.getItem('webhook_hooks');
-      return s ? JSON.parse(s) : [];
-    } catch {
-      return [];
-    }
-  });
+  var [hooks, setHooks] = useState([]);
+  var [loadErr, setLoadErr] = useState('');
   var [newUrl, setNewUrl] = useState('');
-  var [selectedEvents, setSelectedEvents] = useState(function () {
-    try {
-      var s = localStorage.getItem('webhook_selected_events');
-      return s ? JSON.parse(s) : ['stream.start', 'stream.end', 'tip.received'];
-    } catch {
-      return ['stream.start', 'stream.end', 'tip.received'];
-    }
-  });
+  var [selectedEvents, setSelectedEvents] = useState(['room.started', 'room.ended', 'tip.received']);
   var [testing, setTesting] = useState(null);
+  var [secret, setSecret] = useState(null);   // shown once, right after adding
+  useEffect(function () {
+    if (!isHost || !expanded) return;
+    call('').then(function (d) { setHooks(d.webhooks || []); setLoadErr(''); }, function (e) { setLoadErr(e.message); });
+  }, [isHost, expanded]);
   if (!isHost) return null;
   var addHook = function () {
-    if (!newUrl.trim() || !newUrl.startsWith('http')) {
-      toast.error('Enter a valid webhook URL');
-      return;
-    }
-    setHooks(function (p) {
-      var next = [...p, {
-        id: Date.now(),
-        url: newUrl,
-        events: [...selectedEvents],
-        active: true
-      }];
-      try {
-        localStorage.setItem('webhook_hooks', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-    setNewUrl('');
-    toast.success('Webhook added');
+    var url = newUrl.trim();
+    if (!/^https:\/\//i.test(url)) { toast.error('The webhook link must start with https://'); return; }
+    call('', 'POST', { url: url, events: selectedEvents }).then(function (d) {
+      setHooks(function (p) { return p.concat([{ id: d.id, url: d.url, events: d.events, active: true }]); });
+      setSecret({ id: d.id, value: d.secret });
+      setNewUrl('');
+      toast.success('Webhook saved');
+    }, function (e) { toast.error(e.message); });
   };
   var removeHook = function (id) {
-    return setHooks(function (p) {
-      var next = p.filter(function (h) {
-        return h.id !== id;
-      });
-      try {
-        localStorage.setItem('webhook_hooks', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    call('/' + encodeURIComponent(id), 'DELETE').then(function () {
+      setHooks(function (p) { return p.filter(function (h) { return h.id !== id; }); });
+      if (secret && secret.id === id) setSecret(null);
+    }, function (e) { toast.error(e.message); });
   };
   var toggleHook = function (id) {
-    return setHooks(function (p) {
-      var next = p.map(function (h) {
-        return h.id === id ? {
-          ...h,
-          active: !h.active
-        } : h;
-      });
-      try {
-        localStorage.setItem('webhook_hooks', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    var h = hooks.filter(function (x) { return x.id === id; })[0]; if (!h) return;
+    call('/' + encodeURIComponent(id), 'PATCH', { active: !h.active }).then(function () {
+      setHooks(function (p) { return p.map(function (x) { return x.id === id ? Object.assign({}, x, { active: !x.active }) : x; }); });
+    }, function (e) { toast.error(e.message); });
   };
-  var testHook = async function (hook) {
+  var testHook = function (hook) {
     setTesting(hook.id);
-    try {
-      // We fire the test call via a message (simulated — real impl needs backend function)
-      await base44.entities.Message.create({
-        room_id: roomId,
-        user_id: 'bot',
-        user_name: '🤖 SeeWhyBot',
-        content: `🔌 Webhook test fired to: ${hook.url.slice(0, 40)}...`,
-        message_type: 'cohost'
-      });
-      setTimeout(function () {
-        setTesting(null);
-        toast.success('Test event sent to webhook');
-      }, 800);
-    } catch {
+    call('/' + encodeURIComponent(hook.id) + '/test', 'POST').then(function () {
       setTesting(null);
-      toast.error('Webhook test failed.');
-    }
+      toast.success('Test event sent. Check your tool to see it arrived.');
+    }, function (e) { setTesting(null); toast.error(e.message); });
   };
   var toggleEvent = function (ev) {
-    return setSelectedEvents(function (p) {
-      var next = p.includes(ev) ? p.filter(function (e) {
-        return e !== ev;
-      }) : [...p, ev];
-      try {
-        localStorage.setItem('webhook_selected_events', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    setSelectedEvents(function (p) { return p.includes(ev) ? p.filter(function (e) { return e !== ev; }) : p.concat([ev]); });
   };
   return <div className="bg-[rgba(255,184,0,0.04)] border border-[#FFB800]/15 rounded-xl overflow-hidden">
       <button onClick={function () {
@@ -207,6 +139,16 @@ export default function WebhookHooks({
                 </div>
               </div>
 
+              {loadErr && <p role="alert" className="text-[11px] text-[#FF2040]">{loadErr}</p>}
+              {secret && <div data-testid="webhook-secret" className="bg-black/40 rounded p-2 border border-[#FFB800]/30">
+                  <p className="text-[10px] text-[#FFB800] font-bold mb-1">Signing secret (shown once, copy it now)</p>
+                  <div className="flex gap-1.5 items-center">
+                    <code className="flex-1 text-[10px] text-white/70 break-all">{secret.value}</code>
+                    <button onClick={function () { if (navigator.clipboard) navigator.clipboard.writeText(secret.value).then(function () { toast.success('Secret copied'); }); }} className="text-[10px] px-1.5 py-0.5 rounded border border-[#FFB800]/30 text-[#FFB800]">Copy</button>
+                    <button onClick={function () { setSecret(null); }} className="text-[10px] text-white/40">Done</button>
+                  </div>
+                  <p className="text-[10px] text-white/40 mt-1">Each POST has an x-seewhy-signature header: sha256= the HMAC of the body with this secret.</p>
+                </div>}
               {/* Hook list */}
               {hooks.length > 0 && <div className="space-y-1.5">
                   <p className="text-[10px] text-white/30 uppercase tracking-wider">Registered Hooks</p>
@@ -259,19 +201,14 @@ export default function WebhookHooks({
                 <pre className="mt-1.5 bg-black/40 rounded p-2 text-[11px] text-white/30 overflow-x-auto">
 {`{
   "event": "tip.received",
-  "roomId": "${roomId || 'room_id'}",
-  "timestamp": "2026-05-03T...",
-  "data": {
-    "amount": 10,
-    "fromUser": "viewer123",
-    "message": "great stream!"
-  }
+  "ts": 1767052800,
+  "data": { ... }
 }`}
                 </pre>
               </details>
 
               <p className="text-[11px] text-white/20 italic">
-                POST requests are sent to each active endpoint when stream events occur.
+                The server sends a signed POST to each active link when these things happen. Up to 10 links.
               </p>
             </div>
           </motion.div>}

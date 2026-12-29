@@ -75,7 +75,7 @@ export default function PanelMusicPlayer({
   useEffect(function () {
     function readTrack() {
       try {
-        var raw = sessionStorage.getItem('seewhy_dj_track');
+        var raw = sessionStorage.getItem('seewhy_dj_track') || localStorage.getItem('seewhy_dj_track');
         var parsed = raw ? JSON.parse(raw) : null;
         setTrack(parsed);
       } catch {
@@ -89,22 +89,20 @@ export default function PanelMusicPlayer({
     };
   }, []);
 
-  // Simulated progress ticker while playing
+  // Real playback: an <audio> element when the track has a playable link.
+  var audioRef = useRef(null);
+  var src = track && (track.url || track.audio_url || track.preview_url || track.file_url) || '';
+  var playable = /^https:\/\//i.test(src);
   useEffect(function () {
-    if (!isPlaying || !track) return;
-    var iv = setInterval(function () {
-      setProgress(function (p) {
-        if (p >= 100) {
-          setIsPlaying(false);
-          return 0;
-        }
-        return p + 100 / (track.duration || 180);
-      });
-    }, 1000);
-    return function () {
-      return clearInterval(iv);
-    };
-  }, [isPlaying, track]);
+    var a = audioRef.current; if (!a) return;
+    a.volume = Math.max(0, Math.min(1, volume / 100));
+  }, [volume, src]);
+  useEffect(function () {
+    var a = audioRef.current; if (!a) return;
+    if (isPlaying && playable) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () { setIsPlaying(false); }); }
+    else a.pause();
+  }, [isPlaying, playable, src]);
+  useEffect(function () { setProgress(0); setIsPlaying(false); }, [src]);
   return <div className={className} style={{
     display: 'flex',
     flexDirection: 'column',
@@ -112,6 +110,7 @@ export default function PanelMusicPlayer({
     borderTop: '1px solid rgba(255,184,0,0.15)',
     ...style
   }}>
+      {playable && <audio ref={audioRef} src={src} preload="none" onTimeUpdate={function (e) { var a = e.currentTarget; if (a.duration && isFinite(a.duration)) setProgress(a.currentTime / a.duration * 100); }} onEnded={function () { setIsPlaying(false); setProgress(0); }} style={{ display: 'none' }} />}
       {/* Progress bar */}
       {track && <div style={{
       height: 2,
@@ -121,7 +120,9 @@ export default function PanelMusicPlayer({
       cursor: 'pointer'
     }} onClick={function (e) {
       var rect = e.currentTarget.getBoundingClientRect();
-      setProgress(Math.max(0, Math.min(100, (e.clientX - rect.left) / rect.width * 100)));
+      var pct = Math.max(0, Math.min(100, (e.clientX - rect.left) / rect.width * 100));
+      var au = audioRef.current;
+      if (au && au.duration && isFinite(au.duration)) { au.currentTime = au.duration * pct / 100; setProgress(pct); }
     }}>
           <motion.div animate={{
         width: `${progress}%`
@@ -246,7 +247,7 @@ export default function PanelMusicPlayer({
           return setIsPlaying(function (p) {
             return !p;
           });
-        }} disabled={!track} style={{
+        }} disabled={!playable} title={track && !playable ? 'This track has no audio to play here' : undefined} style={{
           width: 32,
           height: 32,
           borderRadius: '50%',
@@ -266,8 +267,8 @@ export default function PanelMusicPlayer({
           <motion.button whileTap={{
           scale: 0.9
         }} onClick={function () {
+          if (audioRef.current) audioRef.current.currentTime = 0;
           setProgress(0);
-          setIsPlaying(false);
         }} style={{
           background: 'none',
           border: 'none',

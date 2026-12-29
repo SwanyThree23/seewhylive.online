@@ -307,28 +307,7 @@ function OctagonalVideoGrid({ participants: propParticipants, hostName }) {
 
   // Speaking state driven by real WebRTC audio level detection — no simulation
 
-  // Simulate incoming reactions
-  useEffect(function() {
-    var interval = setInterval(function() {
-      var randIdx = Math.floor(Math.random() * participants.length);
-      var emoji = REACTION_EMOJIS[Math.floor(Math.random() * REACTION_EMOJIS.length)];
-      setParticipants(function(prev) {
-        return prev.map(function(p, i) {
-          if (i !== randIdx) return p;
-          return Object.assign({}, p, { reaction: emoji });
-        });
-      });
-      setTimeout(function() {
-        setParticipants(function(prev) {
-          return prev.map(function(p, i) {
-            if (i !== randIdx) return p;
-            return Object.assign({}, p, { reaction: null });
-          });
-        });
-      }, 1500);
-    }, 2500);
-    return function(){clearInterval(interval);};
-  }, [participants.length]);
+  // Reactions show only when someone really sends one.
 
   // Chat messages come from real DB via ChatOverlay subscription — no simulation
 

@@ -38,27 +38,16 @@ function GuestTile({
   isHostUser: hostCtrl,
   externalSpeaking
 }) {
-  var [simSpeaking, setSimSpeaking] = useState(false);
   var videoRef = useRef(null);
 
-  // Use real speaking data when available; fall back to simulation
-  var hasRealData = externalSpeaking !== undefined && externalSpeaking !== null;
-  var speaking = hasRealData ? externalSpeaking : simSpeaking;
+  // Speaking comes only from real audio-level data.
+  var speaking = !!externalSpeaking;
 
   // Derived display values
   var glow = ROLE_GLOW[participant && participant.role] || ROLE_GLOW.viewer;
   var connDots = Math.min(4, Math.max(1, participant && participant.signal_strength != null ? participant.signal_strength : 3));
 
-  // Fallback sim-speaking when no real VAD data
-  useEffect(function () {
-    if (compact || hasRealData) return;
-    var interval = setInterval(function () {
-      return setSimSpeaking(Math.random() > 0.6);
-    }, 800);
-    return function () {
-      return clearInterval(interval);
-    };
-  }, [compact, hasRealData]);
+  // No audio-level data → no speaking glow (never a random guess).
 
   // Attach remote/local stream to <video> element
   useEffect(function () {
