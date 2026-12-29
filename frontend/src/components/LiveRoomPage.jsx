@@ -5386,7 +5386,7 @@ export default function LiveRoomPage({
                           <SpeakBars color='#fff' small />
                         </div>
                       )}
-                      {!isOwn && g.producerId && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
+                      {!isOwn && g.producerId && !g.remoteCamOff && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
                         <div style={{ background: producerQuality[g.producerId] === 'red' ? 'rgba(255,26,60,.88)' : 'rgba(240,165,0,.88)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}>
                           <div style={{ width: 4, height: 4, borderRadius: '50%', background: '#fff', flexShrink: 0 }} />
                           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#fff', letterSpacing: .3 }}>
@@ -5394,7 +5394,7 @@ export default function LiveRoomPage({
                           </span>
                         </div>
                       )}
-                      {!isOwn && g.producerId && frozenProducers[g.producerId] && (
+                      {!isOwn && g.producerId && !g.remoteCamOff && frozenProducers[g.producerId] && (
                         <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.5)', borderRadius: 999, padding: '2px 6px', display: 'flex', alignItems: 'center', gap: 2 }}>
                           <span style={{ fontSize: 7, lineHeight: 1 }}>❄</span>
                           <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
@@ -5950,13 +5950,13 @@ export default function LiveRoomPage({
                           {isHand && <div style={{ background: 'rgba(255,140,0,.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#fff', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>✋{handPos > 0 ? ' #' + handPos : ''}</div>}
                           {isPinned && <div style={{ background: 'rgba(var(--gold-rgb),.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)' }}>📌</div>}
                           {isSp && <div style={{ background: 'rgba(18,137,124,.85)', borderRadius: 999, padding: '1px 5px', display: 'flex', alignItems: 'center' }}><SpeakBars color='#fff' small /></div>}
-                          {!isOwn && g.producerId && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
+                          {!isOwn && g.producerId && !g.remoteCamOff && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
                             <div style={{ background: producerQuality[g.producerId] === 'red' ? 'rgba(255,26,60,.88)' : 'rgba(240,165,0,.88)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}>
                               <div style={{ width: 4, height: 4, borderRadius: '50%', background: '#fff', flexShrink: 0 }} />
                               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#fff', letterSpacing: .3 }}>{producerQuality[g.producerId] === 'red' ? 'POOR' : 'FAIR'}</span>
                             </div>
                           )}
-                          {!isOwn && g.producerId && frozenProducers[g.producerId] && (
+                          {!isOwn && g.producerId && !g.remoteCamOff && frozenProducers[g.producerId] && (
                             <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.5)', borderRadius: 999, padding: '2px 6px', display: 'flex', alignItems: 'center', gap: 2 }}>
                               <span style={{ fontSize: 7, lineHeight: 1 }}>❄</span>
                               <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
@@ -6153,7 +6153,7 @@ export default function LiveRoomPage({
                     </span>
                     <RolePill role={featuredGuest.role || role} />
                     {speakingIds[featuredGuest.guestId || featuredGuest.userId] && <SpeakBars color={TEAL} small />}
-                    {featuredGid !== userId && featuredGuest.producerId && frozenProducers[featuredGuest.producerId] && (
+                    {featuredGid !== userId && featuredGuest.producerId && !featuredGuest.remoteCamOff && frozenProducers[featuredGuest.producerId] && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.4)', borderRadius: 999, padding: '2px 6px', flexShrink: 0 }}>
                         <span style={{ fontSize: 8, lineHeight: 1 }}>❄</span>
                         <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
@@ -6190,7 +6190,7 @@ export default function LiveRoomPage({
                           border: '1.5px solid ' + (isSp ? 'color-mix(in srgb,' + TEAL + ' 40%,transparent)' : BORDER),
                           cursor: 'pointer', position: 'relative',
                         }}>
-                        {!isOwn && g.producerId && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
+                        {!isOwn && g.producerId && !g.remoteCamOff && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
                           <div style={{ position: 'absolute', top: 3, left: 3, zIndex: 12, pointerEvents: 'none', background: producerQuality[g.producerId] === 'red' ? 'rgba(255,26,60,.88)' : 'rgba(240,165,0,.88)', borderRadius: 999, padding: '1px 4px', display: 'flex', alignItems: 'center', gap: 2 }}>
                             <div style={{ width: 4, height: 4, borderRadius: '50%', background: '#fff', flexShrink: 0 }} />
                             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#fff' }}>{producerQuality[g.producerId] === 'red' ? 'POOR' : 'FAIR'}</span>

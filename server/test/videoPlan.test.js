@@ -77,3 +77,15 @@ test('ad maker: research + several ads saved as editable plans; rules against fa
   s.v.removeAdSet('u1', set.id); assert.strictEqual(s.v.adSets('u1').length, 0);
   delete process.env.OPENROUTER_API_KEY;
 });
+
+test('story ads: fiction rules in the prompt, captions say Dramatization', async () => {
+  process.env.OPENROUTER_API_KEY = 'test-placeholder';
+  const reply = JSON.stringify({ pains: ['a'], outcomes: ['b'], ads: [{ angle: 'Hidden skill', title: 'Quiet one', lines: [{ text: 'Nobody knew she could produce.', shot: 'ai' }, { text: 'Then the beat dropped.', shot: 'film' }], description: 'Join Friday' }] });
+  const s = setup([reply]);
+  const set = await s.v.ads('u1', { product: 'My Friday beat-making live show', style: 'story', count: 3 });
+  const sys = s.asked[0].system;
+  assert.match(sys, /FICTIONAL mini-drama/); assert.match(sys, /never as a customer review/); assert.match(sys, /NEVER invent customer testimonials/);
+  assert.strictEqual(set.style, 'story'); assert.strictEqual(set.plans[0].style, 'story');
+  assert.match(set.plans[0].description, /^Dramatization\. Join Friday/);
+  delete process.env.OPENROUTER_API_KEY;
+});
