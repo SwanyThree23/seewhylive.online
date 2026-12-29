@@ -25,6 +25,11 @@ var MAX_PICTURES = 12;        // AI pictures per video
 var VIDEOS_PER_DAY = 5;       // finished-or-started renders per creator per day
 var VOICES = ['alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'];
 var SIZES = { vertical: [1080, 1920], wide: [1920, 1080] };
+var QUALITY = { '1080': 1, '720': 2 / 3, '480': 4 / 9 };   // 1080×1920, 720×1280, 480×854
+function frame(shape, quality) {
+  var b = SIZES[shape] || SIZES.vertical, k = QUALITY[quality] || 1;
+  return [Math.round(b[0] * k / 2) * 2, Math.round(b[1] * k / 2) * 2];
+}
 var MEDIA_PER_PLAN = 40;      // swapped-in photos and clips per video plan
 var MAX_IMAGE = 15 * 1024 * 1024;
 var MAX_CLIP = 48 * 1024 * 1024;   // under nginx's 50M client_max_body_size
@@ -68,7 +73,7 @@ function create(deps) {
     if (!r) return null;
     var o = {}; try { o = JSON.parse(r.opts || '{}'); } catch (e) {}
     return { id: r.id, planId: r.plan_id, status: r.status, step: r.step, done: r.done, total: r.total, error: r.error, note: r.note, hasVideo: !!r.file,
-      voice: o.voice, songId: o.songId || null, shape: o.shape, pictures: !!o.pictures, createdAt: r.created_at, updatedAt: r.updated_at };
+      voice: o.voice, songId: o.songId || null, shape: o.shape, pictures: !!o.pictures, quality: o.quality || '1080', pacing: o.pacing || 'normal', createdAt: r.created_at, updatedAt: r.updated_at };
   }
   function set(id, fields) {
     var keys = Object.keys(fields);
@@ -123,9 +128,11 @@ function create(deps) {
       songId = s.id;
     }
     var shape = SIZES[b.shape] ? b.shape : 'vertical';
+    var quality = QUALITY[String(b.quality)] ? String(b.quality) : '1080';
+    var pacing = b.pacing === 'snappy' ? 'snappy' : 'normal';
     var id = crypto.randomUUID();
     db.prepare('INSERT INTO video_renders (id, plan_id, user_id, status, step, opts, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
-      .run(id, String(planId), String(userId), 'queued', 'voice', JSON.stringify({ voice: voice, pictures: pictures, songId: songId, shape: shape }), now(), now());
+      .run(id, String(planId), String(userId), 'queued', 'voice', JSON.stringify({ voice: voice, pictures: pictures, songId: songId, shape: shape, quality: quality, pacing: pacing }), now(), now());
     db.prepare('INSERT INTO video_render_starts (user_id, at) VALUES (?, ?)').run(String(userId), now());
     db.prepare('DELETE FROM video_render_starts WHERE at < ?').run(now() - 2 * 86400000);
     queue.push(id); kick();
@@ -262,7 +269,8 @@ function create(deps) {
     var lines = p.lines || [];
     var d = jobDir(id); fs.mkdirSync(d, { recursive: true });
     set(id, { status: 'running', error: null, note: null });
-    var size = SIZES[o.shape] || SIZES.vertical;
+    var size = frame(o.shape, o.quality);
+    var snappy = o.pacing === 'snappy';
 
     // 1. Voice: one MP3 per line (kept per line text, so a resume skips done lines).
     var audio = [];
@@ -273,6 +281,15 @@ function create(deps) {
       if (o.voice !== 'none' && !fs.existsSync(af)) {
         if (!deps.tts) throw err(503, 'AI voices were switched off. Pick “No voice”, or ask the server owner to switch them back on.');
         fs.writeFileSync(af, await deps.tts(lines[i].text.slice(0, 1000), o.voice));
+      }
+      if (af && o.voice !== 'none' && snappy) {
+        // Snappy pacing: cut the silence before and after each line, so lines run together.
+        var tf = af.replace(/\.mp3$/, '-tight.mp3');
+        if (!fs.existsSync(tf)) {
+          try { await ffmpeg(['-i', af, '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse', tf], 60000); }
+          catch (e) { tf = af; }
+        }
+        af = tf;
       }
       audio.push(o.voice === 'none' ? null : af);
       set(id, { done: i + 1 });
@@ -302,7 +319,8 @@ function create(deps) {
     for (var n = 0; n < lines.length; n++) {
       if (stopHere(id)) return;
       var L = lines[n];
-      var dur = audio[n] ? Math.max(1.2, (await seconds(audio[n])) + 0.25) : Math.max(2.5, L.text.split(/\s+/).length / 2.6 + 1);
+      var dur = audio[n] ? Math.max(snappy ? 0.8 : 1.2, (await seconds(audio[n])) + (snappy ? 0.06 : 0.25))
+        : snappy ? Math.max(1.6, L.text.split(/\s+/).length / 3.2 + 0.4) : Math.max(2.5, L.text.split(/\s+/).length / 2.6 + 1);
       var seg = path.join(d, 's-' + n + '.mp4');
       var cap = path.join(d, 'c-' + n + '.txt'), tag = path.join(d, 't-' + n + '.txt');
       fs.writeFileSync(cap, plain(wrap(L.text, size[0] > size[1] ? 52 : 26)));
@@ -357,4 +375,4 @@ function create(deps) {
     idle: function() { return new Promise(function(res) { (function w() { if (!running && !queue.length) return res(); setTimeout(w, 50); })(); }); } };
 }
 
-module.exports = { MEDIA_TYPES: MEDIA_TYPES, create: create, wrap: wrap, plain: plain, VOICES: VOICES, MAX_PICTURES: MAX_PICTURES, VIDEOS_PER_DAY: VIDEOS_PER_DAY };
+module.exports = { frame: frame, MEDIA_TYPES: MEDIA_TYPES, create: create, wrap: wrap, plain: plain, VOICES: VOICES, MAX_PICTURES: MAX_PICTURES, VIDEOS_PER_DAY: VIDEOS_PER_DAY };

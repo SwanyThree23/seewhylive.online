@@ -109,3 +109,16 @@ test('swap in my own photo and clip: checked, owner-only, used in the video, gon
   s.r.purgePlan('u1', s.planId);
   assert.strictEqual(s.r.mediaList('u1', s.planId).length, 0);
 });
+
+test('quality and snappy pacing: 720p frame, shorter video with tight lines', { skip: !hasFfmpeg }, async () => {
+  assert.deepStrictEqual(require('../lib/videoRender').frame('vertical', '720'), [720, 1280]);
+  assert.deepStrictEqual(require('../lib/videoRender').frame('wide', '480'), [854, 480]);
+  const m = media(); const s = setup({ m, tts: false, pics: 0 });
+  const a = s.r.start('u1', s.planId, { voice: 'none', quality: '720' }); await s.r.idle();
+  const b = s.r.start('u1', s.planId, { voice: 'none', quality: '480', pacing: 'snappy' }); await s.r.idle();
+  assert.strictEqual(s.r.list('u1').find((j) => j.id === b.id).pacing, 'snappy');
+  const fa = s.r.videoPath('u1', a.id), fb = s.r.videoPath('u1', b.id);
+  const wh = (f) => execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f]).toString().trim();
+  assert.strictEqual(wh(fa), '720,1280'); assert.strictEqual(wh(fb), '480,854');
+  assert.ok(dur(fb) < dur(fa) - 1, 'snappy is shorter: ' + dur(fb) + ' vs ' + dur(fa));
+});

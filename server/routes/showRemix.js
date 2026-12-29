@@ -104,6 +104,32 @@ module.exports = function(remix, opts) {
       res.type('video/mp4').sendFile(f);
     }));
   }
+  // Ad maker: product → audience problems and wanted results → several ads (each a video plan).
+  router.get('/video/ads', wrap(function(req, res) { res.json({ sets: video.adSets(uid(req)) }); }));
+  router.post('/video/ads', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.ads(uid(req), req.body || {})); }));
+  router.get('/video/ads/:id', wrap(function(req, res) { res.json(video.adSet(uid(req), req.params.id)); }));
+  router.delete('/video/ads/:id', wrap(function(req, res) { video.removeAdSet(uid(req), req.params.id); res.json({ ok: true }); }));
+  // Make every ad in the set with the same settings, up to the daily video limit.
+  router.post('/video/ads/:id/render', planGate, aiLimit, wrap(function(req, res) {
+    if (!render) return res.status(503).json({ error: 'Making videos isn’t switched on for this server.' });
+    var set = video.adSet(uid(req), req.params.id), started = [], skipped = [];
+    var todo = set.planIds.filter(function(pid) {
+      // Ads already made are skipped (so "tap again tomorrow" only makes the rest), unless asked to remake all.
+      var last = render.list(uid(req), pid)[0];
+      if (last && last.status === 'done' && !(req.body && req.body.again)) { skipped.push({ planId: pid, why: 'already made' }); return false; }
+      return true;
+    });
+    for (var i = 0; i < todo.length; i++) {
+      try { started.push(render.start(uid(req), todo[i], req.body || {})); }
+      catch (e) {
+        if (!e.status) throw e;
+        if (e.status === 409) { skipped.push({ planId: todo[i], why: 'already being made' }); continue; }
+        if (e.status === 429) { skipped = skipped.concat(todo.slice(i).map(function(pid) { return { planId: pid, why: 'daily limit' }; })); break; }
+        throw e; // e.g. voices switched off: the same for every ad
+      }
+    }
+    res.json({ started: started, skipped: skipped });
+  }));
   router.get('/video/plans', wrap(function(req, res) { res.json({ plans: video.list(uid(req)), formats: require('../lib/videoPlan').FORMATS }); }));
   router.post('/video/ideas', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.ideas(uid(req), req.body || {})); }));
   router.post('/video/plans', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.script(uid(req), req.body || {})); }));
