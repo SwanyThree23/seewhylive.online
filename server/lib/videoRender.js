@@ -232,6 +232,7 @@ function create(deps) {
   }
   function purgePlan(userId, planId) {
     db.prepare('SELECT id FROM video_media WHERE user_id = ? AND plan_id = ?').all(String(userId), String(planId)).forEach(function(m) { mediaRemove(userId, m.id); });
+    Object.keys(POSTER_SIZES).forEach(function(sh) { fs.rm(path.join(posterDir(userId), hash(planId + '|' + sh) + '.png'), { force: true }, function() {}); });
   }
   // The file for a line, only if it's this creator's and from this plan.
   function lineMedia(userId, planId, mid) {
@@ -368,9 +369,49 @@ function create(deps) {
     db.prepare('DELETE FROM video_render_starts WHERE user_id = ?').run(String(userId));
     db.prepare('DELETE FROM video_media WHERE user_id = ?').run(String(userId));
     fs.rm(mediaDir(userId), { recursive: true, force: true }, function() {});
+    fs.rm(posterDir(userId), { recursive: true, force: true }, function() {});
   }
 
-  return { mediaCheck: mediaCheck, mediaAdd: mediaAdd, mediaList: mediaList, mediaPath: mediaPath, mediaRemove: mediaRemove, purgePlan: purgePlan,
+  // 🖼 Still ad: one picture for feeds and stories from a plan. Hook on top,
+  // call to action at the bottom, over the creator's own photo or a frame of
+  // their clip (the first line that has one), else a plain dark card. No AI,
+  // no daily cap: it's a quick ffmpeg frame, made fresh each time.
+  var POSTER_SIZES = { square: [1080, 1080], portrait: [1080, 1350], story: [1080, 1920] };
+  function posterDir(userId) { return path.join(dir, 'posters', hash('u|' + userId)); }
+  async function poster(userId, planId, shape) {
+    var r = plans.own(userId, planId);
+    var plan = JSON.parse(r.output);
+    var size = POSTER_SIZES[shape] || POSTER_SIZES.square;
+    var lines = plan.lines || [];
+    var hook = plain(plan.hook || (lines[0] || {}).text || plan.title);
+    var cta = lines.length > 1 ? plain(lines[lines.length - 1].text) : '';
+    var mine = null;
+    for (var i = 0; i < lines.length && !mine; i++) if (lines[i].media) mine = lineMedia(userId, planId, lines[i].media);
+    var d = posterDir(userId);
+    fs.mkdirSync(d, { recursive: true });
+    var out = path.join(d, hash(planId + '|' + (shape || 'square')) + '.png');
+    var hf = out + '.hook.txt', cf = out + '.cta.txt';
+    fs.writeFileSync(hf, plain(wrap(hook, size[1] > size[0] * 1.4 ? 20 : 22)));
+    fs.writeFileSync(cf, plain(wrap(cta, 34)));
+    var input = mine ? (mine.kind === 'video' ? ['-ss', '1', '-i', mine.file] : ['-i', mine.file]) : ['-f', 'lavfi', '-i', 'color=c=0x15151f:s=' + size[0] + 'x' + size[1]];
+    var base = 'scale=' + size[0] + ':' + size[1] + ':force_original_aspect_ratio=increase,crop=' + size[0] + ':' + size[1] + ',setsar=1' +
+      (mine ? ',drawbox=x=0:y=0:w=iw:h=ih*0.42:color=black@0.45:t=fill,drawbox=x=0:y=ih*0.78:w=iw:h=ih*0.22:color=black@0.55:t=fill' : '');
+    var font = 'font=DejaVu Sans:fontcolor=white:borderw=3:bordercolor=black@0.6:x=(w-text_w)/2';
+    var vf = base + ',drawtext=textfile=' + hf + ':' + font + ':fontsize=' + Math.round(size[0] / 13) + ':line_spacing=14:y=h*0.08' +
+      (cta ? ',drawtext=textfile=' + cf + ':font=DejaVu Sans:x=(w-text_w)/2:fontsize=' + Math.round(size[0] / 22) + ':fontcolor=0x1a1408:box=1:boxcolor=0xF3D27A:boxborderw=' + Math.round(size[0] / 36) + ':line_spacing=10:y=h*0.84' : '');
+    // Nicer when this ffmpeg has them (6.1+): a warm gradient card and centred lines.
+    var fancyIn = mine ? input : ['-f', 'lavfi', '-i', 'gradients=s=' + size[0] + 'x' + size[1] + ':c0=0x15151f:c1=0x3b2a12:x0=0:y0=0:x1=' + size[0] + ':y1=' + size[1] + ':d=1'];
+    var fancyVf = vf.replace(/:x=\(w-text_w\)\/2/g, ':x=(w-text_w)/2:text_align=C');
+    try { await ffmpeg(fancyIn.concat(['-frames:v', '1', '-vf', fancyVf, '-y', out]), 60000); }
+    catch (e0) {
+      try { await ffmpeg(input.concat(['-frames:v', '1', '-vf', vf, '-y', out]), 60000); }
+      catch (e) { throw err(500, 'Couldn’t make the picture. Try again.'); }
+    }
+    finally { try { fs.unlinkSync(hf); fs.unlinkSync(cf); } catch (e2) {} }
+    return out;
+  }
+
+  return { poster: poster, POSTER_SIZES: POSTER_SIZES, mediaCheck: mediaCheck, mediaAdd: mediaAdd, mediaList: mediaList, mediaPath: mediaPath, mediaRemove: mediaRemove, purgePlan: purgePlan,
     status: status, start: start, pause: pause, resume: resume, remove: remove, list: list, videoPath: videoPath, purgeUser: purgeUser,
     idle: function() { return new Promise(function(res) { (function w() { if (!running && !queue.length) return res(); setTimeout(w, 50); })(); }); } };
 }
