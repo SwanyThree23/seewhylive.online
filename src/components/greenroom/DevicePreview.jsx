@@ -26,37 +26,6 @@ function SignalBarsIcon({ quality }) {
   );
 }
 
-function SimulatedCamera({ user }) {
-  return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden"
-      style={{ background: 'linear-gradient(135deg, #1A1A1A, #0D0D0D, #2A1F1F)' }}>
-      {/* Scan-line animation */}
-      <div className="absolute inset-0 pointer-events-none"
-        style={{
-          background: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px)',
-          animation: 'scan 3s linear infinite',
-        }} />
-      <style>{`@keyframes scan { 0% { background-position: 0 0; } 100% { background-position: 0 100px; } }`}</style>
-      {/* Avatar */}
-      <motion.div animate={{ boxShadow: ['0 0 0 0 rgba(212,175,55,0.4)', '0 0 0 12px rgba(212,175,55,0)', '0 0 0 0 rgba(212,175,55,0.4)'] }}
-        transition={{ duration: 2.5, repeat: Infinity }}
-        className="w-20 h-20 rounded-full overflow-hidden mb-3"
-        style={{ border: `2px solid ${GOLD}` }}>
-        {(user && user.avatar_url)
-          ? <img src={user.avatar_url} className="w-full h-full object-cover" alt="" />
-          : <div className="w-full h-full flex items-center justify-center text-2xl font-black"
-              style={{ background: BURGUNDY, color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>
-              {((user && user.full_name) || (user && user.email) || 'U')[0].toUpperCase()}
-            </div>}
-      </motion.div>
-      <p className="text-sm font-bold" style={{ color: 'rgba(255,255,255,0.6)', fontFamily: 'Barlow Condensed, sans-serif' }}>
-        {(user && user.full_name) || (user && user.email) || 'You'}
-      </p>
-      <p className="text-[11px] mt-1 uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.2)' }}>Camera Preview</p>
-    </div>
-  );
-}
-
 export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
   var videoRef = useRef(null);
   var streamRef = useRef(null);
@@ -66,7 +35,7 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
   var [cameraOn, setCameraOn] = useState(false);
   var [micOn, setMicOn] = useState(false);
   var [micLevel, setMicLevel] = useState(0);
-  var [isSim, setIsSim] = useState(false);
+  var [camError, setCamError] = useState('');
   var [permDenied, setPermDenied] = useState(false);
   var [selectedCam, setSelectedCam] = useState(function() { try { return localStorage.getItem('swl_pref_cam') || ''; } catch { return ''; } });
   var [selectedMic, setSelectedMic] = useState(function() { try { return localStorage.getItem('swl_pref_mic') || ''; } catch { return ''; } });
@@ -86,7 +55,8 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
   var RES = { '360p': { width: 640, height: 360 }, '480p': { width: 854, height: 480 }, '720p': { width: 1280, height: 720 }, '1080p': { width: 1920, height: 1080 } };
 
   var startCamera = async function(opts = {}) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setIsSim(true); setCameraOn(true); setMicOn(true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setCamError('This browser can’t use a camera here. Try Chrome or Safari, on a secure (https) page.'); setCameraOn(false); setMicOn(false); return; }
+    setCamError('');
     var camId = opts.camId  || selectedCam;
     var micId = opts.micId  || selectedMic;
     var res = RES[opts.resolution  || resolution] || RES['720p'];
@@ -120,7 +90,14 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
       if (onStreamReady) { onStreamReady(stream); }
     } catch (err) {
       if (err.name === 'NotAllowedError') { setPermDenied(true); }
-      else { setIsSim(true); setCameraOn(true); setMicOn(true); }
+      else {
+        // Never pretend: say what went wrong and leave camera and mic off.
+        setCameraOn(false); setMicOn(false);
+        setCamError(err && err.name === 'NotReadableError' ? 'Your camera or mic is busy. Close other apps or tabs using it, then try again.'
+          : err && err.name === 'NotFoundError' ? 'No camera or mic found. Plug one in, then try again.'
+          : err && err.name === 'OverconstrainedError' ? 'That camera can’t do this quality. Pick a lower one, then try again.'
+          : 'Couldn’t start your camera. Try again.');
+      }
     }
   };
 
@@ -156,7 +133,6 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
   }, []);
   var toggleCamera = function() { cameraOn ? stopCamera() : startCamera(); };
   var toggleMic = function() {
-    if (isSim) { setMicOn(function(m) { return !m; }); return; }
     var tracks = (streamRef.current && streamRef.current.getAudioTracks()) || [];
     tracks.forEach(function(t) { t.enabled = !micOn; });
     setMicOn(function(m) { return !m; });
@@ -174,7 +150,7 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
   };
 
   useEffect(function() {
-    if (onDeviceState) { onDeviceState({ cameraOn, micOn, networkQuality, netLabel, isSim }); }
+    if (onDeviceState) { onDeviceState({ cameraOn, micOn, networkQuality, netLabel, isSim: false }); }
   }, [cameraOn, micOn, networkQuality, netLabel]);
 
   useEffect(function() { return function() { stopCamera(); }; }, []);
@@ -188,12 +164,17 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
         {/* Real camera feed */}
         <video ref={videoRef} autoPlay playsInline muted
           className="absolute inset-0 w-full h-full object-cover"
-          style={{ opacity: cameraOn && !isSim ? 1 : 0, transition: 'opacity 0.2s', pointerEvents: 'none' }} />
+          style={{ opacity: cameraOn ? 1 : 0, transition: 'opacity 0.2s', pointerEvents: 'none' }} />
 
         {/* Simulated / camera off state */}
-        {(!cameraOn || isSim) && (
-          isSim && cameraOn
-            ? <SimulatedCamera user={user} />
+        {!cameraOn && (
+          camError && !permDenied
+            ? <div data-testid="cam-error" className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4"
+                style={{ background: 'rgba(128,0,32,0.15)' }}>
+                <CameraOff className="w-8 h-8 text-[#C0392B]" />
+                <p role="alert" className="text-[12px] text-center font-bold text-red-300 max-w-xs">{camError}</p>
+                <button type="button" onClick={function() { startCamera(); }} className="mt-1 px-3 py-1.5 rounded-lg text-[12px] font-bold" style={{ background: GOLD, color: '#111', minHeight: 36 }}>Try again</button>
+              </div>
             : permDenied
               ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4"
                   style={{ background: 'rgba(128,0,32,0.15)' }}>

@@ -28,7 +28,7 @@ function WaveformBars() {
     </div>;
 }
 
-// ─── Simulated camera tile ─────────────────────────────────────────────────────
+// ─── Initials tile (step icon) ─────────────────────────────────────────────────────
 function CameraPreview({
   initials = 'YO'
 }) {
