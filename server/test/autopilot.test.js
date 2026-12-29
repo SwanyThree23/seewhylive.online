@@ -228,3 +228,31 @@ test('my replay is up: Telegram only, once per replay, with its link', async () 
   await eng.platformTick(); await eng.platformTick();
   assert.deepStrictEqual(posts, [['h1', 'Missed Friday jam? by Hana', 'https://x.example/replay.html?id=r1']]);
 });
+
+test('private reply: everyone who says the word gets it once, only with person triggers, own hourly limit', async () => {
+  const c = ap.cleanRule;
+  assert.match(c({ trigger: { type: 'live_start' }, action: { type: 'whisper', text: 'hi' } }).error, /one person/);
+  assert.match(c({ trigger: { type: 'keyword', word: 'link' }, action: { type: 'whisper', text: '' } }).error, /private message/);
+  assert.match(c({ trigger: { type: 'keyword', word: 'link' }, action: { type: 'whisper', text: 'x', url: 'http://x.y' } }).error, /https/);
+  const sent = [];
+  let t = 1000000;
+  const eng = ap.create({ db: new Database(':memory:'), now: () => t, canUse: () => true, logger: { warn() {} },
+    run: (roomId, creatorId, a, ctx) => { sent.push([a.type, ctx.toUserId || null, ap.fill(a.text, ctx), a.url || null]); return { said: a.type }; } });
+  eng.add('h1', { trigger: { type: 'keyword', word: 'link' }, action: { type: 'whisper', text: 'Here you go {name}', url: 'https://shop.example/x' } });
+  eng.add('h1', { trigger: { type: 'viewer_join' }, action: { type: 'whisper', text: 'Welcome {name}, this is just for you' } });
+  eng.onLive('r1', { creatorId: 'h1', hostName: 'Hana', title: 'Jam' });
+  eng.onChat('r1', { userId: 'u1', name: 'Ana', text: 'LINK please' });
+  eng.onChat('r1', { userId: 'u2', name: 'Bo', text: 'link' });       // same second: still gets it
+  eng.onChat('r1', { userId: 'u1', name: 'Ana', text: 'link link' }); // already got it
+  eng.onChat('r1', { userId: 'h1', name: 'Hana', text: 'link' });     // the host never triggers
+  eng.onJoin('r1', { userId: 'u3', name: 'Cy' }, 3);
+  await new Promise((r) => setImmediate(r));
+  assert.deepStrictEqual(sent, [
+    ['whisper', 'u1', 'Here you go Ana', 'https://shop.example/x'],
+    ['whisper', 'u2', 'Here you go Bo', 'https://shop.example/x'],
+    ['whisper', 'u3', 'Welcome Cy, this is just for you', null]]);
+  // Whispers don't use up the room's 40 public actions an hour.
+  for (let i = 0; i < 60; i++) eng.onChat('r1', { userId: 'x' + i, name: 'X', text: 'link' });
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(sent.length, 63);
+});

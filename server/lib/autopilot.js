@@ -11,7 +11,8 @@
 //   keyword      chat says a word   offer      start a live-only offer
 //   gift         a gift arrives     pin_link   pin a link above the chat
 //   viewers_reach N people watching telegram   post to my Telegram channels
-//   live_end     I end the show
+//   live_end     I end the show                whisper    privately message the person
+//                                                          who said the word / just joined
 //
 // Limits: 20 rules per host; each rule waits between firings (see GAP_MS);
 // at most 40 actions per room per hour; at most 3 Telegram posts per show.
@@ -28,6 +29,7 @@ var HOURLY_CAP = 40;
 var TELEGRAM_PER_SHOW = 3;
 var GAP_MS = { keyword: 30000, gift: 10000, viewer_join: 15000 };
 var GREET_MAX = 5;
+var WHISPER_HOURLY = 300;   // private replies per room per hour (each person once per rule per show)
 
 var TRIGGERS = {
   live_start: { label: 'I go live' },
@@ -53,6 +55,7 @@ var ACTIONS = {
   shuffle_tables: { label: 'Mix the lounge tables' },
   speak: { label: 'Say it out loud' },
   send_to_room: { label: 'Send everyone to another live room' },
+  whisper: { label: 'Send them a private message' },
 };
 // Languages a chat message can also be posted in (the AI translates).
 var LANGS = { en: 'English', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ar: 'Arabic', ru: 'Russian', hi: 'Hindi', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', it: 'Italian' };
@@ -106,6 +109,11 @@ function cleanRule(r) {
   if (act.type === 'send_to_room') {
     act.to = text(a.to, 300);
     if (!require('./roomSend').parseTarget(act.to)) return { error: 'Paste the other room\u2019s link or code' };
+  }
+  if (act.type === 'whisper') {
+    act.text = text(a.text, 280); if (!act.text) return { error: 'Write the private message' };
+    if (a.url) { act.url = text(a.url, 500); if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The link must start with https://' }; }
+    if (trig.type !== 'keyword' && trig.type !== 'viewer_join') return { error: 'A private message goes to one person: use it with "Chat says a word" or "Someone joins"' };
   }
   if (act.type === 'open_page') {
     act.url = text(a.url, 500); act.title = text(a.title, 60);
@@ -173,9 +181,13 @@ function create(deps) {
     var t = now();
     if (!deps.canUse(s.creatorId)) return Promise.resolve(false);
     s.hour = s.hour.filter(function(x) { return t - x < 3600000; });
-    if (s.hour.length >= HOURLY_CAP) { note(s.creatorId, { at: t, rule: rule.id, name: rule.name, ok: false, said: 'Skipped: 40 actions this hour already' }); return Promise.resolve(false); }
+    var priv = rule.action.type === 'whisper';
+    if (priv) {
+      s.whisperHour = s.whisperHour.filter(function(x) { return t - x < 3600000; });
+      if (s.whisperHour.length >= WHISPER_HOURLY) return Promise.resolve(false);
+    } else if (s.hour.length >= HOURLY_CAP) { note(s.creatorId, { at: t, rule: rule.id, name: rule.name, ok: false, said: 'Skipped: 40 actions this hour already' }); return Promise.resolve(false); }
     if (rule.action.type === 'telegram') { if (s.telegram >= TELEGRAM_PER_SHOW) return Promise.resolve(false); s.telegram++; }
-    s.hour.push(t);
+    if (priv) s.whisperHour.push(t); else s.hour.push(t);
     s.last.set(rule.id, t);
     var c = Object.assign({ title: s.title, host: s.hostName, viewers: s.viewers }, ctx || {});
     return Promise.resolve().then(function() { return deps.run(roomId, s.creatorId, rule.action, c); }).then(function(out) {
@@ -194,7 +206,7 @@ function create(deps) {
   function onLive(roomId, info) {
     if (!info || !info.creatorId || !deps.canUse(info.creatorId)) return;
     shows.set(roomId, { creatorId: String(info.creatorId), hostName: text(info.hostName, 40), title: text(info.title, 120), started: now(), last: new Map(), hour: [],
-      reached: new Set(), greeted: new Set(), pending: [], viewers: 0, telegram: 0, paused: false });
+      reached: new Set(), greeted: new Set(), pending: [], viewers: 0, telegram: 0, paused: false, whispered: new Set(), whisperHour: [] });
     live(roomId).filter(function(r) { return r.trigger.type === 'live_start'; }).forEach(function(r) { fire(roomId, r, {}); });
   }
   function onJoin(roomId, who, viewers) {
@@ -205,12 +217,15 @@ function create(deps) {
     });
     if (!who || !who.userId || who.userId === s.creatorId || s.greeted.has(who.userId)) return;
     s.greeted.add(who.userId);
+    live(roomId).filter(function(r) { return r.trigger.type === 'viewer_join' && r.action.type === 'whisper'; }).forEach(function(r) {
+      fire(roomId, r, { name: text(who.name, 30) || 'friend', toUserId: String(who.userId) });
+    });
     s.pending.push(text(who.name, 30) || 'friend');
     flushGreets(roomId);
   }
   function flushGreets(roomId) {
     var s = shows.get(roomId); if (!s || !s.pending.length) return;
-    var greet = live(roomId).filter(function(r) { return r.trigger.type === 'viewer_join'; });
+    var greet = live(roomId).filter(function(r) { return r.trigger.type === 'viewer_join' && r.action.type !== 'whisper'; });
     if (!greet.length) { s.pending = []; return; }
     var ready = greet.filter(function(r) { return gapOk(s, r, GAP_MS.viewer_join); });
     if (!ready.length) return;                    // tick() tries again
@@ -221,7 +236,15 @@ function create(deps) {
     var s = shows.get(roomId); if (!s || !msg || msg.userId === s.creatorId) return;
     var m = ' ' + String(msg.text || '').toLowerCase().replace(/[^\p{L}\p{N}' -]+/gu, ' ') + ' ';
     live(roomId).filter(function(r) { return r.trigger.type === 'keyword'; }).forEach(function(r) {
-      if (m.indexOf(' ' + r.trigger.word + ' ') >= 0 && gapOk(s, r, GAP_MS.keyword)) fire(roomId, r, { name: text(msg.name, 30) });
+      if (m.indexOf(' ' + r.trigger.word + ' ') < 0) return;
+      if (r.action.type === 'whisper') {
+        // A private reply: everyone who says the word gets it, once per show.
+        if (!msg.userId) return;
+        var k = r.id + '|' + msg.userId;
+        if (s.whispered.has(k)) return;
+        s.whispered.add(k);
+        fire(roomId, r, { name: text(msg.name, 30), toUserId: String(msg.userId) });
+      } else if (gapOk(s, r, GAP_MS.keyword)) fire(roomId, r, { name: text(msg.name, 30) });
     });
   }
   function onGift(roomId, g) {
