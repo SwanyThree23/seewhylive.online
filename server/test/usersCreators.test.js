@@ -11,6 +11,10 @@ test('GET /api/users/creators only lists accounts with at least one stream', asy
   const asked = [];
   const dbPath = require.resolve(path.join(__dirname, '..', 'db'));
   require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { pool: { query: async (sql, params) => { asked.push({ sql, params }); return { rows: [{ id: 'c1', display_name: 'Cara', avatar_url: null, account_type: 'standard', stream_count: '4' }] }; } } } };
+  // The real logger writes to /var/log/seewhy, which CI can't create.
+  const logPath = require.resolve(path.join(__dirname, '..', 'lib', 'logger'));
+  const realLogger = require.cache[logPath];
+  require.cache[logPath] = { id: logPath, filename: logPath, loaded: true, exports: { info() {}, warn() {}, error() {}, debug() {} } };
   const router = require('../routes/users');
   const express = require('express');
   const app = express(); app.use(function(req, res, next) { req.tenantId = 't1'; next(); }); app.use('/api/users', router);
@@ -22,5 +26,5 @@ test('GET /api/users/creators only lists accounts with at least one stream', asy
     assert.deepStrictEqual(body.creators.map((c) => [c.id, c.streamCount]), [['c1', 4]]);
     assert.match(asked[0].sql, /HAVING COUNT\(s\.id\) > 0/);
     assert.deepStrictEqual(asked[0].params, ['t1']);
-  } finally { srv.close(); delete require.cache[dbPath]; }
+  } finally { srv.close(); delete require.cache[dbPath]; if (realLogger) require.cache[logPath] = realLogger; else delete require.cache[logPath]; }
 });
