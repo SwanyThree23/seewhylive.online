@@ -307,7 +307,7 @@ export default function ServerKeysCard(props) {
         return <div key={w.id} role="alert" data-testid={'keys-warning-' + w.id} style={{ fontSize: 13, lineHeight: 1.5, color: '#C0392B', fontWeight: 600, border: '1px solid rgba(192,57,43,.5)', borderRadius: 10, padding: 10 }}>⚠️ {w.text}</div>;
       })}
       <ConnectionsSummary stamp={stamp} />
-      {['AI', 'Email', 'Payments', 'Storage', 'Alerts', 'LiveKit', 'TURN'].map(function(g) {
+      {['AI', 'Email', 'Payments', 'Storage', 'Alerts', 'Telegram', 'LiveKit', 'TURN'].map(function(g) {
         var rows = data.keys.filter(function(k) { return (k.group || 'AI') === g && !k.public; });
         if (!rows.length) return null;
         return (

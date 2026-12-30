@@ -216,7 +216,7 @@ export default function TributeWall() {
                 <Btn label="REGISTER TEAM" variant="tribute" size="sm" style={{ width: '100%' }} />
               </Link>
               <Btn label="SHARE" variant="ghost" size="sm" onClick={function() { try { navigator.share({ title: 'SeeWhy LIVE Tribute Gaming Event', url: window.location.href }); } catch(_) { navigator.clipboard.writeText(window.location.href).catch(function() {}); } }} />
-              <Btn label="DONATE" variant="ghost" size="sm" onClick={function() { return window.open('https://seewhy.live/donate', '_blank', 'noopener,noreferrer'); }} />
+              {/* DONATE comes back once there's a real donation link (seewhy.live/donate never worked). */}
             </div>
           </GCard>
         )}
