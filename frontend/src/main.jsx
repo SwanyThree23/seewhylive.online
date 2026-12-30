@@ -19,6 +19,9 @@ var panelSlugMatch = !panelEgressMatch && path.match(/^\/panel\/([^/]+)\/?$/);
 // The status page is its own small file (status.html). The site's nginx sends
 // unknown paths to index.html, so hand /status over to it.
 if (path === '/status' || path === '/status/') window.location.replace('/status.html');
+// Terms, privacy, refunds, community rules and copyright live in one plain page (public/legal.html).
+var legalMatch = path.match(/^\/(terms|privacy|refunds|guidelines|copyright|legal)\/?$/);
+if (legalMatch) window.location.replace('/legal.html' + (legalMatch[1] === 'legal' ? '' : '#' + legalMatch[1]));
 
 var rootEl;
 if (path === '/dashboard' || path.indexOf('/dashboard/') === 0) {
