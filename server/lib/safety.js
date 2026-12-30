@@ -210,6 +210,12 @@ function create(opts) {
       .all(st, Math.max(1, Math.min(200, limit || 50)));
   }
 
+  // For the admin queue's header: how many are open, and how many urgent.
+  function counts() {
+    var r = db.prepare("SELECT COUNT(*) AS open, COALESCE(SUM(urgent), 0) AS urgent FROM safety_reports WHERE status = 'open'").get();
+    return { open: r.open || 0, urgent: r.urgent || 0 };
+  }
+
   function resolve(id, by, action) {
     var ok = ['dismissed', 'warned', 'removed', 'flag_minor', 'banned'].indexOf(action) >= 0;
     if (!ok) return { ok: false, reason: 'bad_action' };
@@ -227,7 +233,7 @@ function create(opts) {
     return db.prepare('SELECT * FROM safety_audit ORDER BY id DESC LIMIT ?').all(lim);
   }
 
-  return { report: report, mute: mute, isMuted: isMuted, forgetRoom: forgetRoom, list: list, resolve: resolve, audit: audit, auditLog: auditLog };
+  return { report: report, mute: mute, isMuted: isMuted, forgetRoom: forgetRoom, list: list, counts: counts, resolve: resolve, audit: audit, auditLog: auditLog };
 }
 
 module.exports = {
