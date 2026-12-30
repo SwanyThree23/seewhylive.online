@@ -40,7 +40,7 @@ test('save replaces the line (and duplicates), keeps the rest, mode 600, sets th
   assert.match(fs.readFileSync(f, 'utf8'), /JWT_SECRET=keep\nRESEND_API_KEY=re_Q+\n$/);
   var st = sk.status(env);
   assert.deepStrictEqual(st.slice(0, 4).map(function(k) { return [k.name, k.set]; }), [['OPENROUTER_API_KEY', true], ['OPENAI_API_KEY', false], ['ELEVENLABS_API_KEY', false], ['RESEND_API_KEY', true]]);
-  assert.deepStrictEqual(st.slice(4).map(function(k) { return k.name; }), ['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'TURN_URL', 'TURN_SECRET', 'TURN_USERNAME', 'TURN_CREDENTIAL', 'TTS_VOICE']);
+  assert.deepStrictEqual(st.slice(4).map(function(k) { return k.name; }), ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_USERNAME', 'ERROR_ALERT_WEBHOOK', 'LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'TURN_URL', 'TURN_SECRET', 'TURN_USERNAME', 'TURN_CREDENTIAL', 'TTS_VOICE']);
   assert.ok(JSON.stringify(st).indexOf(OR) === -1, 'status never carries a value');
   assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['.env'], 'no temp file left');
 });
@@ -56,4 +56,16 @@ test('index.js: admin in token AND in the users table; restart refuses while liv
   assert.match(src, /if \(live && !\(req\.body && req\.body\.force === true\)\) return res\.status\(409\)/);
   var put = src.slice(src.indexOf("app.put('/api/admin/server-keys/:name'"), src.indexOf("app.post('/api/admin/server-keys/restart'"));
   assert.ok(put.indexOf('req.body.value') === -1 || !/logger\.[a-z]+\([^)]*req\.body/.test(put), 'the value is never logged');
+});
+
+test('Telegram bot and crash-alert link can be set from the phone; wrong shapes are refused', function() {
+  var tok = [1234567, 'A'.repeat(35)].join(':');            // built here: no token-shaped literal in the repo
+  assert.strictEqual(sk.check('TELEGRAM_BOT_TOKEN', ' ' + tok + '\n').value, tok);
+  assert.strictEqual(sk.check('TELEGRAM_BOT_USERNAME', 'MyShowBot').value, 'MyShowBot');
+  assert.strictEqual(sk.check('ERROR_ALERT_WEBHOOK', 'https://discord.com/api/webhooks/123/abc_DEF').name, 'ERROR_ALERT_WEBHOOK');
+  assert.throws(function() { sk.check('TELEGRAM_BOT_TOKEN', 'not-a-token'); }, /look like/);
+  assert.throws(function() { sk.check('TELEGRAM_BOT_USERNAME', '@nobotname'); }, /look like/);
+  assert.throws(function() { sk.check('ERROR_ALERT_WEBHOOK', 'https://evil.example/api/webhooks/1/x'); }, /look like/);
+  assert.throws(function() { sk.check('ERROR_ALERT_WEBHOOK', 'http://discord.com/api/webhooks/1/x'); }, /look like/);
+  assert.throws(function() { sk.check('STRIPE_SECRET_KEY', 'x'); }, /can\u2019t be set here|can’t be set here/);
 });
