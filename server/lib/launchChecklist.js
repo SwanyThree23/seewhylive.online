@@ -79,11 +79,11 @@ function create(deps) {
     if (mode === 'live') {
       var meant = checks['live-payments-ok'] && checks['live-payments-ok'].done;
       item(pay, 'stripe-mode', 'Payments are in LIVE mode: real cards are charged', meant ? 'ok' : 'warn',
-        'If this isn\u2019t on purpose, put your sk_test_ key in STRIPE_SECRET_KEY on the server and run pm2 restart all --update-env. If it is, tick "Real payments on purpose" below.', { kind: 'auto' });
+        'If this isn\u2019t on purpose, paste your test keys in Admin \u2192 Server keys \u2192 Payments and restart. If it is, tick "Real payments on purpose" below.', { kind: 'auto' });
       check(pay, 'live-payments-ok', 'Tick only if the live key is new and was never shared.');
     } else {
       item(pay, 'stripe-mode', mode === 'test' ? 'Payments in test mode (no real money moves)' : 'Payments not connected', mode === 'test' ? 'ok' : 'todo',
-        'Set STRIPE_SECRET_KEY on the server.', { kind: 'auto' });
+        'Paste your Stripe keys in Admin \u2192 Server keys \u2192 Payments.', { kind: 'auto' });
     }
     check(pay, 'stripe-key-rolled', 'Stripe dashboard \u2192 Developers \u2192 API keys \u2192 roll the secret key.');
 
@@ -104,7 +104,7 @@ function create(deps) {
     item(srv, 'backup', b.at ? 'Database backup ' + (b.ok ? 'made ' + String(b.at).slice(0, 10) : 'failed') : 'Database backup', fresh ? 'ok' : 'todo',
       b.ok === false ? 'The last backup failed: check the server log.' : 'A backup runs weekly after a restart; check back later.', { kind: 'auto' });
     item(srv, 's3', 'Off-server storage for replays and backups (S3)', opts.s3 ? 'ok' : 'todo',
-      'Set S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY (and S3_ENDPOINT for non-AWS). Until then they live only on this server\u2019s disk.', { kind: 'auto' });
+      'Paste your bucket and keys in Admin \u2192 Server keys \u2192 Storage, then restart. Until then they live only on this server\u2019s disk.', { kind: 'auto' });
     item(srv, 'cdn', 'CDN for big audiences', has('HLS_CDN_BASE') ? 'ok' : 'todo',
       'Put a CDN (Bunny, Cloudflare\u2026) in front of /hls/ and set HLS_CDN_BASE. Optional until audiences grow.', { kind: 'auto', optional: true });
     var disk = opts.diskFreePct;
@@ -116,7 +116,7 @@ function create(deps) {
     var mon = group('Email and alerts');
     item(mon, 'resend-key', 'Email sending set up', has('RESEND_API_KEY') ? 'ok' : 'todo', 'Set RESEND_API_KEY.', { kind: 'auto' });
     check(mon, 'resend-domain', 'Resend \u2192 Domains \u2192 add the DNS records in hPanel until it says Verified.', opts.resendDomain === 'verified');
-    item(mon, 'alerts', 'Crash alerts sent to you', has('ERROR_ALERT_WEBHOOK') ? 'ok' : 'todo', 'Set ERROR_ALERT_WEBHOOK to a Discord or Slack webhook URL.', { kind: 'auto' });
+    item(mon, 'alerts', 'Crash alerts sent to you', has('ERROR_ALERT_WEBHOOK') ? 'ok' : 'todo', 'Paste a Discord or Slack webhook link in Admin \u2192 Server keys \u2192 Alerts.', { kind: 'auto' });
     check(mon, 'uptime-monitor', 'A free monitor (UptimeRobot, Better Stack\u2026) on https://api.seewhylive.online/api/health every 5 minutes.');
     check(mon, 'supabase-leaked-pw', 'Supabase \u2192 Authentication \u2192 Passwords \u2192 turn on leaked-password protection.');
 

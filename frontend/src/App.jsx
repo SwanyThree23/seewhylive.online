@@ -376,9 +376,21 @@ function PlatformHealthMonitor() {
 /* ===== END PLATFORM HEALTH MONITOR ===== */
 
 // Stripe's script loads the first time a payment form opens, not on every visit.
+// The publishable key comes from the server (GET /api/stripe/config), so it
+// changes with the secret key in Admin → Server keys without a rebuild. When
+// the server has none, the key the site was built with is used.
+var _stripeKeyP = null;
+var stripeKey = function() {
+  var built = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '';
+  if (!_stripeKeyP) _stripeKeyP = fetch('/api/stripe/config').then(function(r) { return r.ok ? r.json() : {}; }).then(function(j) {
+    if (j && j.configured) return typeof j.publishableKey === 'string' && /^pk_(test|live)_/.test(j.publishableKey) ? j.publishableKey : '';
+    return built;
+  }, function() { return built; });
+  return _stripeKeyP;
+};
 var _stripeP = null;
 function getStripe() {
-  if (!_stripeP) _stripeP = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '');
+  if (!_stripeP) _stripeP = stripeKey().then(function(k) { return k ? loadStripe(k) : null; });
   return _stripeP;
 }
 
@@ -3342,7 +3354,8 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
   // Opt-in, off by default: the host's automations get this buyer's email.
   var [shareEmail, setShareEmail] = useState(false);
   var [paid, setPaid] = useState(false);
-  var hasStripeKey = !!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+  var [hasStripeKey, setHasStripeKey] = useState(!!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
+  useEffect(function() { var on = true; stripeKey().then(function(k) { if (on) setHasStripeKey(!!k); }); return function() { on = false; }; }, []);
   // Paid: the pass flips into a "you're in" ticket for a moment, then the room opens.
   var showPaid = function() {
     ensureMotion();
