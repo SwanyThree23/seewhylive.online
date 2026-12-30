@@ -33,6 +33,7 @@ function create(deps) {
   var db = deps.db;
   var now = deps.now || Date.now;
   var exists = deps.exists || function(p) { try { return fs.existsSync(p); } catch (e) { return false; } };
+  var readText = deps.readText || function(p) { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return null; } };
   db.exec('CREATE TABLE IF NOT EXISTS launch_proof (kind TEXT PRIMARY KEY, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, count INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0)');
   db.exec('CREATE TABLE IF NOT EXISTS launch_checks (id TEXT PRIMARY KEY, done INTEGER NOT NULL, by_name TEXT, at INTEGER NOT NULL)');
 
@@ -109,6 +110,13 @@ function create(deps) {
       'Put a CDN (Bunny, Cloudflare\u2026) in front of /hls/ and set HLS_CDN_BASE. Optional until audiences grow.', { kind: 'auto', optional: true });
     var disk = opts.diskFreePct;
     item(srv, 'disk', 'Disk space' + (disk != null ? ' (' + disk + '% free)' : ''), disk == null || disk >= 20 ? 'ok' : 'warn', 'Delete old recordings or grow the disk.', { kind: 'auto' });
+    // nginx isn't updated by the deploy. Only judged when its file is readable.
+    var ngx = readText(opts.nginxConf || '/etc/nginx/nginx.conf');
+    if (ngx != null) {
+      var current = /location\s+\/l\//.test(ngx) && /hls_auth/.test(ngx);
+      item(srv, 'nginx', current ? 'Web server (nginx) settings up to date' : 'Web server (nginx) settings are out of date', current ? 'ok' : 'todo',
+        'Shared links show no preview until this is done. hPanel \u2192 VPS \u2192 Browser terminal, then paste the block from docs/NGINX.md (it keeps a backup and checks the file before using it).', { kind: 'auto' });
+    }
     var reboot = exists('/var/run/reboot-required');
     item(srv, 'reboot', reboot ? 'Server needs a reboot for system updates' : 'No reboot pending', reboot ? 'warn' : 'ok',
       'Pick a quiet time, then: sudo reboot. pm2 brings the app back.', { kind: 'auto' });
