@@ -24,6 +24,7 @@ var CHECKS = {
   'stripe-key-rolled': 'Old live Stripe key rolled in the Stripe dashboard',
   'live-payments-ok': 'Real payments on purpose (a new, unleaked live key)',
   'resend-domain': 'Sending domain verified in Resend',
+  'supabase-smtp': 'Sign-in emails sent through your own email service (Supabase custom SMTP)',
   'supabase-leaked-pw': 'Supabase: leaked-password protection on',
   'uptime-monitor': 'Outside uptime monitor watching /api/health',
   'recording-audio': 'A recording plays back every guest\u2019s voice'
@@ -124,6 +125,7 @@ function create(deps) {
     var mon = group('Email and alerts');
     item(mon, 'resend-key', 'Email sending set up', has('RESEND_API_KEY') ? 'ok' : 'todo', 'Set RESEND_API_KEY.', { kind: 'auto' });
     check(mon, 'resend-domain', 'Resend \u2192 Domains \u2192 add the DNS records in hPanel until it says Verified.', opts.resendDomain === 'verified');
+    check(mon, 'supabase-smtp', 'Supabase\u2019s built-in email sends only a few sign-in emails an hour. Supabase \u2192 Authentication \u2192 Emails \u2192 SMTP Settings: host smtp.resend.com, port 465, user resend, password your Resend key, sender no-reply@seewhylive.online. See docs/EMAIL.md.');
     item(mon, 'alerts', 'Crash alerts sent to you', has('ERROR_ALERT_WEBHOOK') ? 'ok' : 'todo', 'Paste a Discord or Slack webhook link in Admin \u2192 Server keys \u2192 Alerts.', { kind: 'auto' });
     check(mon, 'uptime-monitor', 'A free monitor (UptimeRobot, Better Stack\u2026) on https://api.seewhylive.online/api/health every 5 minutes.');
     check(mon, 'supabase-leaked-pw', 'Supabase \u2192 Authentication \u2192 Passwords \u2192 turn on leaked-password protection.');
