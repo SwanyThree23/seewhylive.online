@@ -16,7 +16,15 @@ import { TourModal } from './design/ui.jsx';
 import { injectMotion } from './design/theme.js';
 
 /* Always-loaded: default tab + persistent overlays */
-import LiveRoomPage from './components/LiveRoomPage.jsx';
+// The live room is the biggest screen: loaded on its own, and fetched in the
+// background right after the first paint so opening a room stays instant.
+var loadLiveRoom = function() { return import('./components/LiveRoomPage.jsx'); };
+var LiveRoomPage = React.lazy(loadLiveRoom);
+if (typeof window !== 'undefined') {
+  var _warmRoom = function() { loadLiveRoom().catch(function() {}); };
+  if (window.requestIdleCallback) window.requestIdleCallback(_warmRoom, { timeout: 2500 }); else setTimeout(_warmRoom, 1200);
+}
+var ROOM_FALLBACK = <div data-testid="room-loading" style={{ minHeight: '60dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 14 }}>Opening the room…</div>;
 import Toasts from './components/Toasts.jsx';
 import { Toaster } from 'sonner';
 import SelectSheet from './components/SelectSheet.jsx';
@@ -1996,7 +2004,7 @@ export default function App() {
           ) : paidRoom.enabled && !paidUnlocked ? (
             <PaywallScreen priceCents={paidRoom.priceCents} onUnlock={onPpvUnlocked} addToast={addToast} />
           ) : (
-            <LiveRoomPage
+            <Suspense fallback={ROOM_FALLBACK}><LiveRoomPage
               socket={socketRef.current}
               guests={guests}
               chat={chat}
@@ -2018,7 +2026,7 @@ export default function App() {
               sessionEarningsCents={0}
               viewMode="stage"
               onLeave={function() { window.location.replace(window.location.origin + '/'); }}
-            />
+            /></Suspense>
           )}
         </ErrorBoundary>
         <Toasts toasts={toasts} />
@@ -2546,7 +2554,7 @@ export default function App() {
         )}
         {activeTab === 'room' && !followGate && !lockedDoor && (!paidRoom.enabled || paidUnlocked) && (
           <PullToRefresh onRefresh={refreshLiveRoomData}>
-          <LiveRoomPage
+          <Suspense fallback={ROOM_FALLBACK}><LiveRoomPage
             socket={socketRef.current}
             guests={guests}
             chat={chat}
@@ -2568,7 +2576,7 @@ export default function App() {
             sessionEarningsCents={sessionEarningsCents}
             onLeave={function() { leftRoomRef.current = true; setActiveTab('discover'); addToast('Left the room', 'info'); }}
             onMinimize={isPhone && isLive && role !== 'host' && role !== 'cohost' && miniAudioEnabled() ? function() { setActiveTab('discover'); } : null}
-          />
+          /></Suspense>
           </PullToRefresh>
         )}
         {activeTab === 'fades' && (

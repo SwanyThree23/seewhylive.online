@@ -7,6 +7,19 @@ import { captureCampaign } from './components/growth/track.js'
 import { installErrorReporter } from './errorReporter.js'
 
 installErrorReporter();
+// After a deploy, an open tab can ask for a screen file that no longer exists.
+// Reload once to get the new files (at most once a minute, so never a loop).
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', function(e) {
+    try {
+      var last = Number(sessionStorage.getItem('sw_chunk_reload') || 0);
+      if (Date.now() - last < 60000) return;
+      sessionStorage.setItem('sw_chunk_reload', String(Date.now()));
+    } catch (err) {}
+    if (e && e.preventDefault) e.preventDefault();
+    window.location.reload();
+  });
+}
 import PanelStandalonePage from './pages/PanelStandalonePage.jsx'
 import PanelEgressView from './pages/PanelEgressView.jsx'
 
