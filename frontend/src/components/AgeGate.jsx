@@ -162,7 +162,7 @@ export default function AgeGate({ role, onConfirm, minAge: minAgeProp, reason, m
               {checked && <span style={{ fontSize: 13, color: 'var(--bg)', fontWeight: 900, lineHeight: 1 }}>✓</span>}
             </div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: TEXT, lineHeight: 1.4 }}>
-              I confirm this is my real date of birth, that I am <strong style={{ color: 'var(--gold-ink)' }}>{minAge} or older</strong>, and I agree to SeeWhy LIVE's Terms of Service and Community Guidelines.
+              I confirm this is my real date of birth, that I am <strong style={{ color: 'var(--gold-ink)' }}>{minAge} or older</strong>, and I agree to SeeWhy LIVE's <a href="/legal.html#terms" target="_blank" rel="noopener noreferrer" onClick={function(e) { e.stopPropagation(); }} style={{ color: 'var(--gold-ink)' }}>Terms of Service</a> and <a href="/legal.html#guidelines" target="_blank" rel="noopener noreferrer" onClick={function(e) { e.stopPropagation(); }} style={{ color: 'var(--gold-ink)' }}>Community Guidelines</a>.
             </div>
           </div>}
 
