@@ -7429,6 +7429,36 @@ app.post('/api/age/verify-id', requireAuth, ageRateLimit, function(req, res) {
     res.status(502).json({ error: 'ID check could not be started' });
   });
 });
+// Urgent safety reports (possible minor, child exploitation, self-harm) go to
+// the admin's alert channel at once (Admin → Server keys → Alerts). Only the
+// category and where: no names, details or links to people. At most one a
+// minute; later ones say how many more came in.
+var _safetyAlertState = { at: 0, held: 0, timer: null };
+function _safetyAlertSend(text) {
+  var url = String(process.env.ERROR_ALERT_WEBHOOK || '').trim();
+  if (!/^https:\/\//.test(url)) return;
+  try { Promise.resolve(fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text, text: text }) })).catch(function() {}); } catch (e) { /* alerts never break reporting */ }
+}
+function _safetyAlert(label, inRoom) {
+  if (!/^https:\/\//.test(String(process.env.ERROR_ALERT_WEBHOOK || '').trim())) return;
+  var st = _safetyAlertState;
+  var t = Date.now();
+  if (t - st.at < 60000) {
+    // Held: when the minute is up, one message says how many more came in.
+    st.held++;
+    if (!st.timer) {
+      st.timer = setTimeout(function() {
+        var n = st.held;
+        st.held = 0; st.timer = null; st.at = Date.now();
+        if (n) _safetyAlertSend('🚩 ' + n + ' more urgent report' + (n === 1 ? '' : 's') + ' in the last minute. Open Admin → Reports on SeeWhy LIVE.');
+      }, Math.max(1000, 60000 - (t - st.at)));
+      if (st.timer.unref) st.timer.unref();
+    }
+    return;
+  }
+  st.at = t;
+  _safetyAlertSend('🚩 Urgent report: ' + label + (inRoom ? ' (in a live room)' : ' (on a profile)') + '. Open Admin → Reports on SeeWhy LIVE.');
+}
 // ── Safety API ──────────────────────────────────────────────────────────────
 var safetyReportLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many reports' } });
 // Report someone outside a room (a profile, a clip, a DM).
@@ -7439,6 +7469,7 @@ app.post('/api/safety/report', requireAuth, safetyReportLimit, function(req, res
   var r = safety.report({ reporterKey: uid, roomId: null, targetUserId: b.targetUserId, targetName: b.targetName, category: b.category, details: b.details, messageExcerpt: b.messageExcerpt });
   if (!r.ok) return res.status(r.reason === 'rate_limited' ? 429 : 400).json({ error: r.reason });
   if (r.escalate === 'flag_minor' && ages.flagMinor(String(b.targetUserId), 'reports', 'minor_safety reports').ok) _safetyRemove(null, String(b.targetUserId), 'age_check');
+  if (!r.duplicate && r.urgent) _safetyAlert(safetyLib.CATEGORIES[b.category].label, false);
   res.json({ ok: true, duplicate: !!r.duplicate });
 });
 app.get('/api/safety/categories', function(req, res) {
@@ -7447,7 +7478,12 @@ app.get('/api/safety/categories', function(req, res) {
 // Moderation queue (platform admins): urgent first.
 var _safetyAdmin = requireAuth.requireSiteOperator; // site-wide reports: not customer workspace owners
 app.get('/api/safety/reports', requireAuth, _safetyAdmin, function(req, res) {
-  res.json({ reports: safety.list(String(req.query.status || 'open'), parseInt(req.query.limit, 10) || 50) });
+  res.set('Cache-Control', 'no-store');
+  var list = safety.list(String(req.query.status || 'open'), parseInt(req.query.limit, 10) || 50).map(function(r) {
+    var c = safetyLib.CATEGORIES[r.category];
+    return Object.assign({}, r, { label: c ? c.label : r.category, roomPath: r.room_id ? _roomPath(r.room_id) : null });
+  });
+  res.json(Object.assign({ reports: list }, safety.counts()));
 });
 app.post('/api/safety/reports/:id/resolve', requireAuth, _safetyAdmin, function(req, res) {
   var action = String((req.body || {}).action || '');
@@ -9817,6 +9853,7 @@ io.on('connection', function(socket) {
     if (ack) ack({ ok: true, duplicate: !!r.duplicate });
     if (r.duplicate) return;
     var cat = safetyLib.CATEGORIES[data.category];
+    if (r.urgent) _safetyAlert(cat.label, true);
     _emitToRoomHosts(roomId, 'safety:report', { targetUserId: target, targetName: String(data.targetName || '').slice(0, 40), category: data.category, label: cat.label, urgent: r.urgent, reporters: r.distinctReporters });
     if (r.escalate === 'mute' && !safety.isMuted(roomId, target)) {
       safety.mute(roomId, target);
