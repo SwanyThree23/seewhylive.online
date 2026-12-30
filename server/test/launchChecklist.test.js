@@ -78,3 +78,13 @@ test('OBS over WHIP also counts as "OBS connected"', () => {
   const whip = fs.readFileSync(path.join(__dirname, '..', 'lib', 'whip.js'), 'utf8');
   assert.match(whip, /opts\.onPublish\(roomId\)/);
 });
+
+test('nginx: out of date, current, or not judged when unreadable', () => {
+  const Database2 = require('better-sqlite3');
+  const lib2 = require('../lib/launchChecklist');
+  const find2 = (r, id) => [].concat(...r.groups.map((g) => g.items)).find((i) => i.id === id);
+  const mk = (txt) => lib2.create({ db: new Database2(':memory:'), exists: () => false, readText: () => txt }).report({}, {});
+  assert.strictEqual(find2(mk('http { server { location / {} } }'), 'nginx').state, 'todo');
+  assert.strictEqual(find2(mk('proxy_cache_path /x keys_zone=hls_auth:2m; location /l/ { }'), 'nginx').state, 'ok');
+  assert.strictEqual(find2(mk(null), 'nginx'), undefined);
+});
