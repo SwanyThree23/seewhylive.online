@@ -4829,16 +4829,30 @@ function _keysAdmin(req, res, next) {
 }
 function _liveRoomCount() { var n = 0; rooms.forEach(function(r) { if (r && r.isLive) n++; }); return n; }
 app.get('/api/admin/server-keys', requireAuth, _keysAdmin, function(req, res) {
-  res.json({ keys: serverKeys.status(process.env), liveRooms: _liveRoomCount(), canRestart: process.env.pm_id !== undefined });
+  res.json({ keys: serverKeys.status(process.env), warnings: serverKeys.warnings(process.env), liveRooms: _liveRoomCount(), canRestart: process.env.pm_id !== undefined });
 });
 app.put('/api/admin/server-keys/:name', requireAuth, _keysLimit, _keysAdmin, function(req, res) {
-  try {
-    serverKeys.save(path.join(__dirname, '.env'), process.env, req.params.name, req.body && req.body.value);
+  var value = req.body && req.body.value;
+  // The Stripe secret key is checked with Stripe first (serverKeys.verify).
+  serverKeys.verify(req.params.name, value, fetch).then(function() {
+    serverKeys.save(path.join(__dirname, '.env'), process.env, req.params.name, value);
     logger.info('[server-keys] key set', { name: String(req.params.name).slice(0, 40), by: String(req.user.userId || req.user.id || '') });
-    res.json({ ok: true, keys: serverKeys.status(process.env) });
-  } catch (e) {
+    res.json({ ok: true, keys: serverKeys.status(process.env), warnings: serverKeys.warnings(process.env) });
+  }).catch(function(e) {
     res.status(e.status || 500).json({ error: e.status ? e.message : 'Could not save the key.' });
-  }
+  });
+});
+// The card form's Stripe publishable key, so it can change with the secret
+// key from Server keys (no rebuild). Not secret. Given only when it's from
+// the same mode as the secret key; configured: false lets the page fall back
+// to the key it was built with.
+app.get('/api/stripe/config', function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  var pk = String(process.env.STRIPE_PUBLISHABLE_KEY || '').trim();
+  if (!/^pk_(test|live)_[A-Za-z0-9]{20,250}$/.test(pk)) return res.json({ configured: false, publishableKey: '' });
+  var sk = serverKeys.stripeMode(String(process.env.STRIPE_SECRET_KEY || '').trim());
+  var ok = !sk || sk === serverKeys.stripeMode(pk);
+  res.json({ configured: true, publishableKey: ok ? pk : '', mode: serverKeys.stripeMode(pk) });
 });
 // Some features read their key when the server starts: a restart applies all.
 // Check connections: one harmless call per saved key (lib/connectionCheck.js).

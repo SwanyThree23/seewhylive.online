@@ -30,7 +30,7 @@ function KeyRow(props) {
     if (!String(value || '').trim()) { setMsg({ bad: true, text: 'Paste the key first.' }); return; }
     setBusy(true); setMsg(null);
     api('/api/admin/server-keys/' + k.name, { method: 'PUT', body: JSON.stringify({ value: value }) }).then(function(j) {
-      setBusy(false); setVal(''); setMsg({ text: 'Saved ✓' }); props.onSaved(j.keys);
+      setBusy(false); setVal(''); setMsg({ text: k.restart ? 'Saved ✓ It starts working after a restart (button at the bottom).' : 'Saved ✓' }); props.onSaved(j.keys, k, j.warnings);
     }, function(e) { setBusy(false); setMsg({ bad: true, text: e.message }); });
   };
   var paste = function() {
@@ -45,6 +45,7 @@ function KeyRow(props) {
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
         <strong style={{ fontSize: 15 }}>{k.label}</strong>
         <span data-testid="key-state" style={{ fontSize: 12, fontWeight: 700, color: k.set ? '#2E8B57' : 'var(--muted)' }}>{k.set ? '● Set' : '○ Not set'}</span>
+        {k.mode && <span data-testid="key-mode" style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, padding: '2px 8px', borderRadius: 999, color: k.mode === 'live' ? '#fff' : 'var(--text)', background: k.mode === 'live' ? '#C0392B' : 'rgba(var(--gold-rgb),.18)' }}>{k.mode === 'live' ? 'LIVE: REAL MONEY' : 'TEST MODE'}</span>}
       </div>
       <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>{k.what}. Get it at {k.where}.</div>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -273,7 +274,12 @@ export default function ServerKeysCard(props) {
   useEffect(load, []);
   // Live: refresh what's set every 20 s while this page is open (another admin or a deploy may change it).
   useEffect(function() { var t = setInterval(function() { api('/api/admin/server-keys').then(setData, function() {}); }, 20000); return function() { clearInterval(t); }; }, []);
-  var onSaved = function(keys) { setData(function(d) { return Object.assign({}, d, { keys: keys }); }); setSaved(true); setStamp(Date.now()); };
+  var [needsRestart, setNeedsRestart] = useState(false);
+  var onSaved = function(keys, k, warnings) {
+    setData(function(d) { return Object.assign({}, d, { keys: keys }, warnings ? { warnings: warnings } : {}); });
+    setSaved(true); setStamp(Date.now());
+    if (k && k.restart) setNeedsRestart(true);
+  };
 
   var restart = function(force) {
     setRestarting(true);
@@ -297,13 +303,23 @@ export default function ServerKeysCard(props) {
           Copy a key in the provider’s app, then tap <b>Paste</b>. It goes straight into the server’s settings and is never shown again, here or anywhere.
         </div>
       </div>
+      {(data.warnings || []).map(function(w) {
+        return <div key={w.id} role="alert" data-testid={'keys-warning-' + w.id} style={{ fontSize: 13, lineHeight: 1.5, color: '#C0392B', fontWeight: 600, border: '1px solid rgba(192,57,43,.5)', borderRadius: 10, padding: 10 }}>⚠️ {w.text}</div>;
+      })}
       <ConnectionsSummary stamp={stamp} />
-      {['AI', 'Email', 'Telegram', 'LiveKit', 'TURN'].map(function(g) {
+      {['AI', 'Email', 'Payments', 'Storage', 'Alerts', 'Telegram', 'LiveKit', 'TURN'].map(function(g) {
         var rows = data.keys.filter(function(k) { return (k.group || 'AI') === g && !k.public; });
         if (!rows.length) return null;
         return (
           <div key={g} data-testid={'group-' + g} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ fontSize: 11, letterSpacing: 1.5, fontWeight: 700, color: 'var(--gold)', marginTop: 6 }}>{g.toUpperCase()}</div>
+            {g === 'Payments' && <div data-testid="payments-help" style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>
+              Paste all three from the <b>same Stripe mode</b>: test keys for practice, live keys for real money. For live: in Stripe, turn off <b>Test mode</b> first.
+              Then in Stripe → Developers → Webhooks, add an endpoint for <b>https://api.seewhylive.online/api/stripe/webhook</b> with these events: checkout.session.completed, payment_intent.succeeded, invoice.paid, customer.subscription.updated, customer.subscription.deleted, charge.refunded, charge.dispute.created, charge.dispute.closed, identity.verification_session.verified. Paste that endpoint’s signing secret below.
+              Only the webhook records payments, so check it with <b>Check connections</b> after a restart.
+            </div>}
+            {g === 'Storage' && <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>Any S3-compatible storage (Backblaze B2, Cloudflare R2, Wasabi, AWS). Replays, recordings and backups go there instead of only this server’s disk.</div>}
+            {g === 'Alerts' && <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>A short message to your Discord or Slack when the server hits an error. Starts right away.</div>}
             {g === 'LiveKit' && <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>Stored safely for a future LiveKit room server. Nothing uses them yet, but Check connections tells you if they work.</div>}
             {g === 'TURN' && <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>Already set up automatically on every deploy. Only paste here to use a TURN server of your own; a wrong value stops viewers on strict networks from getting video.</div>}
             {rows.map(function(k) { return <KeyRow key={k.name} k={k} onSaved={onSaved} />; })}
@@ -314,7 +330,9 @@ export default function ServerKeysCard(props) {
       <KeyActivity />
       {saved && (
         <div data-testid="keys-apply" style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 10, borderTop: '1px solid rgba(var(--gold-rgb),.15)' }}>
-          <div style={{ fontSize: 13, lineHeight: 1.5 }}>New keys work right away. Restart only if something still says it isn’t switched on.</div>
+          <div data-testid="keys-apply-text" style={{ fontSize: 13, lineHeight: 1.5, fontWeight: needsRestart ? 700 : 400 }}>{needsRestart
+            ? 'Stripe and storage keys start working after a restart. Tap the button below (live shows drop for about 20 seconds), then tap Check connections.'
+            : 'New keys work right away. Restart only if something still says it isn’t switched on.'}</div>
           {data.canRestart
             ? <button data-testid="keys-restart" disabled={restarting} style={btn(true)} onClick={function() { restart(false); }}>{restarting ? 'Restarting…' : 'Apply now (restart server)'}</button>
             : <div style={{ fontSize: 12, color: 'var(--muted)' }}>They’ll start after the next deploy.</div>}

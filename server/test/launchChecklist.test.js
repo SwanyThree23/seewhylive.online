@@ -13,7 +13,7 @@ test('live payments are a warning until an admin says they are on purpose', () =
   let r = L.report({}, { stripeMode: 'live' });
   assert.strictEqual(find(r, 'stripe-mode').state, 'warn');
   assert.ok(r.warnings >= 1);
-  assert.match(find(r, 'stripe-mode').how, /sk_test_/);
+  assert.match(find(r, 'stripe-mode').how, /Server keys \u2192 Payments|Server keys → Payments/);
   L.setCheck('live-payments-ok', true, 'Admin');
   r = L.report({}, { stripeMode: 'live' });
   assert.strictEqual(find(r, 'stripe-mode').state, 'ok');

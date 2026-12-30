@@ -16,7 +16,8 @@ test('cleans phone paste junk; checks the shape per provider', function() {
   assert.ok(sk.check('RESEND_API_KEY', 're_' + 'C'.repeat(20)));
   assert.ok(sk.check('ELEVENLABS_API_KEY', 'sk_' + 'd'.repeat(40)));
   assert.throws(function() { sk.check('JWT_SECRET', 'x'.repeat(40)); }, /can.t be set here/);
-  assert.throws(function() { sk.check('STRIPE_SECRET_KEY', 'sk_live_' + 'x'.repeat(40)); }, /can.t be set here/);
+  assert.throws(function() { sk.check('SUPABASE_SERVICE_ROLE_KEY', 'x'.repeat(40)); }, /can.t be set here/);
+  assert.throws(function() { sk.check('VAULT_SECRET', 'x'.repeat(40)); }, /can.t be set here/);
   assert.throws(function() { sk.check('RESEND_API_KEY', 're_abc\nJWT_SECRET=evil'); }, /doesn.t look like/);
   assert.throws(function() { sk.check('RESEND_API_KEY', ''); }, /Paste the key first/);
 });
@@ -40,7 +41,7 @@ test('save replaces the line (and duplicates), keeps the rest, mode 600, sets th
   assert.match(fs.readFileSync(f, 'utf8'), /JWT_SECRET=keep\nRESEND_API_KEY=re_Q+\n$/);
   var st = sk.status(env);
   assert.deepStrictEqual(st.slice(0, 4).map(function(k) { return [k.name, k.set]; }), [['OPENROUTER_API_KEY', true], ['OPENAI_API_KEY', false], ['ELEVENLABS_API_KEY', false], ['RESEND_API_KEY', true]]);
-  assert.deepStrictEqual(st.slice(4).map(function(k) { return k.name; }), ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_USERNAME', 'LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'TURN_URL', 'TURN_SECRET', 'TURN_USERNAME', 'TURN_CREDENTIAL', 'TTS_VOICE']);
+  assert.deepStrictEqual(st.slice(4).map(function(k) { return k.name; }), ['STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_ENDPOINT', 'S3_REGION', 'ERROR_ALERT_WEBHOOK', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_USERNAME', 'LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'TURN_URL', 'TURN_SECRET', 'TURN_USERNAME', 'TURN_CREDENTIAL', 'TTS_VOICE']);
   assert.ok(JSON.stringify(st).indexOf(OR) === -1, 'status never carries a value');
   assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['.env'], 'no temp file left');
 });
@@ -64,5 +65,4 @@ test('Telegram bot can be set from the phone; wrong shapes are refused', functio
   assert.strictEqual(sk.check('TELEGRAM_BOT_USERNAME', 'MyShowBot').value, 'MyShowBot');
   assert.throws(function() { sk.check('TELEGRAM_BOT_TOKEN', 'not-a-token'); }, /look like/);
   assert.throws(function() { sk.check('TELEGRAM_BOT_USERNAME', '@nobotname'); }, /look like/);
-  assert.throws(function() { sk.check('STRIPE_SECRET_KEY', 'x'); }, /can\u2019t be set here|can’t be set here/);
 });

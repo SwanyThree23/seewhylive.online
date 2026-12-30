@@ -6,7 +6,12 @@
 // the page only learns whether each one is set.
 //
 // Only the names below can be written, so this can't change JWT_SECRET,
-// Stripe, database or deploy settings.
+// database or deploy settings. Stripe keys can be written, but a secret key
+// is first checked with Stripe (verify below), and the three Stripe keys
+// must come from the same mode (test or live): status() warns when they don't.
+//
+// restart: true marks keys a running server only reads when it starts
+// (the Stripe client and the object store are made once).
 
 var fs = require('fs');
 var path = require('path');
@@ -16,6 +21,20 @@ var KEYS = [
   { group: 'AI', name: 'OPENAI_API_KEY', label: 'OpenAI', what: 'voice typing, read-aloud voices, replay transcripts', where: 'platform.openai.com → API keys', re: /^sk-[A-Za-z0-9_-]{20,300}$/, example: 'sk-…' },
   { group: 'AI', name: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', what: 'song audio in Remix Studio', where: 'elevenlabs.io → Developers → API keys', re: /^(sk_)?[A-Za-z0-9]{20,100}$/, example: 'sk_…' },
   { group: 'Email', name: 'RESEND_API_KEY', label: 'Resend', what: 'emails: sign-in codes, invites, receipts', where: 'resend.com → API Keys', re: /^re_[A-Za-z0-9_]{10,200}$/, example: 're_…' },
+  // Payments: all three from the same Stripe mode. The publishable key isn't
+  // secret (browsers get it from GET /api/stripe/config), but it lives here so
+  // all three change together.
+  { group: 'Payments', name: 'STRIPE_SECRET_KEY', label: 'Stripe secret key', what: 'takes payments and pays creators; checked with Stripe before it\u2019s saved', where: 'dashboard.stripe.com → Developers → API keys → Secret key', re: /^(sk|rk)_(test|live)_[A-Za-z0-9]{20,250}$/, example: 'sk_live_… or sk_test_…', restart: true, stripe: true },
+  { group: 'Payments', name: 'STRIPE_PUBLISHABLE_KEY', label: 'Stripe publishable key', what: 'shows the card form in the browser (not secret)', where: 'dashboard.stripe.com → Developers → API keys → Publishable key', re: /^pk_(test|live)_[A-Za-z0-9]{20,250}$/, example: 'pk_live_… or pk_test_…', stripe: true },
+  { group: 'Payments', name: 'STRIPE_WEBHOOK_SECRET', label: 'Stripe webhook signing secret', what: 'lets the server trust Stripe\u2019s payment messages; without the right one, payments aren\u2019t recorded', where: 'dashboard.stripe.com → Developers → Webhooks → your endpoint → Signing secret', re: /^whsec_[A-Za-z0-9+\/=]{20,200}$/, example: 'whsec_…' },
+  // Storage: S3-compatible (lib/objectStore.js) for replays, recordings and backups.
+  { group: 'Storage', name: 'S3_BUCKET', label: 'Bucket name', what: 'the bucket replays, recordings and backups go to', where: 'your storage provider → Buckets', re: /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, example: 'seewhy-replays', restart: true },
+  { group: 'Storage', name: 'S3_ACCESS_KEY_ID', label: 'Access key ID', what: 'the storage key\u2019s ID', where: 'your storage provider → API keys / Application keys', re: /^[A-Za-z0-9]{12,128}$/, example: 'letters and numbers', restart: true },
+  { group: 'Storage', name: 'S3_SECRET_ACCESS_KEY', label: 'Secret access key', what: 'the storage key\u2019s secret, shown once when you make the key', where: 'your storage provider → API keys / Application keys', re: /^[A-Za-z0-9+\/=_-]{20,128}$/, example: 'shown once by your provider', restart: true },
+  { group: 'Storage', name: 'S3_ENDPOINT', label: 'Endpoint address', what: 'needed for every provider except AWS (Backblaze B2, Cloudflare R2, Wasabi…)', where: 'your bucket\u2019s details page (the S3 endpoint)', re: /^https:\/\/[A-Za-z0-9.-]+(:\d{2,5})?$/, example: 'https://s3.us-west-004.backblazeb2.com', restart: true, trim: /\/+$/ },
+  { group: 'Storage', name: 'S3_REGION', label: 'Region', what: 'the bucket\u2019s region (Cloudflare R2: auto); leave empty for us-east-1', where: 'your bucket\u2019s details page', re: /^[a-z0-9-]{2,32}$/, example: 'us-west-004 or auto', restart: true },
+  // Alerts: lib/errorTracker.js reads it at each alert, so no restart.
+  { group: 'Alerts', name: 'ERROR_ALERT_WEBHOOK', label: 'Crash alerts webhook', what: 'a Discord or Slack channel that gets a short message when the server hits an error (at most one a minute)', where: 'Discord: channel → Edit → Integrations → Webhooks → Copy URL. Slack: an Incoming Webhook URL', re: /^https:\/\/((canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d{5,30}\/[A-Za-z0-9_-]{20,200}|hooks\.slack\.com\/services\/[A-Za-z0-9]{5,20}\/[A-Za-z0-9]{5,20}\/[A-Za-z0-9]{10,60})$/, example: 'https://discord.com/api/webhooks/…' },
   { group: 'Telegram', name: 'TELEGRAM_BOT_TOKEN', label: 'Telegram bot token', what: 'go-live posts to your Telegram channels, fan alerts (restart after saving)', where: 'Telegram app → @BotFather → /newbot', re: /^\d{5,15}:[A-Za-z0-9_-]{30,60}$/, example: 'numbers:letters' },
   { group: 'Telegram', name: 'TELEGRAM_BOT_USERNAME', label: 'Telegram bot username', what: 'the bot’s @name, for “open in Telegram” links', where: 'the username you gave @BotFather (without @)', re: /^[A-Za-z][A-Za-z0-9_]{2,30}bot$/i, example: 'MyShowBot' },
   // LiveKit: stored for a future LiveKit room server. Nothing reads these yet.
@@ -51,9 +70,28 @@ function status(env) {
   return KEYS.concat(SETTINGS).map(function(k) {
     var v = String((env && env[k.name]) || '').trim();
     var row = { group: k.group, name: k.name, label: k.label, what: k.what, where: k.where, example: k.example, set: !!v };
+    if (k.restart) row.restart = true;
+    // The mode is the key's public prefix (sk_live_, pk_test_…), never the key.
+    if (k.stripe && v) row.mode = stripeMode(v);
     if (k.public) { row.public = true; row.value = v || k.fallback; }
     return row;
   });
+}
+
+function stripeMode(v) {
+  var m = /^(?:sk|rk|pk)_(test|live)_/.exec(String(v || ''));
+  return m ? m[1] : null;
+}
+
+// Things to fix that the page should show above the keys (fixed sentences only).
+function warnings(env) {
+  env = env || {};
+  var out = [];
+  var sk = stripeMode(String(env.STRIPE_SECRET_KEY || '').trim());
+  var pk = stripeMode(String(env.STRIPE_PUBLISHABLE_KEY || '').trim());
+  if (sk && pk && sk !== pk) out.push({ id: 'stripe-mode', text: 'Your Stripe secret key is ' + sk.toUpperCase() + ' but the publishable key is ' + pk.toUpperCase() + '. Card payments won\u2019t work until both come from the same mode. Paste the ' + sk + ' publishable key (or switch the secret key back).' });
+  if (sk && !pk) out.push({ id: 'stripe-pk', text: 'Paste the Stripe publishable key from the same mode (' + sk + ') so the card form matches.' });
+  return out;
 }
 
 // Validate without saving: { name, value } (cleaned) or throws 400.
@@ -61,9 +99,34 @@ function check(name, raw) {
   var k = BY_NAME[String(name || '')];
   if (!k) throw err(400, 'That key can\u2019t be set here.');
   var v = clean(raw);
+  if (k.trim) v = v.replace(k.trim, '');
   if (!v) throw err(400, 'Paste the key first.');
   if (!k.re.test(v)) throw err(400, k.public ? 'Pick one of: ' + VOICES.join(', ') + '.' : 'That doesn\u2019t look like ' + (/^[AEIOU]/.test(k.label) ? 'an ' : 'a ') + k.label + (/ (key|secret|URL|address)$/i.test(k.label) ? '' : ' key') + ' (it should look like ' + k.example + '). Copy it again from ' + k.where + '.');
   return { name: k.name, value: v };
+}
+
+// Before saving: ask the provider whether the key works, so a typo can't
+// switch payments off. Resolves when it's fine; rejects with a 400 to show.
+// Only the Stripe secret key is checked here; the reply is never returned.
+function verify(name, raw, doFetch) {
+  var c;
+  try { c = check(name, raw); } catch (e) { return Promise.reject(e); }
+  if (c.name !== 'STRIPE_SECRET_KEY') return Promise.resolve(c);
+  var ctl = new AbortController();
+  var t = setTimeout(function() { ctl.abort(); }, 8000);
+  return Promise.resolve().then(function() {
+    return doFetch('https://api.stripe.com/v1/balance', { headers: { Authorization: 'Bearer ' + c.value }, signal: ctl.signal });
+  }).then(function(r) {
+    clearTimeout(t);
+    if (r.status >= 200 && r.status < 300) return c;
+    if (r.status === 401) throw err(400, 'Stripe refused this key. Copy it again from Stripe → Developers → API keys. Nothing was changed.');
+    if (r.status === 403) throw err(400, 'This restricted key can\u2019t read your Stripe account. Use the standard secret key. Nothing was changed.');
+    throw err(400, 'Stripe answered with an error (' + r.status + '). Try again shortly. Nothing was changed.');
+  }, function(e) {
+    clearTimeout(t);
+    if (e && e.status) throw e;
+    throw err(400, 'Couldn\u2019t reach Stripe to check the key. Try again shortly. Nothing was changed.');
+  });
 }
 
 // Replace NAME=… (or append it) in the .env text, keeping everything else.
@@ -101,4 +164,4 @@ function save(envPath, env, name, raw) {
   return { name: c.name, set: true };
 }
 
-module.exports = { KEYS: KEYS, SETTINGS: SETTINGS, VOICES: VOICES, clean: clean, check: check, status: status, upsertLine: upsertLine, save: save };
+module.exports = { KEYS: KEYS, SETTINGS: SETTINGS, VOICES: VOICES, clean: clean, check: check, verify: verify, status: status, warnings: warnings, stripeMode: stripeMode, upsertLine: upsertLine, save: save };
