@@ -298,7 +298,7 @@ export default function ServerKeysCard(props) {
         </div>
       </div>
       <ConnectionsSummary stamp={stamp} />
-      {['AI', 'Email', 'Telegram', 'Alerts', 'LiveKit', 'TURN'].map(function(g) {
+      {['AI', 'Email', 'Telegram', 'LiveKit', 'TURN'].map(function(g) {
         var rows = data.keys.filter(function(k) { return (k.group || 'AI') === g && !k.public; });
         if (!rows.length) return null;
         return (
