@@ -16,7 +16,7 @@ var STEPS = [
   'On this phone (or computer): tap Open my room, then Go live with your camera on.',
   'On the second phone: turn Wi\u2011Fi off so it uses mobile data, then scan the code or tap the link under it.',
   'On the second phone: tap Raise hand. On this phone: bring them on stage with their camera.',
-  'Talk for a minute. On the second phone, the 🩺 Room check should say every camera is coming through, with sound. Tap Copy results to keep a record.',
+  'Talk for a minute. On this phone, tap 🩺 (Room check) at the top of the room: it should say every camera is coming through, with sound. Tap Copy results to keep a record.',
   'When "Two or more cameras on one stage" turns green, tap Mark done above.'
 ];
 
