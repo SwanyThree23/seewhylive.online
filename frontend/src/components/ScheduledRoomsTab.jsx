@@ -156,10 +156,16 @@ export default function ScheduledRoomsTab({ addToast }) {
                   <div style={{ fontFamily: fM, fontSize: 7, color: MUTED }}>
                     {(ev.rsvp_count || 0) > 0 ? (ev.rsvp_count) + ' going' : 'Be the first to RSVP'}
                   </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                  <a href={'/api/schedule/' + encodeURIComponent(ev.id) + '/calendar.ics'} download="show.ics" data-testid="sched-ics" aria-label={'Add ' + (ev.title || 'this show') + ' to your calendar'}
+                    style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, border: '1px solid rgba(var(--ink-rgb),.15)', borderRadius: 8, padding: '6px 10px', color: TEXT, fontFamily: fU, fontWeight: 700, fontSize: 12, textDecoration: 'none' }}>
+                    📅 Calendar
+                  </a>
                   <button onClick={function() { handleRsvp(ev.id); }} disabled={isBusy}
                     style={{ background: isRsvpd ? 'rgba(var(--gold-rgb),.25)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (isRsvpd ? 'rgba(var(--gold-rgb),.6)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 8, padding: '6px 14px', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 11, letterSpacing: 1.5, cursor: isBusy ? 'not-allowed' : 'pointer', opacity: isBusy ? 0.6 : 1 }}>
                     {isBusy ? '...' : isRsvpd ? '✓ GOING' : 'RSVP'}
                   </button>
+                  </div>
                 </div>
               </div>
             );

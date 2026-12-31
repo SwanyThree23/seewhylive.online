@@ -4199,6 +4199,31 @@ app.delete('/api/schedule/:id/rsvp', requireAuth, function(req, res) {
   } catch(e) { return res.status(500).json({ error: 'Server error' }); }
 });
 
+// GET /api/schedule/week.ics?days=7 — the creator's own shows as a calendar file.
+app.get('/api/schedule/week.ics', requireAuth, function(req, res) {
+  try {
+    var ics = require('./lib/icsCal');
+    var days = Math.max(1, Math.min(31, Math.floor(Number(req.query.days) || 7)));
+    var rows = db.prepare('SELECT id, title, desc, scheduled_at FROM schedules WHERE creator_id = ? ORDER BY scheduled_at ASC LIMIT 200').all(req.user.id);
+    res.set('Content-Type', 'text/calendar; charset=utf-8');
+    res.set('Content-Disposition', 'attachment; filename="my-shows.ics"');
+    res.set('Cache-Control', 'no-store');
+    return res.send(ics.build(ics.week(rows, days), { name: 'My SeeWhy LIVE shows' }));
+  } catch (e) { logger.error('[schedule/week.ics] ' + e.message); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// GET /api/schedule/:id/calendar.ics — one upcoming public show, for viewers.
+app.get('/api/schedule/:id/calendar.ics', function(req, res) {
+  try {
+    var ics = require('./lib/icsCal');
+    var row = db.prepare('SELECT id, title, desc, scheduled_at FROM schedules WHERE id = ? AND scheduled_at > ?').get(String(req.params.id), Math.floor(Date.now() / 1000) - 3600);
+    if (!row) return res.status(404).json({ error: 'That show isn\'t scheduled any more' });
+    res.set('Content-Type', 'text/calendar; charset=utf-8');
+    res.set('Content-Disposition', 'attachment; filename="show.ics"');
+    return res.send(ics.build([row], { name: String(row.title || 'Live show').slice(0, 100) }));
+  } catch (e) { logger.error('[schedule/calendar.ics] ' + e.message); return res.status(500).json({ error: 'Server error' }); }
+});
+
 // GET /api/schedule/public  — public event list (no auth) with RSVP counts
 app.get('/api/schedule/public', function(req, res) {
   try {
