@@ -7508,6 +7508,19 @@ var _supportName = function(req) { var n = String((req.body && req.body.name) ||
 var _supportErr = { sign_in: [401, 'Sign in first'], subject: [400, 'Add a short subject (3+ characters)'], body: [400, 'Tell us a bit more (10+ characters)'],
   too_many_open: [429, 'You have 5 open messages. Wait for a reply or close one first.'], rate_limited: [429, 'That is a lot of messages today. Try again tomorrow.'], not_found: [404, 'Not found'], version: [400, 'Unknown version'] };
 var _supportFail = function(res, reason) { var e = _supportErr[reason] || [400, 'Could not do that']; return res.status(e[0]).json({ error: e[1], reason: reason }); };
+// A new support message pings the alert webhook (Admin > Server keys > Alerts):
+// the topic only, never who wrote or what. At most one ping per 10 minutes;
+// the next one says how many more came in.
+var _supportAlertState = { at: 0, held: 0 };
+function _supportAlert(topicLabel) {
+  if (!/^https:\/\//.test(String(process.env.ERROR_ALERT_WEBHOOK || '').trim())) return;
+  var text = require('./lib/supportInbox').alertFor(_supportAlertState, topicLabel, Date.now());
+  if (text) _safetyAlertSend(text);
+}
+app.get('/api/support/unread', requireAuth, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ unread: supportInbox.mine(_ageUserId(req)).filter(function(t) { return t.unread; }).length });
+});
 app.get('/api/support/topics', function(req, res) {
   var t = require('./lib/supportInbox').TOPICS;
   res.json(Object.keys(t).map(function(k) { return { id: k, label: t[k] }; }));
@@ -7515,6 +7528,7 @@ app.get('/api/support/topics', function(req, res) {
 app.post('/api/support/tickets', requireAuth, function(req, res) {
   var r = supportInbox.create({ id: _ageUserId(req), name: _supportName(req) }, req.body || {});
   if (!r.ok) return _supportFail(res, r.reason);
+  _supportAlert(r.topicLabel);
   res.json({ ok: true, id: r.id });
 });
 app.get('/api/support/tickets', requireAuth, function(req, res) {

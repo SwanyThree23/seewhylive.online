@@ -3042,7 +3042,7 @@ export default function App() {
       </div>
       </Suspense>
       </ErrorBoundary>
-      {activeTab !== 'room' && <LegalFooter onSupport={function() { setActiveTab('support'); }} />}
+      {activeTab !== 'room' && <LegalFooter tab={activeTab} onSupport={function() { setActiveTab('support'); }} />}
       </main>
 
       {showWhatsNew && !streamRecap && (
