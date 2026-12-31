@@ -2393,6 +2393,14 @@ app.get('/api/status', function(req, res) {
   res.set('Access-Control-Allow-Origin', '*');
   res.json(_statusCache.body);
 });
+// Past incidents (90 days) and monthly uptime for the status page's History.
+var _statusHistCache = null;
+app.get('/api/status/history', function(req, res) {
+  if (!_statusHistCache || Date.now() - _statusHistCache.at > 60000) _statusHistCache = { at: Date.now(), body: statusMonitor.history() };
+  res.set('Cache-Control', 'public, max-age=60');
+  res.set('Access-Control-Allow-Origin', '*');
+  res.json(_statusHistCache.body);
+});
 app.get('/status', function(req, res) {
   var f = path.join(__dirname, '..', 'frontend', 'dist', 'status.html');
   if (!fs.existsSync(f)) return res.status(503).type('text/plain').send('status page not built');
@@ -2432,12 +2440,12 @@ app.get('/api/admin/status/incidents', requireAuth, function(req, res) {
 });
 app.post('/api/admin/status/incidents', requireAuth, express.json({ limit: '16kb' }), function(req, res) {
   if (!_adminOnly(req, res)) return;
-  try { var i = statusMonitor.createIncident(req.body || {}); _statusCache = null; res.json({ ok: true, incident: i }); }
+  try { var i = statusMonitor.createIncident(req.body || {}); _statusCache = null; _statusHistCache = null; res.json({ ok: true, incident: i }); }
   catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Couldn’t save that.' }); }
 });
 app.post('/api/admin/status/incidents/:id', requireAuth, express.json({ limit: '16kb' }), function(req, res) {
   if (!_adminOnly(req, res)) return;
-  try { var i = statusMonitor.updateIncident(req.params.id, req.body || {}); _statusCache = null; res.json({ ok: true, incident: i }); }
+  try { var i = statusMonitor.updateIncident(req.params.id, req.body || {}); _statusCache = null; _statusHistCache = null; res.json({ ok: true, incident: i }); }
   catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Couldn’t save that.' }); }
 });
 
@@ -7556,6 +7564,11 @@ app.post('/api/support/tickets/:id/reply', requireAuth, function(req, res) {
 app.get('/api/admin/support', requireAuth, requireAuth.requireSiteOperator, function(req, res) {
   res.set('Cache-Control', 'no-store');
   res.json(Object.assign({ tickets: supportInbox.list(String(req.query.status || 'open'), req.query.limit) }, { counts: supportInbox.counts() }));
+});
+// Admin inbox badge: tickets with something new the team hasn't opened, and how many are waiting.
+app.get('/api/admin/support/unread', requireAuth, requireAuth.requireSiteOperator, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ unread: supportInbox.unreadForTeam(), waiting: supportInbox.counts().open });
 });
 app.get('/api/admin/support/:id', requireAuth, requireAuth.requireSiteOperator, function(req, res) {
   res.set('Cache-Control', 'no-store');

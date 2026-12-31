@@ -35,6 +35,8 @@
     #tip{position:fixed;pointer-events:none;background:var(--text);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:6px;display:none;z-index:9;white-space:nowrap}
     details summary{cursor:pointer;font-size:13px;color:var(--muted)}
     table{border-collapse:collapse;font-size:12px;width:100%}td,th{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line)}
+    .month h3{margin:6px 0 2px;font-size:15px}.ups{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}.ups b{color:var(--text)}
+    .hinc{border-top:1px solid var(--line);padding-top:8px;margin-top:6px}
   </style>
 </head>
 <body>
@@ -45,6 +47,10 @@
     <div class="card" id="components"><span class="muted">Loading…</span></div>
     <div class="legend" aria-hidden="true"><span><i style="background:var(--good)"></i>No problems</span><span><i style="background:var(--warn)"></i>Under 99.9% up</span><span><i style="background:var(--serious)"></i>Under 99%</span><span><i style="background:var(--crit)"></i>Under 95%</span><span><i style="background:var(--none)"></i>No data</span></div>
     <div class="muted" id="updated"></div>
+    <section class="card" id="history" aria-labelledby="hist-h">
+      <div class="row"><h2 id="hist-h" style="margin:0;font-size:17px">History</h2><span class="muted">Last 90 days</span></div>
+      <div id="history-body"><span class="muted">Loading…</span></div>
+    </section>
     <div id="tip" role="tooltip"></div>
   </main>
   <script type="module" src="/src/status/main.js"></script>

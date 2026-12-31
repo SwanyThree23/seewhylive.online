@@ -91,3 +91,39 @@ test('account deletion removes their support messages and replies, not other peo
   assert.strictEqual(m.db.prepare('SELECT COUNT(*) AS n FROM support_messages').get().n, 1);
   assert.strictEqual(s.mine('u2').length, 1);
 });
+
+test('team inbox badge: new messages count until the team opens or answers them; list shows the latest message', function () {
+  var m = mk(), s = support.init(m.db, { now: m.clock.now });
+  var a = s.create({ id: 'u1', name: 'Ana' }, { topic: 'bug', subject: 'Camera black', body: 'My camera shows black on the stage.' });
+  s.create({ id: 'u2', name: 'Ben' }, { topic: 'payments', subject: 'Payout', body: 'When does my payout arrive please?' });
+  assert.strictEqual(s.unreadForTeam(), 2);
+  var row = s.list('open').filter(function (t) { return t.id === a.id; })[0];
+  assert.strictEqual(row.unread, true);
+  assert.deepStrictEqual([row.last.author, row.last.body], ['user', 'My camera shows black on the stage.']);
+  assert.strictEqual(row.unread_team, undefined);
+  s.readAny(a.id);
+  assert.strictEqual(s.unreadForTeam(), 1, 'opening it clears it');
+  assert.ok(s.replyAsUser('u1', a.id, 'Still black after a refresh').ok);
+  assert.strictEqual(s.unreadForTeam(), 2, 'their reply makes it new again');
+  assert.ok(s.replyAsTeam(a.id, 'Try allowing the camera in Settings.').ok);
+  assert.strictEqual(s.unreadForTeam(), 1, 'answering clears it');
+  assert.strictEqual(s.list('answered')[0].last.author, 'team');
+});
+
+test('an older inbox table gets the new column without losing tickets', function () {
+  var db = new Database(':memory:');
+  db.exec("CREATE TABLE support_tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, user_name TEXT, topic TEXT NOT NULL, subject TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, unread_user INTEGER NOT NULL DEFAULT 0)");
+  db.exec("CREATE TABLE support_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_id INTEGER NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)");
+  db.exec("INSERT INTO support_tickets (user_id, topic, subject, status, created_at, updated_at) VALUES ('u1','bug','Old one','open',1,1), ('u2','bug','Answered one','answered',1,1), ('u3','bug','Closed one','closed',1,1)");
+  db.exec("INSERT INTO support_messages (ticket_id, author, body, created_at) VALUES (1,'user','help please',1), (2,'user','help please',1), (2,'team','done',2), (3,'user','help please',1)");
+  var s = support.init(db, { now: function () { return 3; } });
+  assert.strictEqual(s.list('open')[0].subject, 'Old one');
+  assert.strictEqual(s.unreadForTeam(), 1, 'only the one waiting on the team counts as new');
+  assert.strictEqual(s.list('answered')[0].unread, false);
+});
+
+test('wiring: the admin unread route is declared before the :id route and is operator-only', function () {
+  var src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.js'), 'utf8');
+  var u = src.indexOf("app.get('/api/admin/support/unread', requireAuth, requireAuth.requireSiteOperator");
+  assert.ok(u > 0 && u < src.indexOf("app.get('/api/admin/support/:id'"));
+});

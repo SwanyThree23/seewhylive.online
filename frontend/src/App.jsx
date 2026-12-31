@@ -672,6 +672,23 @@ export default function App() {
   var [auraMessages, setAuraMessages] = useState([]);
   var [auraUnread, setAuraUnread] = useState(0);
   var [dmUnread, setDmUnread] = useState(0);
+  // Admin inbox badge: support messages the team hasn't opened (/api/admin/support/unread).
+  var [adminInbox, setAdminInbox] = useState(0);
+  useEffect(function() {
+    if (role !== 'admin' && role !== 'owner') { setAdminInbox(0); return; }
+    var stop = false;
+    var check = function() {
+      var tok = ''; try { tok = localStorage.getItem('sw_token') || ''; } catch (e) {}
+      if (!tok || document.hidden) return;
+      fetch('/api/admin/support/unread', { headers: { Authorization: 'Bearer ' + tok } }).then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(j) { if (!stop && j) setAdminInbox(j.unread || 0); }).catch(function() {});
+    };
+    check();
+    var id = setInterval(check, 120000);
+    window.addEventListener('sw-admin-inbox', check);
+    document.addEventListener('visibilitychange', check);
+    return function() { stop = true; clearInterval(id); window.removeEventListener('sw-admin-inbox', check); document.removeEventListener('visibilitychange', check); };
+  }, [role]);
   var [sessionEarningsCents, setSessionEarningsCents] = useState(0);
   var [streamRecap, setStreamRecap] = useState(null);
   var [streamGoal, setStreamGoal] = useState(function() {
@@ -2491,6 +2508,7 @@ export default function App() {
                             style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', borderRadius: 10, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 13, textAlign: 'left',
                               background: on ? 'rgba(var(--gold-rgb),.16)' : 'var(--card)', color: on ? 'var(--gold-ink)' : 'var(--text)', fontWeight: on ? 700 : 500, border: '1px solid ' + (on ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.08)') }}>
                             <Icon name={tab.glyph} size={16} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tab.label}</span>
+                            {tab.id === 'admin-dash' && adminInbox > 0 && <span data-testid="admin-inbox-badge" aria-label={adminInbox + ' new support messages'} style={{ marginLeft: 'auto', background: '#FF1A3C', color: '#fff', borderRadius: 999, minWidth: 18, height: 18, padding: '0 5px', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{adminInbox > 9 ? '9+' : adminInbox}</span>}
                           </button>
                         );
                       })}
@@ -2508,6 +2526,9 @@ export default function App() {
                     style={{ position: 'relative', flexShrink: 0, padding: '6px 12px', borderRadius: 10, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 13, whiteSpace: 'nowrap',
                       background: on ? 'rgba(var(--gold-rgb),.16)' : 'transparent', color: on ? 'var(--gold-ink)' : 'var(--muted)', fontWeight: on ? 700 : 500, border: 'none' }}>
                     <Icon name={tab.glyph} size={15} style={{ marginRight: 6, display: 'inline-block', verticalAlign: '-2px' }} />{tab.label}
+                    {tab.id === 'admin-dash' && adminInbox > 0 && (
+                      <span data-testid="admin-inbox-pill-badge" aria-label={adminInbox + ' new support messages'} style={{ position: 'absolute', top: 0, right: 0, background: '#FF1A3C', color: '#fff', borderRadius: 999, minWidth: 14, height: 14, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{adminInbox > 9 ? '9+' : adminInbox}</span>
+                    )}
                     {tab.id === 'aura' && auraUnread > 0 && (
                       <span style={{ position: 'absolute', top: 0, right: 0, background: '#FF1A3C', color: '#fff', borderRadius: 999, minWidth: 14, height: 14, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {auraUnread > 9 ? '9+' : auraUnread}
@@ -3055,7 +3076,7 @@ export default function App() {
       </Suspense>
       </ErrorBoundary>
       <ShowReadyCard data={streamRecap ? null : showReady} onClose={function() { setShowReady(null); }} onOpen={function() { setShowReady(null); setActiveTab('remix'); }} />
-      {activeTab !== 'room' && <LegalFooter tab={activeTab} onSupport={function() { setActiveTab('support'); }} />}
+      {activeTab !== 'room' && <LegalFooter tab={activeTab} onSupport={function() { setActiveTab('support'); }} adminInbox={adminInbox} onInbox={function() { try { sessionStorage.setItem('sw_admin_focus', 'support'); } catch (e) {} setActiveTab('admin-dash'); window.dispatchEvent(new Event('sw-admin-focus')); }} />}
       </main>
 
       {showWhatsNew && !streamRecap && (
@@ -3187,7 +3208,7 @@ export default function App() {
           <MiniAudioPlayer roomId={APP_ID} title={streamInfo.title || initialStreamTitle || 'Live room'}
             onOpen={function() { setActiveTab('room'); }} onDismiss={function() { setMiniAudio(false); }} />
         )}
-        <MobileNavBar role={role} activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} onSelectRoot={STORE ? function(root) { if (root === 'room' && !isLive && handleGoLive) { handleGoLive(); return; } storeSelect(root); } : undefined} />
+        <MobileNavBar role={role} activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} adminInbox={adminInbox} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} onSelectRoot={STORE ? function(root) { if (root === 'room' && !isLive && handleGoLive) { handleGoLive(); return; } storeSelect(root); } : undefined} />
       </>)}
       <WelcomeAudio socket={socketRef.current} onClose={maybeGuestSetup} />
       <HelpAssistant inRoom={activeTab === 'room'} />
