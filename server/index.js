@@ -1040,6 +1040,12 @@ function _saveShowTranscript(roomId, room) {
     var h = captionLog.history(roomId, { all: true });
     var id = showRemix.saveShow({ roomId: roomId, hostUserId: room.hostUserId, title: room.streamTitle, startedAt: room.liveStartedAt, lang: h.lang, lines: h.lines });
     if (id) logger.info('[remix] saved transcript ' + id.slice(0, 8) + ' for room ' + roomId.slice(0, 8));
+    // Tell the host's open screens it's ready, so they can turn it into a podcast, song or drama.
+    if (id) {
+      var words = h.lines.reduce(function(n, l) { return n + String((l && l.text) || '').split(/\s+/).filter(Boolean).length; }, 0);
+      var autoKinds = []; try { autoKinds = showRemix.getAuto(room.hostUserId).kinds || []; } catch (e) {}
+      io.to('user:' + room.hostUserId).emit('remix:show-ready', { id: id, title: room.streamTitle || '', words: words, auto: autoKinds });
+    }
   } catch (e) { logger.warn('[remix] could not save transcript: ' + e.message); }
 }
 app.use('/api/ai-backgrounds', require('./aiBackgroundRoutes'));

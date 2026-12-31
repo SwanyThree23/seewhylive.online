@@ -135,6 +135,7 @@ var ScheduledRoomsTab  = React.lazy(function() { return import('./components/Sch
 var AccessibilityTab   = React.lazy(function() { return import('./components/AccessibilityTab.jsx'); });
 var SupportTab         = React.lazy(function() { return import('./components/SupportTab.jsx'); });
 import LegalFooter from './components/LegalFooter.jsx';
+import ShowReadyCard from './components/ShowReadyCard.jsx';
 
 // The room this page is in: the one in the link (?room=), else the main room.
 // Every creator has their own room (GET /api/rooms/mine); a creator who opens
@@ -545,6 +546,15 @@ export default function App() {
     return localStorage.getItem('sw_role') || 'viewer';
   });
   var [syncRejoinBanner, setSyncRejoinBanner] = useState(null); // { roomId, role, tab } from another device
+  // remix:show-ready → ShowReadyCard. Kept for this tab (30 min), because closing the
+  // stream recap reloads the page and the card should still be there after it.
+  var [showReady, setShowReadyState] = useState(function() {
+    try { var d = JSON.parse(sessionStorage.getItem('sw_show_ready') || 'null'); return d && Date.now() - (d.at || 0) < 1800000 ? d : null; } catch (e) { return null; }
+  });
+  var setShowReady = function(d) {
+    setShowReadyState(d);
+    try { if (d) sessionStorage.setItem('sw_show_ready', JSON.stringify(Object.assign({ at: Date.now() }, d))); else sessionStorage.removeItem('sw_show_ready'); } catch (e) {}
+  };
   var [showWizard, setShowWizard] = useState(function() {
     try { return role === 'host' && !localStorage.getItem('swlv_wizard_done'); } catch(e) { return false; }
   });
@@ -1703,6 +1713,7 @@ export default function App() {
       addToast('Quick server update \u2014 you\u2019ll be back in a few seconds, in the same place.', 'info');
     });
 
+    socket.on('remix:show-ready', function(data) { if (data && data.id) setShowReady(data); });
     socket.on('notification', function(data) {
       if (!data || !data.message) return;
       var kind = data.type || '';
@@ -1893,6 +1904,7 @@ export default function App() {
       socket.off('stage-remove');
       socket.off('sound-fx');
       socket.off('notification');
+      socket.off('remix:show-ready');
       socket.off('collab-request');
       socket.off('collab-accept');
       socket.off('chat-deleted');
@@ -3042,6 +3054,7 @@ export default function App() {
       </div>
       </Suspense>
       </ErrorBoundary>
+      <ShowReadyCard data={streamRecap ? null : showReady} onClose={function() { setShowReady(null); }} onOpen={function() { setShowReady(null); setActiveTab('remix'); }} />
       {activeTab !== 'room' && <LegalFooter tab={activeTab} onSupport={function() { setActiveTab('support'); }} />}
       </main>
 

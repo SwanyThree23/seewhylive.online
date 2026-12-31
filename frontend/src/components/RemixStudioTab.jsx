@@ -490,6 +490,16 @@ export default function RemixStudioTab(props) {
     api('/').then(function (j) { setInfo(j); setError(''); }).catch(function (e) { setError(e.message); });
   };
   useEffect(load, []);
+  // Opened from the "Your show is transcribed" card: open that show and start what they tapped.
+  var pendingMake = useRef('');
+  useEffect(function () {
+    var req = null;
+    try { req = JSON.parse(sessionStorage.getItem('sw_remix_open') || 'null'); sessionStorage.removeItem('sw_remix_open'); } catch (e) {}
+    if (!req || !req.id) return;
+    if (req.make === 'notebook') { setView('notebooks'); return; }
+    pendingMake.current = req.make || '';
+    setOpenId(req.id);
+  }, []);
   useEffect(function () {
     openRef.current = openId;
     setShow(null); setAnswer(''); setQuestion(''); setShowText(false);
@@ -510,6 +520,11 @@ export default function RemixStudioTab(props) {
       .catch(function (e) { addToast(e.message, 'error'); })
       .then(function () { setMaking(''); });
   };
+  useEffect(function () {
+    if (!show || !pendingMake.current) return;
+    var k = pendingMake.current; pendingMake.current = '';
+    make(k);
+  }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
   var ask = function () {
     if (asking || !question.trim() || !show) return;
     setAsking(true); setAnswer('');
