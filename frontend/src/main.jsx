@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import './styles/theme.css'
 import './styles/store.css'
 import App from './App.jsx'
+import CookieBanner from './components/CookieBanner.jsx'
 import { captureCampaign } from './components/growth/track.js'
 import { installErrorReporter } from './errorReporter.js'
 
@@ -46,7 +47,8 @@ if (path === '/dashboard' || path.indexOf('/dashboard/') === 0) {
   rootEl = React.createElement(PanelStandalonePage, { slug: panelSlugMatch[1] });
 } else {
   captureCampaign();
-  rootEl = React.createElement(App);
+  // The cookie notice sits outside App so it also shows over the first name screen.
+  rootEl = React.createElement(React.Fragment, null, React.createElement(App), React.createElement(CookieBanner));
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(

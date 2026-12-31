@@ -217,7 +217,7 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>🎲 WASHINGTON CLASSIC</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>Live domino tournament scoring \xB7 Des Moines, WA</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>Live domino tournament scoring · Des Moines, WA</div>
           </div>
           <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
             {isHost && (
@@ -521,7 +521,7 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--gold-ink)', lineHeight: 1 }}>
               ${(PRIZE_TOTAL / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 4 }}>Washington Classic 2025 \xB7 Des Moines, WA</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 4 }}>Washington Classic 2025 · Des Moines, WA</div>
           </div>
 
           {PRIZE_POOL.map(function(p) {

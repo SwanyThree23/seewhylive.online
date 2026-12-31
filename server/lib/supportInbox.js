@@ -125,7 +125,12 @@ function init(db, opts) {
     return out;
   }
 
-  return { create: create, mine: mine, readMine: readMine, replyAsUser: replyAsUser, list: list, readAny: readAny, replyAsTeam: replyAsTeam, counts: counts };
+  // Account deletion: their messages and the team's replies go.
+  var qDelM = db.prepare('DELETE FROM support_messages WHERE ticket_id IN (SELECT id FROM support_tickets WHERE user_id = ?)');
+  var qDelT = db.prepare('DELETE FROM support_tickets WHERE user_id = ?');
+  function purgeUser(userId) { qDelM.run(String(userId)); return qDelT.run(String(userId)).changes; }
+
+  return { purgeUser: purgeUser, create: create, mine: mine, readMine: readMine, replyAsUser: replyAsUser, list: list, readAny: readAny, replyAsTeam: replyAsTeam, counts: counts };
 }
 
 // Alert text for a new message, or null while throttled (one per 10 minutes;

@@ -739,6 +739,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
               <li>Your sign-in is removed, so this email can't log in to this account again.</li>
               <li>Your name, email, photo and bio are erased from your profile.</li>
               <li>Your profile stops showing up in search.</li>
+              <li>Your saved show transcripts, what you made from them, and your support messages are deleted.</li>
               <li>Records we're required to keep, such as payments and tax records, stay on file without your name.</li>
               <li>If you have a paid subscription, cancel it first in the Subscription tab so you aren't charged again.</li>
             </ul>

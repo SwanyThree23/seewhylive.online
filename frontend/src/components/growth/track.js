@@ -11,6 +11,19 @@ function visitorId() {
   } catch (e) { return ''; }
 }
 
+export var CONSENT_KEY = 'sw_consent'; // 'essential' | 'all'
+export function consent() { try { return localStorage.getItem(CONSENT_KEY) || ''; } catch (e) { return ''; } }
+function sendTouch(t) { t.visitorId = visitorId(); api('/marketing/touch', { method: 'POST', body: t }).catch(function () {}); }
+// Called by the cookie notice. 'all' sends a campaign touch held from this visit;
+// 'essential' drops it and forgets the visitor id.
+export function setConsent(v) {
+  try { localStorage.setItem(CONSENT_KEY, v === 'all' ? 'all' : 'essential'); } catch (e) {}
+  var held = null;
+  try { held = JSON.parse(sessionStorage.getItem('sw_pending_touch') || 'null'); sessionStorage.removeItem('sw_pending_touch'); } catch (e) {}
+  if (v === 'all') { if (held) sendTouch(held); }
+  else { try { localStorage.removeItem('sw_vid'); } catch (e) {} }
+}
+
 export function creditAffiliate() {
   var code = '';
   try { code = localStorage.getItem('sw_aff') || ''; } catch (e) {}
@@ -25,9 +38,14 @@ export function captureCampaign() {
     var q = new URLSearchParams(window.location.search);
     var aff = (q.get('aff') || '').toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 16);
     if (aff) localStorage.setItem('sw_aff', aff);
-    var t = { visitorId: visitorId(), source: q.get('utm_source') || '', medium: q.get('utm_medium') || '', campaign: q.get('utm_campaign') || '',
+    var t = { visitorId: '', source: q.get('utm_source') || '', medium: q.get('utm_medium') || '', campaign: q.get('utm_campaign') || '',
       content: q.get('utm_content') || '', term: q.get('utm_term') || '', ref: q.get('ref') || (aff ? 'aff-' + aff : ''), landing: window.location.pathname };
-    if (t.source || t.campaign || t.ref) api('/marketing/touch', { method: 'POST', body: t }).catch(function () {});
+    if (t.source || t.campaign || t.ref) {
+      // Optional measurement: only with consent (CookieBanner). Undecided → held for this visit.
+      var c = consent();
+      if (c === 'all') sendTouch(t);
+      else if (!c) { try { sessionStorage.setItem('sw_pending_touch', JSON.stringify(t)); } catch (e) {} }
+    }
     creditAffiliate();
   } catch (e) { /* never block the app */ }
 }
