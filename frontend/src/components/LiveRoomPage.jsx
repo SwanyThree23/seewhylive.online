@@ -7786,6 +7786,7 @@ export default function LiveRoomPage({
             { icon: '📊', label: 'Poll', on: go(function() { setShowQa(true); setShowPollCreate(true); setShowVsCreate(false); setShowJudges(false); setChatOpen(false); }) },
             { icon: '❓', label: 'Q&A', on: go(function() { setShowQa(true); setChatOpen(false); }) },
             { icon: '🎵', label: 'Music', on: go(function() { setShowMusic(true); }) },
+            { icon: '🔊', label: 'Sounds', on: go(function() { setShowSoundboard(true); }) },
             { icon: '📹', label: 'Record', on: go(function() { setShowRecorder(true); }) },
             { icon: '🛋', label: 'Lounge tables', on: go(function() { setShowLounge(true); }) },
             canModChat && { icon: '🛍', label: 'Live shopping', on: go(function() { setShowShop(true); }) },

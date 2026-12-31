@@ -107,6 +107,10 @@ export function createMusicMixer(inputTrack, audioEl, opts) {
   var sfxGain = ctx.createGain();
   sfxGain.connect(out); sfxGain.connect(monitorGain);
   sfxGain.gain.value = gainFor(opts && opts.sfxVolume != null ? opts.sfxVolume : 70);
+  // Preview bus: your own speakers/headphones only, never the room's mix.
+  var previewGain = ctx.createGain();
+  previewGain.connect(ctx.destination);
+  previewGain.gain.value = sfxGain.gain.value;
   var playingSfx = [];
   musicGain.gain.value = gainFor(opts && opts.volume != null ? opts.volume : 35);
   monitorGain.gain.value = opts && opts.monitor === false ? 0 : gainFor(opts && opts.monitorVolume != null ? opts.monitorVolume : 50);
@@ -138,8 +142,19 @@ export function createMusicMixer(inputTrack, audioEl, opts) {
       src.start();
       return src;
     },
+    // The same two, heard only by you (Sounds pad preview).
+    previewSynth: function (draw) { draw(ctx, previewGain); },
+    previewBuffer: function (buffer) {
+      var src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(previewGain);
+      playingSfx.push(src);
+      src.onended = function () { playingSfx = playingSfx.filter(function (x) { return x !== src; }); };
+      src.start();
+      return src;
+    },
     stopSounds: function () { playingSfx.forEach(function (x) { try { x.stop(); } catch (e) { /* ended */ } }); playingSfx = []; },
-    setSfxVolume: function (v) { sfxGain.gain.setTargetAtTime(gainFor(v), ctx.currentTime, 0.05); },
+    setSfxVolume: function (v) { sfxGain.gain.setTargetAtTime(gainFor(v), ctx.currentTime, 0.05); previewGain.gain.setTargetAtTime(gainFor(v), ctx.currentTime, 0.05); },
     resume: function () { return ctx.state === 'suspended' ? ctx.resume() : Promise.resolve(); },
     close: function () {
       try { if (voiceSrc) voiceSrc.disconnect(); musicSrc.disconnect(); } catch (e) { /* closing */ }
