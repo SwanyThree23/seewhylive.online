@@ -5,6 +5,7 @@ import LaunchChecklistCard from './LaunchChecklistCard.jsx';
 import ServerKeysCard from './ServerKeysCard.jsx';
 import AdminErrorsCard from './AdminErrorsCard.jsx';
 import SafetyReportsCard from './SafetyReportsCard.jsx';
+import AdminSupportCard from './AdminSupportCard.jsx';
 
 function _authHeaders(extra) {
   var tok = localStorage.getItem('sw_token') || '';
@@ -113,6 +114,7 @@ export default function AdminDashboard({ addToast }) {
 
       <LaunchChecklistCard />
       {!error && <SafetyReportsCard addToast={addToast} />}
+      {!error && <AdminSupportCard addToast={addToast} />}
       {!error && <ServerKeysCard addToast={addToast} />}
       {!error && <AdminErrorsCard />}
       {!error && <ServerSetupCard />}

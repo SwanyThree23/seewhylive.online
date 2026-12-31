@@ -7500,6 +7500,64 @@ app.post('/api/safety/report', requireAuth, safetyReportLimit, function(req, res
 app.get('/api/safety/categories', function(req, res) {
   res.json(Object.keys(safetyLib.CATEGORIES).map(function(k) { return { id: k, label: safetyLib.CATEGORIES[k].label, urgent: safetyLib.CATEGORIES[k].urgent }; }));
 });
+// Support inbox (lib/supportInbox.js) and policy acceptance record (lib/legalRecord.js).
+var supportInbox = require('./lib/supportInbox').init(db);
+var legalRecord = require('./lib/legalRecord').init(db);
+// Their public display name (the app sends it; the token only has the id). Never an email.
+var _supportName = function(req) { var n = String((req.body && req.body.name) || '').trim(); return /@/.test(n) ? '' : n.slice(0, 40); };
+var _supportErr = { sign_in: [401, 'Sign in first'], subject: [400, 'Add a short subject (3+ characters)'], body: [400, 'Tell us a bit more (10+ characters)'],
+  too_many_open: [429, 'You have 5 open messages. Wait for a reply or close one first.'], rate_limited: [429, 'That is a lot of messages today. Try again tomorrow.'], not_found: [404, 'Not found'], version: [400, 'Unknown version'] };
+var _supportFail = function(res, reason) { var e = _supportErr[reason] || [400, 'Could not do that']; return res.status(e[0]).json({ error: e[1], reason: reason }); };
+app.get('/api/support/topics', function(req, res) {
+  var t = require('./lib/supportInbox').TOPICS;
+  res.json(Object.keys(t).map(function(k) { return { id: k, label: t[k] }; }));
+});
+app.post('/api/support/tickets', requireAuth, function(req, res) {
+  var r = supportInbox.create({ id: _ageUserId(req), name: _supportName(req) }, req.body || {});
+  if (!r.ok) return _supportFail(res, r.reason);
+  res.json({ ok: true, id: r.id });
+});
+app.get('/api/support/tickets', requireAuth, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ tickets: supportInbox.mine(_ageUserId(req)) });
+});
+app.get('/api/support/tickets/:id', requireAuth, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  var t = supportInbox.readMine(_ageUserId(req), req.params.id);
+  if (!t) return _supportFail(res, 'not_found');
+  res.json(t);
+});
+app.post('/api/support/tickets/:id/reply', requireAuth, function(req, res) {
+  var r = supportInbox.replyAsUser(_ageUserId(req), req.params.id, (req.body || {}).body);
+  if (!r.ok) return _supportFail(res, r.reason);
+  res.json({ ok: true });
+});
+app.get('/api/admin/support', requireAuth, requireAuth.requireSiteOperator, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json(Object.assign({ tickets: supportInbox.list(String(req.query.status || 'open'), req.query.limit) }, { counts: supportInbox.counts() }));
+});
+app.get('/api/admin/support/:id', requireAuth, requireAuth.requireSiteOperator, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  var t = supportInbox.readAny(req.params.id);
+  if (!t) return _supportFail(res, 'not_found');
+  res.json(t);
+});
+app.post('/api/admin/support/:id/reply', requireAuth, requireAuth.requireSiteOperator, function(req, res) {
+  var b = req.body || {};
+  var r = supportInbox.replyAsTeam(req.params.id, b.body, !!b.close);
+  if (!r.ok) return _supportFail(res, r.reason);
+  res.json({ ok: true });
+});
+app.post('/api/legal/accept', requireAuth, function(req, res) {
+  var b = req.body || {};
+  var r = legalRecord.accept(_ageUserId(req), b.version, b.from);
+  if (!r.ok) return _supportFail(res, r.reason);
+  res.json(Object.assign({ ok: true }, legalRecord.status(_ageUserId(req))));
+});
+app.get('/api/legal/status', requireAuth, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json(legalRecord.status(_ageUserId(req)));
+});
 // Moderation queue (platform admins): urgent first.
 var _safetyAdmin = requireAuth.requireSiteOperator; // site-wide reports: not customer workspace owners
 app.get('/api/safety/reports', requireAuth, _safetyAdmin, function(req, res) {

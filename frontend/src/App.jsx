@@ -133,6 +133,8 @@ var BlocksTab          = React.lazy(function() { return import('./components/Blo
 var DMTab              = React.lazy(function() { return import('./components/DMTab.jsx'); });
 var ScheduledRoomsTab  = React.lazy(function() { return import('./components/ScheduledRoomsTab.jsx'); });
 var AccessibilityTab   = React.lazy(function() { return import('./components/AccessibilityTab.jsx'); });
+var SupportTab         = React.lazy(function() { return import('./components/SupportTab.jsx'); });
+import LegalFooter from './components/LegalFooter.jsx';
 
 // The room this page is in: the one in the link (?room=), else the main room.
 // Every creator has their own room (GET /api/rooms/mine); a creator who opens
@@ -248,6 +250,7 @@ var TABS = [
   { id: 'dms',       label: '💬 DMS' },
   { id: 'upcoming',  label: '📅 UPCOMING' },
   { id: 'a11y',      label: '♿ ACCESS' },
+  { id: 'support',   label: '📮 SUPPORT' },
 ];
 
 function CountdownClock({ targetTs }) {
@@ -2653,6 +2656,9 @@ export default function App() {
         {activeTab === 'upcoming' && (
           <ScheduledRoomsTab addToast={addToast} />
         )}
+        {activeTab === 'support' && (
+          <SupportTab addToast={addToast} />
+        )}
         {activeTab === 'a11y' && (
           <AccessibilityTab addToast={addToast} />
         )}
@@ -3036,6 +3042,7 @@ export default function App() {
       </div>
       </Suspense>
       </ErrorBoundary>
+      {activeTab !== 'room' && <LegalFooter onSupport={function() { setActiveTab('support'); }} />}
       </main>
 
       {showWhatsNew && !streamRecap && (

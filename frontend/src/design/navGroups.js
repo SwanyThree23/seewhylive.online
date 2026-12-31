@@ -78,6 +78,7 @@ export var NAV_GROUPS = [
     { id: 'guardian', icon: '🛡', glyph: 'shield-check', label: 'Safety' },
     { id: 'blocks', icon: '🚫', glyph: 'ban', label: 'Blocked' },
     { id: 'a11y', icon: '♿', glyph: 'accessibility', label: 'Accessibility' },
+    { id: 'support', icon: '📮', glyph: 'circle-help', label: 'Support' },
     { id: 'n8n', icon: '🔁', glyph: 'workflow', label: 'Automations' },
     { id: 'mcp', icon: '🔌', glyph: 'plug', label: 'Integrations' },
     { id: 'health', icon: '🩺', glyph: 'activity', label: 'Platform health' },
