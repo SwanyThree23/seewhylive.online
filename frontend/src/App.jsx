@@ -2221,6 +2221,8 @@ export default function App() {
             onComplete={function(title, priv) {
               setShowWizard(false);
               if (title) setStreamInfo(function(s) { return Object.assign({}, s, { title: title }); });
+              // Hand the room name to the go-live form (it reads sw_stream_title), so it isn't lost.
+              if (title) { try { localStorage.setItem('sw_stream_title', String(title).slice(0, 100)); } catch (e) {} window.dispatchEvent(new CustomEvent('sw-stream-title', { detail: String(title).slice(0, 100) })); }
               if (priv) { if (socketRef.current) socketRef.current.emit('room-private', { enabled: true }); }
             }}
             onDismiss={function() { setShowWizard(false); }}

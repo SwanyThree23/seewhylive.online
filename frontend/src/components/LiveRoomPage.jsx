@@ -3250,6 +3250,12 @@ export default function LiveRoomPage({
   useEffect(function() {
     try { localStorage.setItem('sw_stream_title', liveTitle); } catch(e) {}
   }, [liveTitle]);
+  // The go-live wizard's room name arrives here (App.jsx), even if this screen is already open.
+  useEffect(function() {
+    var on = function(e) { if (e && typeof e.detail === 'string' && e.detail.trim()) setLiveTitle(e.detail); };
+    window.addEventListener('sw-stream-title', on);
+    return function() { window.removeEventListener('sw-stream-title', on); };
+  }, []);
 
   useEffect(function() {
     try { localStorage.setItem('sw_stream_dests', JSON.stringify(liveDestinations)); } catch(e) {}
