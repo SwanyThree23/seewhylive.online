@@ -65,3 +65,5 @@ html[data-app="store"] .sw-store-title {
   html[data-app="store"] * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 @keyframes swSheetIn { from { transform: translateY(100%); } to { transform: none; } }
+/* Cookie notice sits above the floating tab bar. */
+html[data-app="store"] .sw-cookie-banner { bottom: calc(82px + max(0px, env(safe-area-inset-bottom, 0px) - 8px)) !important; }

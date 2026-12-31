@@ -371,7 +371,7 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
       <div style={{ background: 'rgba(128,0,32,.08)', border: '1px solid rgba(128,0,32,.25)', borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>SCHEDULE MANAGER</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{schedule.length} events \xB7 {liveCount} live \xB7 {recurCount} recurring</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{schedule.length} events · {liveCount} live · {recurCount} recurring</div>
           <button type="button" onClick={downloadWeek} data-testid="sched-week-ics"
             style={{ marginTop: 6, minHeight: 34, border: '1px solid rgba(var(--gold-rgb),.4)', background: 'rgba(var(--gold-rgb),.1)', borderRadius: 8, padding: '6px 10px', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
             📅 Add my week to calendar

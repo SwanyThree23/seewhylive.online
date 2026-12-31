@@ -81,3 +81,13 @@ test('created messages report their topic label (for the alert)', function () {
   var m = mk(), s = support.init(m.db, { now: m.clock.now });
   assert.strictEqual(s.create({ id: 'u9' }, { topic: 'privacy', subject: 'My data', body: 'Please send me a copy.' }).topicLabel, 'Privacy or my data');
 });
+
+test('account deletion removes their support messages and replies, not other people\'s', function () {
+  var m = mk(), s = support.init(m.db, { now: m.clock.now });
+  var a = s.create({ id: 'u1' }, { subject: 'Hello', body: 'long enough body' }); s.replyAsTeam(a.id, 'Hi there');
+  s.create({ id: 'u2' }, { subject: 'Other', body: 'long enough body' });
+  assert.strictEqual(s.purgeUser('u1'), 1);
+  assert.strictEqual(s.mine('u1').length, 0);
+  assert.strictEqual(m.db.prepare('SELECT COUNT(*) AS n FROM support_messages').get().n, 1);
+  assert.strictEqual(s.mine('u2').length, 1);
+});
