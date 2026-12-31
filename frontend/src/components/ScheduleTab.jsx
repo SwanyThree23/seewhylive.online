@@ -190,6 +190,24 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
     return function() { clearInterval(id); };
   }, [isLive, schedule]);
 
+  // 📅 The next 7 days of shows as one calendar file (server: lib/icsCal.js).
+  var downloadWeek = function() {
+    var tok = localStorage.getItem('sw_token') || '';
+    if (!tok) { if (addToast) addToast('Sign in first', 'error'); return; }
+    fetch('/api/schedule/week.ics?days=7', { headers: { 'Authorization': 'Bearer ' + tok } })
+      .then(function(r) { if (!r.ok) throw new Error('bad'); return r.text(); })
+      .then(function(text) {
+        var n = (text.match(/BEGIN:VEVENT/g) || []).length;
+        if (!n) { if (addToast) addToast('No shows in the next 7 days yet. Add one below first.', 'info'); return; }
+        var url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
+        var a = document.createElement('a'); a.href = url; a.download = 'my-shows.ics';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
+        if (addToast) addToast(n + (n === 1 ? ' show' : ' shows') + ' ready: open the file to add ' + (n === 1 ? 'it' : 'them') + ' to your calendar', 'success');
+      })
+      .catch(function() { if (addToast) addToast('Couldn\'t make the calendar file. Try again.', 'error'); });
+  };
+
   var addEvent = function() {
     if (!newTitle.trim() || !newTime.trim() || saving) return;
     var baseDate = new Date(newTime);
@@ -354,6 +372,10 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
         <div>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>SCHEDULE MANAGER</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{schedule.length} events \xB7 {liveCount} live \xB7 {recurCount} recurring</div>
+          <button type="button" onClick={downloadWeek} data-testid="sched-week-ics"
+            style={{ marginTop: 6, minHeight: 34, border: '1px solid rgba(var(--gold-rgb),.4)', background: 'rgba(var(--gold-rgb),.1)', borderRadius: 8, padding: '6px 10px', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+            📅 Add my week to calendar
+          </button>
         </div>
         {liveCount > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 999, padding: '3px 10px' }}>
