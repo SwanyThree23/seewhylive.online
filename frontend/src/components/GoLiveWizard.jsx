@@ -173,8 +173,8 @@ export default function GoLiveWizard({ onComplete, onDismiss }) {
                   Looks Good — Next →
                 </button>
               )}
-              <button style={secondaryBtn} onClick={function() { setStep(3); }}>
-                Skip setup
+              <button style={secondaryBtn} onClick={function() { setStep(2); }}>
+                Skip camera check
               </button>
             </>
           )}
