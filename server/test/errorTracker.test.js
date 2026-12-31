@@ -97,3 +97,36 @@ test('wiring: crashes and 5xx are tracked; 5xx messages are not sent to the brow
   assert.match(src, /app\.get\('\/api\/admin\/errors', requireAuth/);
   assert.match(src, /if \(process\.env\.NODE_ENV !== 'test'\) statusMonitor\.start\(\);/);
 });
+
+test('status history: 90 days of incidents by month, with how long each lasted and monthly uptime', async function() {
+  var t = Date.UTC(2026, 0, 30, 12, 0, 0);
+  var m = sm.create({ db: new Database(':memory:'), now: function() { return t; }, checks: { db: function() { return true; }, video: function() { return true; }, obs: function() { return null; } } });
+  for (var i = 0; i < 10; i++) { await m.sample(); t += 60000; }
+  var a = m.createIncident({ title: 'Video is choppy', components: ['video'], impact: 'minor' });
+  t += 45 * 60000;
+  m.updateIncident(a.id, { status: 'resolved', body: 'Fixed the relay.' });
+  t = Date.UTC(2026, 1, 3, 9, 0, 0);                         // next month
+  await m.sample();
+  m.createIncident({ title: 'Sign-in is slow', components: ['db'], impact: 'major' });
+  var h = m.history();
+  assert.strictEqual(h.days, 90);
+  assert.strictEqual(h.total, 2);
+  assert.deepStrictEqual(h.months.map(function(x) { return x.month; }), ['2026-02', '2026-01']);
+  assert.strictEqual(h.months[0].incidents[0].minutes, null, 'still open');
+  var jan = h.months[1];
+  assert.strictEqual(jan.incidents[0].title, 'Video is choppy');
+  assert.strictEqual(jan.incidents[0].minutes, 45);
+  assert.strictEqual(jan.incidents[0].updates[0].body, 'Fixed the relay.');
+  var up = function(mo, id) { return mo.uptime.filter(function(u) { return u.id === id; })[0].uptime; };
+  assert.strictEqual(up(jan, 'obs'), null, 'not set up: no number');
+  assert.strictEqual(typeof up(jan, 'app'), 'number'); // minutes with no sample count as down
+  // An incident older than 90 days is left out.
+  t = Date.UTC(2026, 5, 1, 0, 0, 0);
+  assert.strictEqual(m.history().total, 0);
+});
+
+test('wiring: status history route is public and cleared when an incident changes', function() {
+  var src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(src, /app\.get\('\/api\/status\/history', function\(req, res\)/);
+  assert.strictEqual((src.match(/_statusHistCache = null;/g) || []).length, 3);
+});

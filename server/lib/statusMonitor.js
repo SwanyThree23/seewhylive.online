@@ -95,6 +95,36 @@ function create(deps) {
     return { overall: overall, components: comps, incidents: incidents(14), updatedAt: latest.at || null };
   }
 
+  // History: incidents over the last 90 days, newest first, grouped by month,
+  // with how long each lasted, plus each month's uptime per part.
+  function history() {
+    var since = now() - KEEP_DAYS * DAY;
+    var rows = db.prepare('SELECT * FROM status_incidents WHERE created_at > ? ORDER BY created_at DESC LIMIT 200').all(since);
+    var d = days(KEEP_DAYS);
+    var months = {};
+    var month = function(ms) { return new Date(ms).toISOString().slice(0, 7); };
+    d.forEach(function(x) {
+      var k = x.day.slice(0, 7);
+      var m = months[k] || (months[k] = { month: k, incidents: [], sums: { expected: 0, app: 0, db: 0, video: 0, obs: 0 }, set: {} });
+      m.sums.expected += x.expected || 0;
+      COMPONENTS.forEach(function(c) { m.sums[c.id] += x[c.id] || 0; if (c.id === 'app' || (x.set && x.set[c.id])) m.set[c.id] = true; });
+    });
+    rows.forEach(function(r) {
+      var k = month(r.created_at);
+      var m = months[k] || (months[k] = { month: k, incidents: [], sums: { expected: 0 }, set: {} });
+      var v = incidentView(r, true);
+      v.minutes = r.resolved_at ? Math.max(1, Math.round((r.resolved_at - r.created_at) / 60000)) : null;
+      m.incidents.push(v);
+    });
+    var list = Object.keys(months).sort().reverse().map(function(k) {
+      var m = months[k];
+      return { month: k, incidents: m.incidents, uptime: COMPONENTS.map(function(c) {
+        return { id: c.id, name: c.name, uptime: m.set[c.id] ? pct(m.sums[c.id] || 0, m.sums.expected) : null };
+      }) };
+    }).filter(function(m) { return m.incidents.length || m.uptime.some(function(u) { return u.uptime != null; }); });
+    return { days: KEEP_DAYS, months: list, total: rows.length };
+  }
+
   function bad(msg) { var e = new Error(msg); e.status = 400; return e; }
   function createIncident(o) {
     var title = String(o.title || '').trim().slice(0, 140);
@@ -132,7 +162,7 @@ function create(deps) {
   }
   function stop() { if (timer) { clearTimeout(timer); clearInterval(timer); } timer = null; }
 
-  return { sample: sample, publicStatus: publicStatus, createIncident: createIncident, updateIncident: updateIncident, incidents: incidents, start: start, stop: stop, COMPONENTS: COMPONENTS, STATES: STATES };
+  return { sample: sample, publicStatus: publicStatus, history: history, createIncident: createIncident, updateIncident: updateIncident, incidents: incidents, start: start, stop: stop, COMPONENTS: COMPONENTS, STATES: STATES };
 }
 
 module.exports = { create: create, COMPONENTS: COMPONENTS };

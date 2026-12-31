@@ -115,7 +115,7 @@ export default function AdminDashboard({ addToast }) {
       <LaunchChecklistCard />
       {!error && <SafetyReportsCard addToast={addToast} />}
       {!error && <AdminSupportCard addToast={addToast} />}
-      {!error && <ServerKeysCard addToast={addToast} />}
+      {!error && <div id="server-keys" style={{ scrollMarginTop: 70 }}><ServerKeysCard addToast={addToast} /></div>}
       {!error && <AdminErrorsCard />}
       {!error && <ServerSetupCard />}
 

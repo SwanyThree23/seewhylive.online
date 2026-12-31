@@ -35,6 +35,7 @@ export default function MobileNavBar(props) {
   var onGoLive     = props.onGoLive;
   var auraUnread   = props.auraUnread || 0;
   var dmUnread     = props.dmUnread   || 0;
+  var adminInbox   = props.adminInbox || 0;   // support messages the team hasn't opened
   var onAuraClick  = props.onAuraClick;
   var onResetTab   = props.onResetTab;
   var onSelectRoot = props.onSelectRoot;   // store app: per-tab stacks (App.jsx)
@@ -126,7 +127,7 @@ export default function MobileNavBar(props) {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(76px,1fr))', gap: 8 }}>
                   {tabs.map(function(t) {
                     var isActive = activeTab === t.id;
-                    var badge = t.id === 'aura' ? auraUnread : t.id === 'dms' ? dmUnread : 0;
+                    var badge = t.id === 'aura' ? auraUnread : t.id === 'dms' ? dmUnread : t.id === 'admin-dash' ? adminInbox : 0;
                     return (
                       <button key={t.id} type="button" data-help={'nav-' + t.id} data-testid={'more-' + t.id} onClick={function() { goTo(t.id); }} style={{
                         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minHeight: 68,
@@ -228,6 +229,9 @@ export default function MobileNavBar(props) {
                 {item.label}
                 {item.id === 'aura' && auraUnread > 0 && !showMore && (
                   <span style={{ color: RED }}>  {auraUnread > 9 ? '9+' : auraUnread}</span>
+                )}
+                {isMoreBtn && adminInbox > 0 && !showMore && (
+                  <span data-testid="more-inbox-dot" aria-label={adminInbox + ' new support messages'} style={{ color: RED }}>  {adminInbox > 9 ? '9+' : adminInbox}</span>
                 )}
               </span>
             </div>

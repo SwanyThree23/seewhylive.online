@@ -38,5 +38,25 @@ document.addEventListener('pointerover', function(e) {
   tip.style.left = Math.max(4, Math.min(window.innerWidth - tip.offsetWidth - 4, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
   tip.style.top = (r.top - tip.offsetHeight - 6) + 'px';
 });
+var fmtMonth = function(m) { return new Date(m + '-01T00:00:00Z').toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+var fmtDur = function(min) { if (min == null) return 'Still open'; if (min < 60) return 'Lasted ' + min + ' min'; var h = Math.floor(min / 60), r = min % 60; return 'Lasted ' + h + ' h' + (r ? ' ' + r + ' min' : ''); };
+function renderHistory(h) {
+  var months = (h && h.months) || [];
+  $('history-body').innerHTML = !months.length ? '<span class="muted">No history yet.</span>' : months.map(function(m) {
+    var ups = m.uptime.filter(function(u) { return u.uptime != null; }).map(function(u) { return '<span>' + esc(u.name) + ' <b>' + u.uptime + '%</b></span>'; }).join('');
+    var incs = m.incidents.length ? m.incidents.map(function(i) {
+      return '<div class="hinc" data-testid="history-incident"><div class="row"><b>' + esc(i.title) + '</b><span class="pill ' + (i.resolvedAt ? 'up' : i.impact === 'major' ? 'down' : 'degraded') + '">' +
+        (i.resolvedAt ? '✓ Resolved' : i.impact === 'major' ? '✕ Major' : '▲ Minor') + '</span></div><div class="muted">' + esc(fmtTime(i.createdAt)) + ' · ' + esc(fmtDur(i.minutes)) + '</div>' +
+        '<details><summary>Updates (' + (i.updates || []).length + ')</summary>' + (i.updates || []).map(function(u) { return '<div class="upd"><b>' + esc(u.status) + '</b> · <span class="muted">' + esc(fmtTime(u.at)) + '</span><br>' + esc(u.body) + '</div>'; }).join('') + '</details></div>';
+    }).join('') : '<div class="muted">No incidents this month.</div>';
+    return '<div class="month" data-testid="history-month"><h3>' + esc(fmtMonth(m.month)) + '</h3>' + (ups ? '<div class="ups">Up: ' + ups + '</div>' : '') + incs + '</div>';
+  }).join('');
+}
+function loadHistory() {
+  fetch('/api/status/history', { cache: 'no-store' }).then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(renderHistory)
+    .catch(function() { $('history-body').innerHTML = '<span class="muted">History isn’t available right now.</span>'; });
+}
 load();
+loadHistory();
 setInterval(load, 60000);
+setInterval(loadHistory, 600000);

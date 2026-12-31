@@ -42,6 +42,12 @@ function init(db, opts) {
     ');' +
     'CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_messages(ticket_id, id);'
   );
+  // unread_team: the person wrote something the team hasn't opened yet (Admin inbox badge).
+  if (!db.prepare('PRAGMA table_info(support_tickets)').all().some(function (c) { return c.name === 'unread_team'; })) {
+    db.exec('ALTER TABLE support_tickets ADD COLUMN unread_team INTEGER NOT NULL DEFAULT 1');
+    // Existing tickets: new for the team only if the person wrote last and it isn't closed.
+    db.exec("UPDATE support_tickets SET unread_team = CASE WHEN status != 'closed' AND (SELECT author FROM support_messages m WHERE m.ticket_id = support_tickets.id ORDER BY m.id DESC LIMIT 1) = 'user' THEN 1 ELSE 0 END");
+  }
   var q = {
     open: db.prepare("SELECT COUNT(*) AS n FROM support_tickets WHERE user_id = ? AND status != 'closed'"),
     today: db.prepare("SELECT COUNT(*) AS n FROM support_messages m JOIN support_tickets t ON t.id = m.ticket_id WHERE t.user_id = ? AND m.author = 'user' AND m.created_at > ?"),
@@ -50,7 +56,11 @@ function init(db, opts) {
     get: db.prepare('SELECT * FROM support_tickets WHERE id = ?'),
     msgs: db.prepare('SELECT author, body, created_at FROM support_messages WHERE ticket_id = ? ORDER BY id ASC'),
     mine: db.prepare('SELECT id, topic, subject, status, created_at, updated_at, unread_user FROM support_tickets WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50'),
-    all: db.prepare('SELECT id, user_name, topic, subject, status, created_at, updated_at FROM support_tickets WHERE status = ? ORDER BY updated_at ASC LIMIT ?'),
+    all: db.prepare('SELECT id, user_name, topic, subject, status, created_at, updated_at, unread_team FROM support_tickets WHERE status = ? ORDER BY updated_at ASC LIMIT ?'),
+    last: db.prepare('SELECT author, body, created_at FROM support_messages WHERE ticket_id = ? ORDER BY id DESC LIMIT 1'),
+    teamSeen: db.prepare('UPDATE support_tickets SET unread_team = 0 WHERE id = ?'),
+    teamNew: db.prepare('UPDATE support_tickets SET unread_team = 1 WHERE id = ?'),
+    unreadTeam: db.prepare("SELECT COUNT(*) AS n FROM support_tickets WHERE unread_team = 1 AND status != 'closed'"),
     counts: db.prepare('SELECT status, COUNT(*) AS n FROM support_tickets GROUP BY status'),
     touch: db.prepare('UPDATE support_tickets SET status = ?, updated_at = ?, unread_user = ? WHERE id = ?'),
     seen: db.prepare('UPDATE support_tickets SET unread_user = 0 WHERE id = ? AND user_id = ?'),
@@ -99,15 +109,21 @@ function init(db, opts) {
     var n = now();
     q.insM.run(t.id, 'user', text, n);
     q.touch.run('open', n, 0, t.id); // a reply reopens a closed ticket
+    q.teamNew.run(t.id);
     return { ok: true };
   }
 
   function list(status, limit) {
     var st = ['open', 'answered', 'closed'].indexOf(status) >= 0 ? status : 'open';
-    return q.all.all(st, Math.max(1, Math.min(200, Number(limit) || 50))).map(function (t) { return Object.assign({}, t, { topicLabel: TOPICS[t.topic] || t.topic }); });
+    return q.all.all(st, Math.max(1, Math.min(200, Number(limit) || 50))).map(function (t) {
+      var l = q.last.get(t.id);
+      return Object.assign({}, t, { topicLabel: TOPICS[t.topic] || t.topic, unread: !!t.unread_team, unread_team: undefined,
+        last: l ? { author: l.author, body: l.body.length > 160 ? l.body.slice(0, 157) + '…' : l.body, at: l.created_at } : null });
+    });
   }
 
-  function readAny(id) { var t = q.get.get(Number(id)); return t ? Object.assign(view(t), { userName: t.user_name || null }) : null; }
+  function readAny(id) { var t = q.get.get(Number(id)); if (t) q.teamSeen.run(t.id); return t ? Object.assign(view(t), { userName: t.user_name || null }) : null; }
+  function unreadForTeam() { return q.unreadTeam.get().n; }
 
   function replyAsTeam(id, body, close) {
     var t = q.get.get(Number(id));
@@ -116,6 +132,7 @@ function init(db, opts) {
     if (text.length >= 2) q.insM.run(t.id, 'team', text, n);
     else if (!close) return { ok: false, reason: 'body' };
     q.touch.run(close ? 'closed' : 'answered', n, text.length >= 2 ? 1 : t.unread_user, t.id);
+    q.teamSeen.run(t.id);
     return { ok: true };
   }
 
@@ -130,7 +147,7 @@ function init(db, opts) {
   var qDelT = db.prepare('DELETE FROM support_tickets WHERE user_id = ?');
   function purgeUser(userId) { qDelM.run(String(userId)); return qDelT.run(String(userId)).changes; }
 
-  return { purgeUser: purgeUser, create: create, mine: mine, readMine: readMine, replyAsUser: replyAsUser, list: list, readAny: readAny, replyAsTeam: replyAsTeam, counts: counts };
+  return { purgeUser: purgeUser, create: create, mine: mine, readMine: readMine, replyAsUser: replyAsUser, list: list, readAny: readAny, replyAsTeam: replyAsTeam, counts: counts, unreadForTeam: unreadForTeam };
 }
 
 // Alert text for a new message, or null while throttled (one per 10 minutes;

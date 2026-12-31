@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import TwoPhoneTest from './TwoPhoneTest.jsx';
+import OwnerSetupWizard from './OwnerSetupWizard.jsx';
 
 // Admin launch checklist (GET /api/admin/launch, lib/launchChecklist.js).
 // Green: done. Amber: needs attention now. Grey: still to do.
@@ -19,6 +20,8 @@ export default function LaunchChecklistCard() {
   var [data, setData] = useState(null);
   var [error, setError] = useState('');
   var [open, setOpen] = useState(null);
+  // The step-by-step wizard. Opens by itself the first time an owner visits Admin with steps left.
+  var [wizard, setWizard] = useState(false);
   var load = function() {
     fetch('/api/admin/launch', { headers: auth() })
       .then(function(r) { if (!r.ok) throw new Error('Could not load the checklist (' + r.status + ')'); return r.json(); })
@@ -26,6 +29,11 @@ export default function LaunchChecklistCard() {
       .catch(function(e) { setError(e.message); });
   };
   useEffect(load, []);
+  useEffect(function() {
+    if (!data || data.done >= data.total) return;
+    try { if (localStorage.getItem('sw_owner_wizard_seen')) return; localStorage.setItem('sw_owner_wizard_seen', '1'); } catch (e) { return; }
+    setWizard(true);
+  }, [data]);
   var tick = function(item) {
     fetch('/api/admin/launch/' + encodeURIComponent(item.id), { method: 'POST', headers: auth({ 'Content-Type': 'application/json' }), body: JSON.stringify({ done: !item.ticked }) })
       .then(function(r) { if (!r.ok) throw new Error('Could not save'); load(); })
@@ -44,6 +52,13 @@ export default function LaunchChecklistCard() {
       <div style={{ height: 6, borderRadius: 3, background: 'rgba(127,127,127,.2)', margin: '8px 0 4px', overflow: 'hidden' }}>
         <div style={{ width: pct + '%', height: '100%', background: '#2E8B57' }} />
       </div>
+      {wizard && <OwnerSetupWizard onClose={function() { setWizard(false); load(); }} onChange={load} />}
+      {data.done < data.total && (
+        <button type="button" data-testid="wizard-open" onClick={function() { setWizard(true); }}
+          style={{ width: '100%', minHeight: 48, margin: '8px 0 4px', borderRadius: 12, border: 'none', background: 'var(--gold)', color: '#1a1206', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>
+          ▶ Set up step by step ({data.total - data.done} left)
+        </button>
+      )}
       {data.warnings > 0 && <div style={{ fontSize: 13, color: '#B9770E', margin: '6px 0' }}>{data.warnings} item{data.warnings > 1 ? 's need' : ' needs'} attention now (marked !).</div>}
       {error && <div role="alert" style={{ fontSize: 13, color: '#C0392B' }}>{error}</div>}
       {data.groups.map(function(g) {
