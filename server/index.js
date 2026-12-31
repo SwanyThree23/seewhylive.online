@@ -913,6 +913,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { fanCodes.purgeUser(uid); } catch (e) { logger.warn('[account-delete] fan codes: ' + e.message); }
     try { giftCards.purgeUser(uid); } catch (e) { logger.warn('[account-delete] gift cards: ' + e.message); }
     try { comicArt.purgeUser(uid); } catch (e) { logger.warn('[account-delete] comic art: ' + e.message); }
+    try { supportInbox.purgeUser(uid); } catch (e) { logger.warn('[account-delete] support: ' + e.message); }
     try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });

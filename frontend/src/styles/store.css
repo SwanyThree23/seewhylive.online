@@ -67,3 +67,5 @@ html[data-app="store"] .sw-store-title {
 @keyframes swSheetIn { from { transform: translateY(100%); } to { transform: none; } }
 /* "Your show is transcribed" card sits above the floating tab bar. */
 html[data-app="store"] .sw-show-ready { bottom: calc(82px + max(0px, env(safe-area-inset-bottom, 0px) - 8px)) !important; }
+/* Cookie notice sits above the floating tab bar. */
+html[data-app="store"] .sw-cookie-banner { bottom: calc(82px + max(0px, env(safe-area-inset-bottom, 0px) - 8px)) !important; }

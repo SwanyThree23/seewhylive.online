@@ -21,6 +21,7 @@ export default function LegalFooter(props) {
         style={Object.assign({}, link, { background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }, unread ? { color: 'var(--gold-ink)', fontWeight: 700 } : {})}>
         Support{unread ? <span data-testid="footer-support-badge" style={{ marginLeft: 4, background: 'var(--gold)', color: '#1a1206', borderRadius: 999, padding: '0 6px', fontSize: 11 }}>{unread}</span> : null}
       </button>
+      <button type="button" data-testid="footer-cookies" onClick={function () { window.dispatchEvent(new Event('sw-cookies')); }} style={Object.assign({}, link, { background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' })}>Cookies</button>
       <span style={{ fontSize: 12, color: 'var(--muted)', width: '100%', textAlign: 'center' }}>© {new Date().getFullYear()} SeeWhy LIVE</span>
     </footer>
   );
