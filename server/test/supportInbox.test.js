@@ -66,3 +66,18 @@ test('the version on public/legal.html matches the version the server records', 
   var html = require('fs').readFileSync(require('path').join(__dirname, '../../frontend/public/legal.html'), 'utf8');
   assert.ok(html.includes('Version ' + legal.CURRENT), 'update lib/legalRecord.js CURRENT when the policies change');
 });
+
+test('new-message alert: topic only, one per 10 minutes, the next one counts the held ones', function () {
+  var st = { at: 0, held: 0 }, t = 1767225600000;
+  var a1 = support.alertFor(st, 'Payments or refunds', t);
+  assert.strictEqual(a1, '📮 New support message (Payments or refunds). Open Admin → Support inbox on SeeWhy LIVE.');
+  assert.strictEqual(support.alertFor(st, 'Something else', t + 60000), null);
+  assert.strictEqual(support.alertFor(st, 'Something else', t + 120000), null);
+  var a2 = support.alertFor(st, 'Something is broken', t + 600001);
+  assert.match(a2, /\(Something is broken\), plus 2 more since the last alert/);
+});
+
+test('created messages report their topic label (for the alert)', function () {
+  var m = mk(), s = support.init(m.db, { now: m.clock.now });
+  assert.strictEqual(s.create({ id: 'u9' }, { topic: 'privacy', subject: 'My data', body: 'Please send me a copy.' }).topicLabel, 'Privacy or my data');
+});

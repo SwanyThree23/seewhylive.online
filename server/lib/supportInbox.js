@@ -71,7 +71,7 @@ function init(db, opts) {
     var t = now();
     var id = Number(q.insT.run(String(user.id), clean(user.name, 40) || null, topic, subject, 'open', t, t).lastInsertRowid);
     q.insM.run(id, 'user', body, t);
-    return { ok: true, id: id };
+    return { ok: true, id: id, topicLabel: TOPICS[topic] };
   }
 
   function view(ticket) {
@@ -128,4 +128,13 @@ function init(db, opts) {
   return { create: create, mine: mine, readMine: readMine, replyAsUser: replyAsUser, list: list, readAny: readAny, replyAsTeam: replyAsTeam, counts: counts };
 }
 
-module.exports = { init: init, TOPICS: TOPICS, SUBJECT_MAX: SUBJECT_MAX, BODY_MAX: BODY_MAX, OPEN_MAX: OPEN_MAX };
+// Alert text for a new message, or null while throttled (one per 10 minutes;
+// the next one counts the ones held back). Topic only: never who or what.
+var ALERT_GAP = 600000;
+function alertFor(state, topicLabel, nowMs) {
+  if (nowMs - state.at < ALERT_GAP) { state.held++; return null; }
+  var more = state.held; state.held = 0; state.at = nowMs;
+  return '📮 New support message' + (topicLabel ? ' (' + topicLabel + ')' : '') + (more ? ', plus ' + more + ' more since the last alert' : '') + '. Open Admin → Support inbox on SeeWhy LIVE.';
+}
+
+module.exports = { alertFor: alertFor, init: init, TOPICS: TOPICS, SUBJECT_MAX: SUBJECT_MAX, BODY_MAX: BODY_MAX, OPEN_MAX: OPEN_MAX };
