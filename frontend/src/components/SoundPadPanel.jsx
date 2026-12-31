@@ -36,6 +36,9 @@ export default function SoundPadPanel(props) {
   var [vol, setVol] = useState(loadVol);
   var [hot, setHot] = useState(null);
   var [skipped, setSkipped] = useState([]);
+  // 🎧 Preview: play to your own speakers only, to audition before the room hears it.
+  var [preview, setPreview] = useState(false);
+  var previewRef = useRef(false); previewRef.current = preview;
   var fileRef = useRef(null);
   var cache = useRef({ mix: null, buffers: {} });
   var hotTimer = useRef(null);
@@ -68,7 +71,8 @@ export default function SoundPadPanel(props) {
   function playBuiltIn(sfx) {
     var mix = mixer();
     if (!mix) return;
-    mix.playSynth(function (ctx, out) { renderSound(ctx, out, sfx, 1); });
+    var draw = function (ctx, out) { renderSound(ctx, out, sfx, 1); };
+    if (previewRef.current && mix.previewSynth) mix.previewSynth(draw); else mix.playSynth(draw);
     flash(sfx.id);
   }
   function playClip(id, getBytes) {
@@ -76,10 +80,11 @@ export default function SoundPadPanel(props) {
     if (!mix) return;
     flash(id);
     var have = cache.current.buffers[id];
-    if (have) { mix.playBuffer(have); return; }
+    var play = function (buf) { if (previewRef.current && mix.previewBuffer) mix.previewBuffer(buf); else mix.playBuffer(buf); };
+    if (have) { play(have); return; }
     getBytes().then(function (ab) { return mix.decode(ab); }).then(function (buf) {
       if (cache.current.mix === mix) cache.current.buffers[id] = buf;
-      mix.playBuffer(buf);
+      play(buf);
     }).catch(function () {
       if (props.notify) props.notify("That sound couldn't be played", 'error');
     });
@@ -132,8 +137,22 @@ export default function SoundPadPanel(props) {
           <div style={{ fontWeight: 800, fontSize: 18 }}>Sounds</div>
           <button type="button" onClick={props.onClose} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: 18, color: 'var(--muted)', cursor: 'pointer' }}>✕</button>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-          Goes out with your mic, so everyone hears it once, restreams and recordings too. Keys 1–9 and 0 play the first ten.
+        <button type="button" role="switch" aria-checked={preview} data-testid="pad-preview" onClick={function () { setPreview(!preview); }}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', marginTop: 8, minHeight: 44, padding: '8px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
+            border: '1px solid ' + (preview ? '#2a9d8f' : 'rgba(var(--ink-rgb),.15)'), background: preview ? 'rgba(42,157,143,.12)' : 'transparent', color: 'var(--text)', fontFamily: 'inherit' }}>
+          <span aria-hidden="true" style={{ fontSize: 20 }}>🎧</span>
+          <span style={{ flex: 1 }}>
+            <span style={{ display: 'block', fontWeight: 800, fontSize: 14 }}>Preview: only you hear</span>
+            <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>{preview ? 'On: try sounds without the room hearing them' : 'Off: sounds go out to the room'}</span>
+          </span>
+          <span aria-hidden="true" style={{ width: 40, height: 24, borderRadius: 12, background: preview ? '#2a9d8f' : 'rgba(var(--ink-rgb),.2)', position: 'relative', flexShrink: 0 }}>
+            <span style={{ position: 'absolute', top: 3, left: preview ? 19 : 3, width: 18, height: 18, borderRadius: 9, background: '#fff', transition: 'left .15s' }} />
+          </span>
+        </button>
+        <div data-testid="pad-where" style={{ fontSize: 12, color: preview ? '#2a9d8f' : 'var(--muted)', marginTop: 6 }}>
+          {preview
+            ? '🎧 Only you hear these right now. Turn Preview off to play them to the room.'
+            : 'Goes out with your mic, so everyone hears it once, restreams and recordings too. Keys 1–9 and 0 play the first ten.'}
         </div>
         <label style={{ display: 'grid', gridTemplateColumns: '64px 1fr 34px auto', alignItems: 'center', gap: 8, fontSize: 13, marginTop: 10 }}>
           <span>Volume</span>
