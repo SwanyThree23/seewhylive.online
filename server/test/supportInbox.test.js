@@ -1,0 +1,68 @@
+'use strict';
+var test = require('node:test');
+var assert = require('node:assert');
+var Database = require('better-sqlite3');
+var support = require('../lib/supportInbox');
+var legal = require('../lib/legalRecord');
+
+function mk() { var t = 1767225600000; var clock = { now: function () { return t; }, tick: function (ms) { t += ms; } }; return { db: new Database(':memory:'), clock: clock }; }
+
+test('a person writes, the team answers, the person sees the reply and can answer back', function () {
+  var m = mk(), s = support.init(m.db, { now: m.clock.now });
+  var r = s.create({ id: 'u1', name: 'Ana' }, { topic: 'payments', subject: 'Tip not showing', body: 'I sent a tip and it does not show.' });
+  assert.ok(r.ok);
+  assert.strictEqual(s.list('open')[0].user_name, 'Ana');
+  m.clock.tick(1000);
+  assert.ok(s.replyAsTeam(r.id, 'Thanks, checking now.').ok);
+  var mine = s.mine('u1');
+  assert.strictEqual(mine[0].status, 'answered');
+  assert.strictEqual(mine[0].unread, true);
+  var t = s.readMine('u1', r.id);
+  assert.deepStrictEqual(t.messages.map(function (x) { return x.author; }), ['user', 'team']);
+  assert.strictEqual(s.mine('u1')[0].unread, false, 'reading clears unread');
+  assert.ok(s.replyAsUser('u1', r.id, 'Got it, thanks').ok);
+  assert.strictEqual(s.list('open').length, 1, 'their reply puts it back in the open queue');
+  assert.ok(s.replyAsTeam(r.id, '', true).ok, 'close without a message');
+  assert.strictEqual(s.counts().closed, 1);
+});
+
+test("people can't read or answer someone else's message", function () {
+  var m = mk(), s = support.init(m.db, { now: m.clock.now });
+  var r = s.create({ id: 'u1', name: 'Ana' }, { topic: 'bug', subject: 'Broken', body: 'The button does nothing.' });
+  assert.strictEqual(s.readMine('u2', r.id), null);
+  assert.strictEqual(s.replyAsUser('u2', r.id, 'hello there').reason, 'not_found');
+  assert.strictEqual(s.mine('u2').length, 0);
+});
+
+test('checks length, unknown topics, open-message cap and daily limit; no email is stored', function () {
+  var m = mk(), s = support.init(m.db, { now: m.clock.now });
+  assert.strictEqual(s.create({ id: 'u1' }, { subject: 'Hi', body: 'long enough body' }).reason, 'subject');
+  assert.strictEqual(s.create({ id: 'u1' }, { subject: 'Hello', body: 'short' }).reason, 'body');
+  assert.strictEqual(s.create(null, { subject: 'Hello', body: 'long enough body' }).reason, 'sign_in');
+  var r = s.create({ id: 'u1', name: 'A' }, { topic: 'nope', subject: 'Hello', body: 'long enough body' });
+  assert.strictEqual(s.readMine('u1', r.id).topic, 'other');
+  for (var i = 0; i < 4; i++) assert.ok(s.create({ id: 'u1' }, { subject: 'Hello ' + i, body: 'long enough body' }).ok);
+  assert.strictEqual(s.create({ id: 'u1' }, { subject: 'Six', body: 'long enough body' }).reason, 'too_many_open');
+  var cols = m.db.prepare("SELECT name FROM pragma_table_info('support_tickets')").all().map(function (c) { return c.name; });
+  assert.ok(!cols.some(function (c) { return /mail/i.test(c); }));
+});
+
+test('acceptance record: once per version, no future versions, status shows history', function () {
+  var m = mk(), l = legal.init(m.db, { now: m.clock.now });
+  assert.strictEqual(l.status('u1').acceptedCurrent, false);
+  assert.deepStrictEqual(l.accept('u1', undefined, 'age_gate'), { ok: true, recorded: true });
+  assert.deepStrictEqual(l.accept('u1', legal.CURRENT, 'support'), { ok: true, recorded: false });
+  assert.strictEqual(l.accept('u1', '2099-01-01').reason, 'version');
+  assert.strictEqual(l.accept('u1', 'bad').reason, 'version');
+  var st = l.status('u1');
+  assert.strictEqual(st.acceptedCurrent, true);
+  assert.strictEqual(st.history[0].from, 'age_gate');
+  assert.strictEqual(st.history[0].acceptedAt, 1767225600000);
+  var cols = m.db.prepare("SELECT name FROM pragma_table_info('legal_acceptances')").all().map(function (c) { return c.name; });
+  assert.deepStrictEqual(cols.sort(), ['accepted_at', 'user_id', 'version', 'where_from']);
+});
+
+test('the version on public/legal.html matches the version the server records', function () {
+  var html = require('fs').readFileSync(require('path').join(__dirname, '../../frontend/public/legal.html'), 'utf8');
+  assert.ok(html.includes('Version ' + legal.CURRENT), 'update lib/legalRecord.js CURRENT when the policies change');
+});

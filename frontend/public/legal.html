@@ -19,6 +19,26 @@
   a { color: #C9A84C; }
   .muted { color: #9C9280; font-size: 14px; }
   .back { display: inline-block; margin-top: 40px; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; }
+  .tools button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(201,168,76,.45); background: transparent; color: #C9A84C; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+  .print-only { display: none; }
+  /* Print-friendly: black on white, no menus or buttons, each policy starts on a new page. */
+  @media print {
+    :root { color-scheme: light; }
+    @page { margin: 18mm 16mm; }
+    body { background: #fff; color: #000; font: 11pt/1.5 Georgia, 'Times New Roman', serif; }
+    main { max-width: none; padding: 0; }
+    nav, .tools, .back { display: none !important; }
+    .print-only { display: block; }
+    h1 { font-size: 20pt; margin-top: 0; }
+    h2 { color: #000; font-size: 15pt; margin-top: 0; padding-top: 0; break-before: page; page-break-before: always; }
+    h2#terms { break-before: auto; page-break-before: auto; }
+    h2, h3 { break-after: avoid; page-break-after: avoid; }
+    p, li { color: #000; orphans: 3; widows: 3; }
+    li { break-inside: avoid; }
+    a { color: #000; text-decoration: underline; }
+    .muted { color: #333; }
+  }
 </style>
 </head>
 <body>
@@ -28,6 +48,10 @@
 </nav>
 <h1>SeeWhy LIVE policies</h1>
 <p class="muted">Last updated December 30, 2026. Questions: <a href="mailto:support@seewhylive.online">support@seewhylive.online</a></p>
+<p class="print-only muted">Printed from https://seewhylive.online/legal.html · Version 2026-12-30</p>
+<div class="tools">
+  <button type="button" onclick="window.print()" data-testid="legal-print">🖨 Print or save as PDF</button>
+</div>
 
 <h2 id="terms">Terms of Service</h2>
 <h3>1. Agreeing to these terms</h3>

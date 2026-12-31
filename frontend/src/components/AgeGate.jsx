@@ -69,6 +69,8 @@ export default function AgeGate({ role, onConfirm, minAge: minAgeProp, reason, m
     localStorage.setItem('sw_dob', iso);
     var finish = function() {
       localStorage.setItem('sw_age_ok_' + (minAge === 21 ? 'host' : 'viewer'), '1');
+      // Acceptance record: they ticked "I agree to the policies" (server/lib/legalRecord.js).
+      if (signedIn) fetch('/api/legal/accept', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ from: 'age_gate' }) }).catch(function() {});
       onConfirm();
     };
     if (!signedIn) { finish(); return; }
