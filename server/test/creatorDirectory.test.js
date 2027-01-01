@@ -83,3 +83,24 @@ test('wiring: public routes are declared and rate limited', () => {
   assert.match(src, /app\.get\('\/api\/directory', directoryRateLimit/);
   assert.match(src, /app\.get\('\/api\/directory\/:id', directoryRateLimit/);
 });
+
+test('creators whose shows are only in the main database (streams) are listed too: public shows only, no old room link', async () => {
+  const P = 'dddddddd-0000-4000-8000-000000000009';
+  const seen = [];
+  const pgQuery = async (sql, params) => {
+    seen.push(sql);
+    if (/FROM streams/.test(sql)) return { rows: [{ host_id: P, shows: 3, last_at: 1781072655208 }, { host_id: A, shows: 9, last_at: 1 }] };
+    return { rows: [{ id: P, username: 'pia', display_name: 'Pia', bio: 'synths', follower_count: 2 }, { id: A, username: 'hana', display_name: 'Hana' }] };
+  };
+  const d = setup({ pgQuery });
+  const out = await d.list('', { tenantId: '00000000-0000-0000-0000-000000000001' });
+  const pia = out.creators.find((c) => c.id === P);
+  assert.ok(pia, 'listed from streams');
+  assert.strictEqual(pia.shows, 3); assert.strictEqual(pia.lastLiveAt, 1781072655208); assert.strictEqual(pia.roomId, null);
+  const hana = out.creators.find((c) => c.id === A);
+  assert.strictEqual(hana.shows, 9, 'the larger count of the two sources');
+  assert.ok(hana.lastLiveAt > 1, 'the later time of the two sources');
+  const st = seen.find((s) => /FROM streams/.test(s));
+  assert.match(st, /COALESCE\(privacy, 'public'\) = 'public'/);
+  assert.match(st, /tenant_id IS NULL AND \$1::uuid/);
+});
