@@ -3075,7 +3075,7 @@ export default function App() {
       </div>
       </Suspense>
       </ErrorBoundary>
-      <ShowReadyCard data={streamRecap ? null : showReady} onClose={function() { setShowReady(null); }} onOpen={function() { setShowReady(null); setActiveTab('remix'); }} />
+      <ShowReadyCard data={streamRecap || activeTab === 'remix' ? null : showReady} onClose={function() { setShowReady(null); }} onOpen={function() { setShowReady(null); setActiveTab('remix'); }} />
       {activeTab !== 'room' && <LegalFooter tab={activeTab} onSupport={function() { setActiveTab('support'); }} adminInbox={adminInbox} onInbox={function() { try { sessionStorage.setItem('sw_admin_focus', 'support'); } catch (e) {} setActiveTab('admin-dash'); window.dispatchEvent(new Event('sw-admin-focus')); }} />}
       </main>
 

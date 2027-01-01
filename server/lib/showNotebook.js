@@ -13,6 +13,8 @@ var showRemixLib = require('./showRemix');
 var MAX_SOURCES = 10;
 var MAX_NOTE_CHARS = 20000;
 var MAX_NOTEBOOKS = 50;
+var MAX_QUESTIONS = 50; // per notebook
+var MAX_SHELF = 12;
 var INPUT_BUDGET = 60000; // characters of sources given to the AI, shared across sources
 
 var KINDS = {
@@ -47,6 +49,10 @@ function create(deps) {
     'CREATE TABLE IF NOT EXISTS notebook_asks (host_user_id TEXT NOT NULL, at INTEGER NOT NULL);'
   );
   try { db.exec('ALTER TABLE notebook_outputs ADD COLUMN opts TEXT'); } catch (e) { /* already there */ }
+  try { db.exec('ALTER TABLE show_notebooks ADD COLUMN shelved_at INTEGER'); } catch (e) { /* already there */ }
+  // A notebook's question list: saved for later, or asked (with the answer kept).
+  db.exec('CREATE TABLE IF NOT EXISTS notebook_questions (id TEXT PRIMARY KEY, notebook_id TEXT NOT NULL, host_user_id TEXT NOT NULL, question TEXT NOT NULL, answer TEXT, created_at INTEGER NOT NULL, answered_at INTEGER);' +
+    'CREATE INDEX IF NOT EXISTS idx_notebook_questions_nb ON notebook_questions(notebook_id, created_at);');
   // Notebook outputs and questions count toward Remix Studio's daily limit.
   remix.addUse(function(userId, since) {
     return db.prepare('SELECT COUNT(*) AS n FROM notebook_outputs WHERE host_user_id = ? AND created_at > ?').get(userId, since).n +
@@ -73,8 +79,9 @@ function create(deps) {
   }
 
   function list(userId) {
-    return db.prepare('SELECT * FROM show_notebooks WHERE host_user_id = ? ORDER BY updated_at DESC LIMIT 100').all(String(userId)).map(function(nb) {
-      return { id: nb.id, title: nb.title, updatedAt: nb.updated_at,
+    return db.prepare('SELECT * FROM show_notebooks WHERE host_user_id = ? ORDER BY (shelved_at IS NULL), shelved_at DESC, updated_at DESC LIMIT 100').all(String(userId)).map(function(nb) {
+      return { id: nb.id, title: nb.title, updatedAt: nb.updated_at, shelvedAt: nb.shelved_at || null,
+        questions: db.prepare('SELECT COUNT(*) AS n FROM notebook_questions WHERE notebook_id = ?').get(nb.id).n,
         sources: db.prepare('SELECT COUNT(*) AS n FROM notebook_sources WHERE notebook_id = ?').get(nb.id).n,
         outputs: db.prepare('SELECT COUNT(*) AS n FROM notebook_outputs WHERE notebook_id = ?').get(nb.id).n };
     });
@@ -83,7 +90,8 @@ function create(deps) {
   function get(userId, id) {
     var nb = own(userId, id);
     return {
-      id: nb.id, title: nb.title, createdAt: nb.created_at, updatedAt: nb.updated_at,
+      id: nb.id, title: nb.title, createdAt: nb.created_at, updatedAt: nb.updated_at, shelvedAt: nb.shelved_at || null,
+      questions: questionsOf(nb.id),
       sources: sourcesOf(nb.id).map(function(s, i) {
         var t = s.kind === 'show' ? db.prepare('SELECT title, words, ended_at FROM show_transcripts WHERE id = ?').get(s.transcript_id) : null;
         return { id: s.id, n: i + 1, kind: s.kind, transcriptId: s.transcript_id || null,
@@ -92,6 +100,55 @@ function create(deps) {
       }),
       outputs: db.prepare('SELECT * FROM notebook_outputs WHERE notebook_id = ? ORDER BY created_at DESC').all(nb.id).map(outputView),
     };
+  }
+
+  function questionsOf(nbId) {
+    return db.prepare('SELECT * FROM notebook_questions WHERE notebook_id = ? ORDER BY created_at DESC LIMIT ' + MAX_QUESTIONS).all(nbId).map(function(q) {
+      return { id: q.id, question: q.question, answer: q.answer || null, createdAt: q.created_at, answeredAt: q.answered_at || null };
+    });
+  }
+  // Save a question for later (no AI call). Same question twice: the existing one.
+  function saveQuestion(userId, id, q) {
+    var nb = own(userId, id);
+    var text = clean(q, 500);
+    if (text.length < 3) throw err(400, 'Type a question.');
+    var dup = db.prepare('SELECT id FROM notebook_questions WHERE notebook_id = ? AND lower(question) = lower(?)').get(nb.id, text);
+    if (dup) return { id: dup.id, questions: questionsOf(nb.id) };
+    if (db.prepare('SELECT COUNT(*) AS n FROM notebook_questions WHERE notebook_id = ?').get(nb.id).n >= MAX_QUESTIONS) throw err(400, 'A notebook keeps up to ' + MAX_QUESTIONS + ' questions. Delete one first.');
+    var qid = uuid();
+    db.prepare('INSERT INTO notebook_questions (id, notebook_id, host_user_id, question, created_at) VALUES (?,?,?,?,?)').run(qid, nb.id, String(userId), text, now());
+    return { id: qid, questions: questionsOf(nb.id) };
+  }
+  function removeQuestion(userId, id, qid) {
+    var nb = own(userId, id);
+    db.prepare('DELETE FROM notebook_questions WHERE id = ? AND notebook_id = ?').run(String(qid), nb.id);
+    return { questions: questionsOf(nb.id) };
+  }
+  // The shelf: notebooks kept at the top of the list.
+  function shelve(userId, id, on) {
+    var nb = own(userId, id);
+    if (on && !nb.shelved_at && db.prepare('SELECT COUNT(*) AS n FROM show_notebooks WHERE host_user_id = ? AND shelved_at IS NOT NULL').get(String(userId)).n >= MAX_SHELF) {
+      throw err(400, 'Your shelf holds ' + MAX_SHELF + ' notebooks. Take one off first.');
+    }
+    db.prepare('UPDATE show_notebooks SET shelved_at = ? WHERE id = ?').run(on ? (nb.shelved_at || now()) : null, nb.id);
+    return get(userId, id);
+  }
+  // Everything in the notebook as one plain-text document (Markdown), to paste
+  // into another notebook or research app. No AI call: the owner's own text.
+  function exportText(userId, id) {
+    var nb = own(userId, id);
+    var day = function(ms) { return ms ? new Date(ms).toISOString().slice(0, 10) : ''; };
+    var parts = ['# ' + nb.title, ''];
+    sourcesOf(nb.id).forEach(function(s, i) {
+      if (s.kind === 'note') { parts.push('## S' + (i + 1) + ' · ' + (s.title || 'My notes') + ' (notes)', '', s.body, ''); return; }
+      var row = db.prepare('SELECT * FROM show_transcripts WHERE id = ? AND host_user_id = ?').get(s.transcript_id, String(userId));
+      if (!row) return;
+      parts.push('## S' + (i + 1) + ' · ' + (row.title || 'Untitled show') + ' (live show transcript' + (row.ended_at ? ', ' + day(row.ended_at) : '') + ')', '', showRemixLib.asText(row), '');
+    });
+    var qs = questionsOf(nb.id).filter(function(q) { return q.answer; });
+    if (qs.length) { parts.push('## Questions and answers', ''); qs.slice().reverse().forEach(function(q) { parts.push('**Q: ' + q.question + '**', '', q.answer, ''); }); }
+    var text = parts.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+    return { title: nb.title, text: text, words: text.split(/\s+/).filter(Boolean).length };
   }
 
   function createNotebook(userId, o) {
@@ -152,11 +209,13 @@ function create(deps) {
     dropOutputFiles('notebook_id = ?', nb.id);
     db.prepare('DELETE FROM notebook_outputs WHERE notebook_id = ?').run(nb.id);
     db.prepare('DELETE FROM notebook_sources WHERE notebook_id = ?').run(nb.id);
+    db.prepare('DELETE FROM notebook_questions WHERE notebook_id = ?').run(nb.id);
     db.prepare('DELETE FROM show_notebooks WHERE id = ?').run(nb.id);
   }
   function purgeUser(userId) {
     db.prepare('SELECT id FROM show_notebooks WHERE host_user_id = ?').all(String(userId)).forEach(function(r) { remove(userId, r.id); });
     db.prepare('DELETE FROM notebook_asks WHERE host_user_id = ?').run(String(userId));
+    db.prepare('DELETE FROM notebook_questions WHERE host_user_id = ?').run(String(userId));
   }
 
   // All sources as one text, each labelled [S1], [S2]..., sharing the input budget.
@@ -206,8 +265,17 @@ function create(deps) {
     checkLimit(userId);
     var src = sourcesText(userId, nb);
     db.prepare('INSERT INTO notebook_asks (host_user_id, at) VALUES (?,?)').run(String(userId), now());
-    return remix.ask(SYSTEM_NB + ' Answer from the sources only, citing like [S2 12:34] (or [S3] for notes). If the sources do not cover it, say so.',
+    var answer = await remix.ask(SYSTEM_NB + ' Answer from the sources only, citing like [S2 12:34] (or [S3] for notes). If the sources do not cover it, say so.',
       src + '\n\nQuestion: ' + text, 800, userId);
+    // Keep it in the notebook's question list (re-asking updates the answer).
+    try {
+      var ex = db.prepare('SELECT id FROM notebook_questions WHERE notebook_id = ? AND lower(question) = lower(?)').get(nb.id, text);
+      if (ex) db.prepare('UPDATE notebook_questions SET answer = ?, answered_at = ? WHERE id = ?').run(String(answer || ''), now(), ex.id);
+      else if (db.prepare('SELECT COUNT(*) AS n FROM notebook_questions WHERE notebook_id = ?').get(nb.id).n < MAX_QUESTIONS) {
+        db.prepare('INSERT INTO notebook_questions (id, notebook_id, host_user_id, question, answer, created_at, answered_at) VALUES (?,?,?,?,?,?,?)').run(uuid(), nb.id, String(userId), text, String(answer || ''), now(), now());
+      }
+    } catch (e) { logger.warn('[notebook] could not save the question: ' + e.message); }
+    return answer;
   }
 
   function ownOutput(userId, outputId) {
@@ -249,7 +317,8 @@ function create(deps) {
   function status() { return { kinds: Object.keys(KINDS).map(function(k) { return { id: k, label: KINDS[k].label }; }), maxSources: MAX_SOURCES }; }
 
   return { list: list, get: get, create: createNotebook, rename: rename, addShow: addShow, addNote: addNote, removeSource: removeSource, remove: remove,
-    make: make, question: question, podcastAudio: podcastAudio, audioPath: audioPath, removeOutput: removeOutput, purgeUser: purgeUser, status: status };
+    make: make, question: question, podcastAudio: podcastAudio, audioPath: audioPath, removeOutput: removeOutput, purgeUser: purgeUser, status: status,
+    saveQuestion: saveQuestion, removeQuestion: removeQuestion, shelve: shelve, exportText: exportText };
 }
 
 module.exports = { create: create, KINDS: KINDS, MAX_SOURCES: MAX_SOURCES };
