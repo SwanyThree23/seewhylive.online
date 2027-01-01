@@ -1,4 +1,6 @@
 'use strict';
+// Rows from before workspaces have no tenant_id: they belong to the default workspace.
+var DEFAULT_TENANT = "'00000000-0000-0000-0000-000000000001'";
 // Creator directory: everyone who has gone live at least once (broadcasts
 // table), with their public profile, whether they're live now, and a link to
 // their room. Search by name, @handle, show title or category.
@@ -54,7 +56,7 @@ function create(deps) {
     if (!uuids.length) return out;
     try {
       var r = await deps.pgQuery(
-        'SELECT id::text AS id, username, display_name, avatar_url, bio, follower_count, deleted_at FROM users WHERE id::text = ANY($1)' + (tenantId ? ' AND tenant_id = $2' : ''),
+        'SELECT id::text AS id, username, display_name, avatar_url, bio, follower_count, deleted_at FROM users WHERE id::text = ANY($1)' + (tenantId ? ' AND (tenant_id = $2::uuid OR (tenant_id IS NULL AND $2::uuid = ' + DEFAULT_TENANT + '::uuid))' : ''),
         tenantId ? [uuids, tenantId] : [uuids]);
       (r.rows || []).forEach(function (u) { out[u.id] = u; });
       return out;
