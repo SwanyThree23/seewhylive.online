@@ -16,6 +16,9 @@ var KINDS = [
   { id: 'podcast', icon: '🎧', label: 'Podcast overview', blurb: 'Two AI hosts walk through all your sources.' },
 ];
 
+// One tap adds these to a notebook's question list (asking uses the AI; saving doesn't).
+var STARTERS = ['What were the main topics?', 'What did I promise my viewers?', 'Which moments would make the best clips?', 'What questions did viewers ask?', 'What should my next show be about?'];
+
 function api(path, opts) {
   var o = opts || {};
   var tok = '';
@@ -93,6 +96,8 @@ export default function ShowNotebook(props) {
   var [answer, setAnswer] = useState('');
   var [asking, setAsking] = useState(false);
   var openRef = useRef(null);
+  var [openQ, setOpenQ] = useState(null); // question whose answer is shown
+  var [exporting, setExporting] = useState(false);
 
   var load = function () { api('/notebooks').then(setList).catch(function (e) { addToast(e.message, 'error'); }); };
   useEffect(load, []);
@@ -123,7 +128,40 @@ export default function ShowNotebook(props) {
   var ask = function () {
     if (asking || !question.trim()) return;
     setAsking(true); setAnswer('');
-    api('/notebooks/' + nb.id + '/ask', { method: 'POST', body: { question: question } }).then(function (j) { setAnswer(j.answer); }).catch(fail).then(function () { setAsking(false); });
+    askText(question);
+  };
+  var refresh = function () { if (nb) api('/notebooks/' + nb.id).then(function (j) { if (openRef.current === j.id) setNb(j); }).catch(function () {}); };
+  var askText = function (q) {
+    if (asking) return;
+    setAsking(true); setAnswer(''); setQuestion(q);
+    api('/notebooks/' + nb.id + '/ask', { method: 'POST', body: { question: q } })
+      .then(function (j) { setAnswer(j.answer); refresh(); if (props.onUsed) props.onUsed(); }).catch(fail).then(function () { setAsking(false); });
+  };
+  var saveQ = function (q) {
+    var t = String(q || '').trim(); if (t.length < 3) return;
+    api('/notebooks/' + nb.id + '/questions', { method: 'POST', body: { question: t } })
+      .then(function (j) { setNb(function (n) { return n && Object.assign({}, n, { questions: j.questions }); }); if (q === question) setQuestion(''); addToast('Added to your question list', 'success'); }).catch(fail);
+  };
+  var dropQ = function (qid) {
+    api('/notebooks/' + nb.id + '/questions/' + qid, { method: 'DELETE' }).then(function (j) { setNb(function (n) { return n && Object.assign({}, n, { questions: j.questions }); }); }).catch(fail);
+  };
+  var shelf = function (on) {
+    api('/notebooks/' + nb.id + '/shelf', { method: 'PUT', body: { on: on } }).then(function (j) { setNb(j); addToast(on ? 'Saved to your shelf' : 'Taken off your shelf', 'success'); }).catch(fail);
+  };
+  // Everything as one document, to paste into another notebook or research app.
+  var exportNb = function (how) {
+    if (exporting) return; setExporting(true);
+    api('/notebooks/' + nb.id + '/export').then(function (j) {
+      if (how === 'download') {
+        var url = URL.createObjectURL(new Blob([j.text], { type: 'text/markdown' }));
+        var a = document.createElement('a'); a.href = url; a.download = (j.title || 'notebook').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.md';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        addToast('Downloaded (' + j.words.toLocaleString() + ' words)', 'success');
+        return;
+      }
+      return navigator.clipboard.writeText(j.text).then(function () { addToast('Copied ' + j.words.toLocaleString() + ' words. Paste it as a source in your notebook app.', 'success'); },
+        function () { addToast('Your browser blocked copying. Use Download instead.', 'error'); });
+    }).catch(fail).then(function () { setExporting(false); });
   };
   var removeNb = function () {
     if (!window.confirm('Delete this notebook and everything made in it? Your shows stay.')) return;
@@ -164,13 +202,31 @@ export default function ShowNotebook(props) {
             </div>
           </div>
         )}
+        {list && list.notebooks.some(function (n) { return n.shelvedAt; }) && (
+          <div data-testid="nb-shelf" style={{ background: 'linear-gradient(180deg, rgba(var(--gold-rgb),.06), rgba(var(--gold-rgb),.14))', borderRadius: 12, padding: '10px 10px 0', borderBottom: '6px solid rgba(var(--gold-rgb),.45)' }}>
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>📚 Your shelf</div>
+            <div className="sw-scroll-x" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 10 }}>
+              {list.notebooks.filter(function (n) { return n.shelvedAt; }).map(function (n, i) {
+                var hues = ['#8B2E3C', '#2E5A8B', '#3C7A4A', '#7A5A2E', '#5A3C7A', '#2E7A7A'];
+                return (
+                  <button key={n.id} type="button" data-testid="nb-shelf-book" onClick={function () { setOpenId(n.id); }} title={n.title}
+                    style={{ flex: '0 0 auto', width: 92, height: 124, borderRadius: '4px 8px 8px 4px', border: 'none', borderLeft: '8px solid rgba(0,0,0,.25)', background: hues[i % hues.length], color: '#fff', cursor: 'pointer', padding: '10px 8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'left', fontFamily: FONT, boxShadow: '0 4px 10px rgba(0,0,0,.18)' }}>
+                    <span style={{ fontWeight: 700, fontSize: 13, lineHeight: 1.25, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{n.title}</span>
+                    <span style={{ fontSize: 11, opacity: .85 }}>{n.sources} source{n.sources === 1 ? '' : 's'}{n.questions ? ' · ' + n.questions + ' Q' : ''}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {list && list.notebooks.length > 0 && list.notebooks.some(function (n) { return n.shelvedAt; }) && <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)', marginTop: 4 }}>All notebooks</div>}
         {list && list.notebooks.map(function (n) {
           return (
             <button key={n.id} data-testid="nb-open" onClick={function () { setOpenId(n.id); }} style={Object.assign({}, chip, { flexDirection: 'row', alignItems: 'center', gap: 12 })}>
               <span style={{ fontSize: 22 }} aria-hidden="true">📚</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>{n.title}</span>
-                <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>{n.sources} source{n.sources === 1 ? '' : 's'}{n.outputs ? ' · ' + n.outputs + ' made' : ''}</span>
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>{n.shelvedAt ? '★ On your shelf · ' : ''}{n.sources} source{n.sources === 1 ? '' : 's'}{n.outputs ? ' · ' + n.outputs + ' made' : ''}{n.questions ? ' · ' + n.questions + ' question' + (n.questions === 1 ? '' : 's') : ''}</span>
               </span>
               <span aria-hidden="true" style={{ color: 'var(--muted)' }}>›</span>
             </button>
@@ -187,6 +243,7 @@ export default function ShowNotebook(props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button style={btn} onClick={function () { setOpenId(null); load(); }}>‹ Notebooks</button>
         <strong style={{ flex: 1, minWidth: 0, fontSize: 17 }}>{nb ? nb.title : 'Loading…'}</strong>
+        {nb && <button data-testid="nb-shelf-toggle" aria-pressed={!!nb.shelvedAt} style={Object.assign({}, btn, nb.shelvedAt ? { background: 'rgba(var(--gold-rgb),.15)', fontWeight: 600 } : {})} onClick={function () { shelf(!nb.shelvedAt); }}>{nb.shelvedAt ? '★ On shelf' : '☆ Save to shelf'}</button>}
         {nb && <button style={Object.assign({}, btn, { color: '#FF1A3C', borderColor: 'rgba(255,26,60,.4)' })} onClick={removeNb}>Delete</button>}
       </div>
       {nb && (
@@ -261,6 +318,49 @@ export default function ShowNotebook(props) {
             <button style={Object.assign({}, primary, { minHeight: 44, opacity: asking || !question.trim() ? .5 : 1 })} onClick={ask} disabled={asking || !question.trim() || !ai || !nb.sources.length}>{asking ? '…' : 'Ask'}</button>
           </div>
           {answer && <div data-testid="nb-answer" style={{ background: 'var(--surf)', borderRadius: 12, padding: 12, fontSize: 14, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{answer}</div>}
+          {question.trim().length >= 3 && !asking && (
+            <button type="button" data-testid="nb-save-question" onClick={function () { saveQ(question); }} style={Object.assign({}, btn, { alignSelf: 'flex-start', minHeight: 36, fontSize: 13 })}>＋ Save this question for later</button>
+          )}
+
+          <div data-testid="nb-questions" style={{ background: 'var(--card)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <strong style={{ fontSize: 14 }}>❔ Question list{nb.questions && nb.questions.length ? ' (' + nb.questions.length + ')' : ''}</strong>
+            <div style={{ fontSize: 12, color: 'var(--muted)' }}>Questions you asked (with their answers) and ones saved for later. Tap one to ask it.</div>
+            {(function () {
+              var have = (nb.questions || []).map(function (q) { return q.question.toLowerCase(); });
+              var left = STARTERS.filter(function (q) { return have.indexOf(q.toLowerCase()) === -1; });
+              return left.length ? (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {left.map(function (q) { return <button key={q} type="button" data-testid="nb-starter" onClick={function () { saveQ(q); }} style={Object.assign({}, btn, { minHeight: 32, fontSize: 12, borderRadius: 999, borderStyle: 'dashed' })}>＋ {q}</button>; })}
+                </div>
+              ) : null;
+            })()}
+            {(nb.questions || []).map(function (q) {
+              var shown = openQ === q.id;
+              return (
+                <div key={q.id} data-testid="nb-q" style={{ borderTop: '1px solid rgba(var(--ink-rgb),.08)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                    <button type="button" onClick={function () { setOpenQ(shown ? null : q.id); }} aria-expanded={shown} disabled={!q.answer}
+                      style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', padding: '4px 0', color: 'var(--text)', fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: q.answer ? 'pointer' : 'default' }}>
+                      {q.question}<span style={{ display: 'block', fontWeight: 400, fontSize: 12, color: 'var(--muted)' }}>{q.answer ? (shown ? 'Hide answer' : 'Answered · tap to read') : 'Saved for later'}</span>
+                    </button>
+                    <button type="button" data-testid="nb-q-ask" onClick={function () { askText(q.question); setOpenQ(q.id); }} disabled={asking || !ai || !nb.sources.length}
+                      style={Object.assign({}, btn, { minHeight: 34, fontSize: 12 }, asking || !ai || !nb.sources.length ? { opacity: .5 } : {})}>{q.answer ? 'Ask again' : 'Ask'}</button>
+                    <button type="button" aria-label={'Delete question: ' + q.question} onClick={function () { dropQ(q.id); }} style={Object.assign({}, btn, { minHeight: 34, minWidth: 34, padding: 0, border: 'none' })}>✕</button>
+                  </div>
+                  {shown && q.answer && <div data-testid="nb-q-answer" style={{ background: 'var(--surf)', borderRadius: 10, padding: 10, fontSize: 14, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{q.answer}</div>}
+                </div>
+              );
+            })}
+          </div>
+
+          <div data-testid="nb-export" style={{ background: 'var(--card)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <strong style={{ fontSize: 14 }}>📤 Use this notebook in another app</strong>
+            <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>Every source (full show transcripts with times, and your notes) plus answered questions, as one document. Paste it as a source in any notebook or research app. It’s your own words: nothing is sent to AI.</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" data-testid="nb-export-copy" onClick={function () { exportNb('copy'); }} disabled={exporting || !nb.sources.length} style={Object.assign({}, primary, !nb.sources.length ? { opacity: .5 } : {})}>📋 Copy everything</button>
+              <button type="button" data-testid="nb-export-download" onClick={function () { exportNb('download'); }} disabled={exporting || !nb.sources.length} style={btn}>⬇ Download (.md)</button>
+            </div>
+          </div>
 
           {nb.outputs.map(function (o) {
             return <OutputCard key={o.id} output={o} voices={props.voices} addToast={addToast} onUpdate={updateOutput} onDelete={function () { deleteOutput(o.id); }} />;

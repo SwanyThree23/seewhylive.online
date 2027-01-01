@@ -45,6 +45,10 @@ module.exports = function(remix, opts) {
     router.get('/notebooks/:nb', wrap(function(req, res) { res.json(nb.get(uid(req), req.params.nb)); }));
     router.patch('/notebooks/:nb', wrap(function(req, res) { res.json(nb.rename(uid(req), req.params.nb, req.body && req.body.title)); }));
     router.delete('/notebooks/:nb', wrap(function(req, res) { nb.remove(uid(req), req.params.nb); res.json({ ok: true }); }));
+    router.put('/notebooks/:nb/shelf', wrap(function(req, res) { res.json(nb.shelve(uid(req), req.params.nb, !!(req.body && req.body.on))); }));
+    router.get('/notebooks/:nb/export', wrap(function(req, res) { res.set('Cache-Control', 'private, no-store'); res.json(nb.exportText(uid(req), req.params.nb)); }));
+    router.post('/notebooks/:nb/questions', wrap(function(req, res) { res.json(nb.saveQuestion(uid(req), req.params.nb, req.body && req.body.question)); }));
+    router.delete('/notebooks/:nb/questions/:qid', wrap(function(req, res) { res.json(nb.removeQuestion(uid(req), req.params.nb, req.params.qid)); }));
     router.post('/notebooks/:nb/shows', wrap(function(req, res) { res.json(nb.addShow(uid(req), req.params.nb, String((req.body && req.body.showId) || ''))); }));
     router.post('/notebooks/:nb/notes', wrap(function(req, res) { res.json(nb.addNote(uid(req), req.params.nb, req.body || {})); }));
     router.delete('/notebooks/:nb/sources/:sid', wrap(function(req, res) { res.json(nb.removeSource(uid(req), req.params.nb, req.params.sid)); }));

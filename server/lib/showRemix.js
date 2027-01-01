@@ -106,10 +106,20 @@ function mmss(ms) {
   return (m < 10 ? '0' : '') + m + ':' + ('0' + (s % 60)).slice(-2);
 }
 
+// Start of the show in ms. Rooms keep liveStartedAt in seconds and caption
+// lines in ms, so shows saved before this fix have a start in seconds: treat
+// small numbers as seconds. Never later than the first line (no negative times).
+function startMs(row, lines) {
+  var s = Number(row.started_at) || 0;
+  if (s > 0 && s < 1e11) s *= 1000;
+  var first = lines && lines[0] && lines[0].ts;
+  if (!s || (first && s > first)) s = first || s;
+  return s || 0;
+}
 // Transcript as plain text with offsets from the start of the show.
 function fullText(row) {
   var lines = JSON.parse(row.lines || '[]');
-  var t0 = row.started_at || (lines[0] && lines[0].ts) || 0;
+  var t0 = startMs(row, lines);
   return lines.map(function(l) { return '[' + mmss((l.ts || t0) - t0) + '] ' + l.text; }).join('\n');
 }
 // What the AI reads: the whole show, squeezed to fit (lib/promptSqueeze.js).
@@ -121,7 +131,7 @@ function fitOf(row) {
 }
 function asText(row) {
   var lines = JSON.parse(row.lines || '[]');
-  var t0 = row.started_at || (lines[0] && lines[0].ts) || 0;
+  var t0 = startMs(row, lines);
   var out = lines.map(function(l) { return '[' + mmss((l.ts || t0) - t0) + '] ' + l.text; }).join('\n');
   return out.length > MAX_INPUT_CHARS ? out.slice(0, MAX_INPUT_CHARS) + '\n[transcript cut for length]' : out;
 }
@@ -245,7 +255,7 @@ function create(deps) {
     var id = uuid();
     db.prepare('INSERT INTO show_transcripts (id, room_id, host_user_id, title, lang, started_at, ended_at, words, lines) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(id, String(o.roomId), String(o.hostUserId), String(o.title || '').slice(0, 120) || null, o.lang || null,
-        o.startedAt || lines[0].ts, now(), words, JSON.stringify(lines));
+        startMs({ started_at: o.startedAt }, lines), now(), words, JSON.stringify(lines));
     autoAfterSave(String(o.hostUserId), id);
     return id;
   }
@@ -302,7 +312,7 @@ function create(deps) {
     return db.prepare('SELECT id, title, lang, started_at, ended_at, words FROM show_transcripts WHERE host_user_id = ? ORDER BY ended_at DESC LIMIT 100')
       .all(String(userId)).map(function(r) {
         var n = db.prepare('SELECT COUNT(*) AS n FROM show_remixes WHERE transcript_id = ?').get(r.id).n;
-        return { id: r.id, title: r.title || 'Untitled show', lang: r.lang, startedAt: r.started_at, endedAt: r.ended_at, words: r.words, remixes: n };
+        return { id: r.id, title: r.title || 'Untitled show', lang: r.lang, startedAt: startMs(r), endedAt: r.ended_at, words: r.words, remixes: n };
       });
   }
 
@@ -316,7 +326,7 @@ function create(deps) {
   function get(userId, id) {
     var row = own(userId, id);
     var remixes = db.prepare('SELECT * FROM show_remixes WHERE transcript_id = ? ORDER BY created_at DESC').all(row.id).map(remixView);
-    return { id: row.id, title: row.title || 'Untitled show', lang: row.lang, startedAt: row.started_at, endedAt: row.ended_at, words: row.words, text: asText(row), fit: fitOf(row), remixes: remixes };
+    return { id: row.id, title: row.title || 'Untitled show', lang: row.lang, startedAt: startMs(row, JSON.parse(row.lines || '[]')), endedAt: row.ended_at, words: row.words, text: asText(row), fit: fitOf(row), remixes: remixes };
   }
 
   // Account deleted: every show, remix and audio file of this host.
@@ -554,4 +564,4 @@ function create(deps) {
     SYSTEM: SYSTEM, DAILY_LIMIT: DAILY_LIMIT, db: db };
 }
 
-module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, podcastOpts: podcastOpts, podcastPrompt: podcastPrompt, podcastChars: podcastChars, PODCAST: PODCAST, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, forAI: forAI, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
+module.exports = { startMs: startMs, create: create, KINDS: KINDS, podcastTurns: podcastTurns, podcastOpts: podcastOpts, podcastPrompt: podcastPrompt, podcastChars: podcastChars, PODCAST: PODCAST, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, forAI: forAI, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
