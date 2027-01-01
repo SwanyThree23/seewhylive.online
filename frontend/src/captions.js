@@ -62,8 +62,11 @@ export function speakSeconds(text) {
   return Math.max(1.2, Math.min(8, units * 0.38));
 }
 
+// Show start in ms. Rooms report liveStartedAt in seconds; caption lines are in ms.
+export function baseMs(base) { var b = Number(base) || 0; return b >= 1.2e9 && b < 1e11 ? b * 1000 : b; } // Unix seconds (2008..5138); real ms values are far larger
+
 export function cues(lines, base) {
-  var b = Number(base) || (lines && lines.length ? lines[0].ts - speakSeconds(lines[0].text) * 1000 : 0);
+  var b = baseMs(base) || (lines && lines.length ? lines[0].ts - speakSeconds(lines[0].text) * 1000 : 0);
   var prevEnd = 0;
   return (lines || []).map(function (l) {
     var end = Math.max(0, (l.ts - b) / 1000);
