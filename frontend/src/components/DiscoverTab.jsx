@@ -304,7 +304,7 @@ export default function DiscoverTab(props) {
 
   // ── Fetch trending creators from API ──
   useEffect(function() {
-    fetch('/api/users/creators')
+    fetch('/api/directory?limit=10')
       .then(function(r) { return r.json(); })
       .then(function(d) {
         if (!d || !Array.isArray(d.creators) || d.creators.length === 0) return;
@@ -313,11 +313,12 @@ export default function DiscoverTab(props) {
         var mapped = d.creators.slice(0, 10).map(function(c, i) {
           return {
             id:     c.id,
-            name:   c.displayName || c.id.slice(0, 12),
-            handle: '@' + (c.displayName || c.id).toLowerCase().replace(/\s+/g, '').slice(0, 15),
+            name:   c.name,
+            handle: c.handle ? '@' + c.handle : '',
             emoji:  CHANNEL_EMOJIS[i % CHANNEL_EMOJIS.length],
             color:  CHANNEL_COLORS[i % CHANNEL_COLORS.length],
-            live:   false,
+            live:   !!c.live,
+            roomId: c.live ? c.roomId : null,
           };
         });
         setTrendingCreators(mapped);
@@ -927,6 +928,12 @@ export default function DiscoverTab(props) {
             'div',
             {
               key: channel.id,
+              'data-testid': 'discover-channel',
+              role: channel.roomId ? 'button' : undefined,
+              tabIndex: channel.roomId ? 0 : undefined,
+              'aria-label': channel.roomId ? 'Join ' + channel.name + ' live' : undefined,
+              onClick: channel.roomId ? function() { window.location.href = window.location.origin + '/?room=' + encodeURIComponent(channel.roomId); } : undefined,
+              onKeyDown: channel.roomId ? function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.location.href = window.location.origin + '/?room=' + encodeURIComponent(channel.roomId); } } : undefined,
               style: {
                 background: 'rgba(var(--surf-rgb),.8)',
                 border: '1px solid rgba(var(--ink-rgb),.07)',
@@ -938,7 +945,7 @@ export default function DiscoverTab(props) {
                 gap: 4,
                 flexShrink: 0,
                 minWidth: 90,
-                cursor: 'pointer',
+                cursor: channel.roomId ? 'pointer' : 'default',
               }
             },
             React.createElement(

@@ -229,7 +229,8 @@ router.get('/list', requireAuth, function(req, res) {
   if (!streamId || !UUID_RE.test(streamId)) return res.status(400).json({ error: 'stream_id must be a valid UUID' });
 
   var path = '/rest/v1/vods'
-           + '?stream_id=eq.' + encodeURIComponent(streamId)
+           + '?select=' + PUBLIC_COLS.replace(/\s+/g, '')
+           + '&stream_id=eq.' + encodeURIComponent(streamId)
            + '&tenant_id=eq.' + encodeURIComponent(req.tenantId)
            + '&is_public=eq.true'
            + '&order=created_at.desc'
@@ -249,17 +250,27 @@ router.get('/public', function(req, res) {
   if (!tenantId) return res.status(400).json({ error: 'tenant required' });
 
   var sbPath = '/rest/v1/vods'
-    + '?tenant_id=eq.' + encodeURIComponent(tenantId)
+    + '?select=' + PUBLIC_COLS.replace(/\s+/g, '')
+    + '&tenant_id=eq.' + encodeURIComponent(tenantId)
     + '&is_public=eq.true'
     + '&order=created_at.desc'
     + '&limit=' + limit;
 
   sbReq('GET', sbPath, null, function(err, status, data) {
-    if (err) return res.status(500).json({ error: 'Database error' });
-    if (status >= 400) return res.status(500).json({ error: 'Internal server error' });
-    return res.json({ vods: Array.isArray(data) ? data : [] });
+    if (!err && status < 400) return res.json({ vods: Array.isArray(data) ? data : [] });
+    // The storage API refused (e.g. a wrong service key): read the same rows
+    // straight from the database, so the public list still works.
+    logger.warn('[vod] public list via the storage API failed (' + (err ? err.message : status) + '); reading the database');
+    publicFromDb(tenantId, limit).then(function(rows) { res.json({ vods: rows }); }, function(e2) {
+      logger.warn('[vod] public list from the database failed: ' + e2.message);
+      res.status(500).json({ error: 'Could not load replays' });
+    });
   });
 });
+
+var vodPublic = require('../lib/vodPublic');
+var PUBLIC_COLS = vodPublic.PUBLIC_COLS;
+function publicFromDb(tenantId, limit) { return vodPublic.fromDb(require('../db'), tenantId, limit); }
 
 router.get('/mine', requireAuth, function(req, res) {
   var limit = Math.min(parseInt(req.query.limit, 10) || 50, 100);

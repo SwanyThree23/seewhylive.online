@@ -7,6 +7,7 @@ var INITIAL_SERVICES = [
   { id: 'webrtc', name: 'Live video (mediasoup)', val: '—', icon: '🌐', status: 'unknown' },
   { id: 'rtmp',   name: 'OBS / RTMP ingest',      val: '—', icon: '📡', status: 'unknown' },
   { id: 'turn',   name: 'TURN relay (coturn)',    val: '—', icon: '🔄', status: 'unknown' },
+  { id: 'sbapi',  name: 'Supabase API (replays, sounds)', val: '—', icon: '🔑', status: 'unknown' },
   { id: 'host',   name: 'Server upkeep',          val: '—', icon: '🛡', status: 'unknown' },
 ];
 
@@ -27,6 +28,8 @@ export function servicesFromHealth(d) {
       val: 'setup: ' + (d.ingestSetup || 'not reported') },
     { id: 'turn', name: 'TURN relay (coturn)', icon: '🔄', status: d.turn && d.turnSetup === 'ok' ? 'healthy' : d.turn ? 'warning' : 'error',
       val: (d.turn ? 'configured' : 'not configured') + ' · setup: ' + (d.turnSetup || 'not reported') },
+    { id: 'sbapi', name: 'Supabase API (replays, sounds)', icon: '🔑', status: d.supabaseApi === 'ok' ? 'healthy' : d.supabaseApi ? 'error' : 'unknown',
+      val: { ok: 'key accepted', refused: 'key refused: fix SUPABASE_SERVICE_ROLE_KEY in server/.env', missing: 'no key: add SUPABASE_SERVICE_ROLE_KEY to server/.env', error: 'couldn\u2019t reach Supabase' }[d.supabaseApi] || 'checking\u2026' },
     { id: 'host', name: 'Server upkeep', icon: '🛡', status: d.hostGuard === 'ok' ? 'healthy' : d.hostGuard ? 'warning' : 'unknown',
       val: 'swap & logs: ' + (d.hostGuard || 'not reported') + (d.diskFreePct != null ? ' · disk ' + d.diskFreePct + '% free' : '') },
   ];

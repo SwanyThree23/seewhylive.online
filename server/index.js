@@ -2506,6 +2506,7 @@ app.get('/api/health', function(req, res) {
   var memPct    = Math.round(memUsed / memTotal * 100);
   var uptimeSec = Math.floor(process.uptime());
 
+  _checkSupabaseApi();
   res.json({
     status: (dbOk && pgUp ? 'ok' : 'degraded'),
     shuttingDown: _isShuttingDown,
@@ -2533,6 +2534,8 @@ app.get('/api/health', function(req, res) {
       } catch (e) { return null; }
     })(),
     // Free space on the server's disk, in percent (null where unknown).
+    // Whether Supabase accepts the server's service key: ok, refused, missing or error.
+    supabaseApi: _sbApi.state,
     diskFreePct: (function() {
       try { var st = require('fs').statfsSync(__dirname); return Math.round(st.bavail / st.blocks * 100); } catch (e) { return null; }
     })(),
@@ -2557,6 +2560,26 @@ app.get('/api/health', function(req, res) {
 });
 
 var _memAvailable = require('./lib/memInfo').available;
+
+// Does Supabase accept SUPABASE_SERVICE_ROLE_KEY? Checked at most every 5
+// minutes, in the background, from the health check. The key is never logged.
+var _sbApi = { at: 0, state: null, busy: false };
+function _checkSupabaseApi() {
+  if (_sbApi.busy || Date.now() - _sbApi.at < 5 * 60 * 1000) return;
+  var base = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  var key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  _sbApi.at = Date.now();
+  if (!base || !key) { _sbApi.state = 'missing'; return; }
+  _sbApi.busy = true;
+  fetch(base + '/rest/v1/vods?select=id&limit=1', { headers: { apikey: key, Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(6000) })
+    .then(function(r) {
+      var before = _sbApi.state;
+      _sbApi.state = r.ok ? 'ok' : (r.status === 401 || r.status === 403) ? 'refused' : 'error';
+      if (_sbApi.state !== 'ok' && before !== _sbApi.state) logger.warn('[health] Supabase API: ' + _sbApi.state + ' (' + r.status + '). Check SUPABASE_SERVICE_ROLE_KEY in server/.env.');
+    }, function() { _sbApi.state = 'error'; })
+    .then(function() { _sbApi.busy = false; });
+}
+app.locals.checkSupabaseApi = _checkSupabaseApi;
 
 // GET /api/mcp/stats  — per-path call counts (auth required)
 app.get('/api/mcp/stats', requireAuth, function(req, res) {

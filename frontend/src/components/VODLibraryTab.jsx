@@ -19,14 +19,6 @@ var MUTED = 'var(--muted)';
 var DIM   = 'var(--dim)';
 var BORDER = 'rgba(var(--gold-rgb),.12)';
 
-var CHANNELS = [
-  { id: 'c1', name: 'Domino Entertainment',  handle: '@dominoent', thumb: '🎲', color: 'var(--gold-ink)',     status: 'live'   },
-  { id: 'c2', name: 'SeeWhy LIVE',           handle: '@seewhylive',thumb: '🔴', color: '#C0392B', status: 'live'   },
-  { id: 'c3', name: 'AI Verse Podcast',      handle: '@aiverse',   thumb: '🎙', color: 'var(--gold-ink)', status: 'online' },
-  { id: 'c4', name: 'Memoirs of a Shy Girl', handle: '@shygirl',   thumb: '📖', color: '#FF6B9D', status: 'online' },
-  { id: 'c5', name: 'SwanyBot LIVE',         handle: '@swanybot',  thumb: '🤖', color: TEAL,      status: 'online' },
-  { id: 'c6', name: 'Washington Classic',    handle: '@dcdominos', thumb: '🎯', color: 'var(--gold-ink)', status: 'online' },
-];
 
 var SOC_PLATFORMS = [
   { id: 'facebook',  emoji: '📘', name: 'Facebook',   open: true,  buildUrl: function(u,t){ return 'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)+'&quote='+encodeURIComponent(t); } },
@@ -69,7 +61,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
   var [confirmDelete, setConfirmDelete] = useState(null);  // clip id
   var [shareCopied,   setShareCopied]   = useState(false);
   var [reelOpen,      setReelOpen]      = useState(false);
-  var [channels,    setChannels]    = useState(CHANNELS);
+  var [channels,    setChannels]    = useState(null); // null = loading; from /api/directory
   var [publicVods,  setPublicVods]  = useState([]);
   var [playingVod,  setPlayingVod]  = useState(null);
   var [playStartAt, setPlayStartAt] = useState(function() {
@@ -96,37 +88,25 @@ export default function VODLibraryTab({ addToast, isLive }) {
       .catch(function() {});
   }, [tab]);
 
+  // Real creators from the directory: live ones first, then by their latest show.
   useEffect(function() {
     if (tab !== 'channels') return;
-    var liveRoomsByHostId = {};
-    fetch('/api/rooms/live')
-      .then(function(r) { return r.ok ? r.json() : null; })
+    var off = false;
+    fetch('/api/directory?limit=24')
+      .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('directory ' + r.status)); })
       .then(function(d) {
-        if (d && Array.isArray(d.rooms)) {
-          d.rooms.forEach(function(r) {
-            if (r.hostUserId) liveRoomsByHostId[r.hostUserId] = r.roomId;
-          });
-        }
-        return fetch('/api/users/creators').then(function(r) { return r.json(); });
-      })
-      .then(function(d) {
-        if (!d || !Array.isArray(d.creators) || d.creators.length === 0) return;
-        var CHANNEL_COLORS_VOD = [GOLD, TEAL, '#C0392B', '#FF6B9D', '#7B5DA6'];
-        var mapped = d.creators.slice(0, 8).map(function(c, i) {
-          var liveRoomId = liveRoomsByHostId[c.id] || null;
+        if (off) return;
+        var COLORS = [GOLD, TEAL, '#C0392B', '#FF6B9D', '#7B5DA6'];
+        setChannels((d.creators || []).map(function(c, i) {
           return {
-            id:     c.id,
-            name:   c.displayName || c.id.slice(0, 12),
-            handle: '@' + (c.displayName || c.id).toLowerCase().replace(/\s+/g, '').slice(0, 15),
-            thumb:  '🎙',
-            color:  CHANNEL_COLORS_VOD[i % CHANNEL_COLORS_VOD.length],
-            status: liveRoomId ? 'live' : 'online',
-            roomId: liveRoomId,
+            id: c.id, name: c.name, handle: c.handle ? '@' + c.handle : '',
+            color: COLORS[i % COLORS.length], live: !!c.live, roomId: c.live ? c.roomId : null,
+            sub: c.live ? (c.live.hereNow ? c.live.hereNow + ' watching' : 'Live now') : (c.shows ? c.shows + ' show' + (c.shows === 1 ? '' : 's') : 'New creator'),
           };
-        });
-        setChannels(mapped);
+        }));
       })
-      .catch(function() {});
+      .catch(function() { if (!off) setChannels([]); });
+    return function() { off = true; };
   }, [tab]);
 
   var closePlayer = function() {
@@ -348,9 +328,13 @@ export default function VODLibraryTab({ addToast, isLive }) {
 
       {tab === 'channels' && (
         <div style={{ padding: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {channels.map(function(ch) {
-              var isLiveCh = ch.status === 'live';
+          {channels === null && <div role="status" style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, textAlign: 'center', padding: 24 }}>Loading creators…</div>}
+          {channels && channels.length === 0 && (
+            <div data-testid="vod-channels-empty" style={{ textAlign: 'center', padding: 24, color: MUTED, fontSize: 13, lineHeight: 1.5 }}>No creators yet. Once someone goes live, their channel shows up here.</div>
+          )}
+          <div data-testid="vod-channels" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            {(channels || []).map(function(ch) {
+              var isLiveCh = ch.live;
               return (
                 <div key={ch.id} style={{ background: CARD, border: '1px solid ' + (isLiveCh ? 'rgba(255,26,60,.3)' : BORDER), borderRadius: 14, padding: '16px 12px', textAlign: 'center' }}>
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
@@ -359,8 +343,8 @@ export default function VODLibraryTab({ addToast, isLive }) {
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: ch.color, letterSpacing: 1, marginBottom: 2, lineHeight: 1.2 }}>{ch.name}</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginBottom: 10 }}>{ch.handle}</div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, marginBottom: 12 }}>
-                    <div style={{ width: 6, height: 6, borderRadius: '50%', background: isLiveCh ? RED : TEAL }} />
-                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 10, color: isLiveCh ? RED : TEAL, letterSpacing: 1 }}>{isLiveCh ? 'LIVE' : 'ONLINE'}</span>
+                    {isLiveCh && <div style={{ width: 6, height: 6, borderRadius: '50%', background: RED }} />}
+                    <span data-testid="vod-channel-status" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 10, color: isLiveCh ? RED : MUTED, letterSpacing: 1 }}>{isLiveCh ? 'LIVE · ' + ch.sub : ch.sub}</span>
                   </div>
                   <button onClick={function() {
                     if (ch.roomId) {
@@ -370,7 +354,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
                     }
                   }}
                     style={{ width: '100%', padding: '7px 0', background: isLiveCh ? 'rgba(255,26,60,.15)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (isLiveCh ? 'rgba(255,26,60,.4)' : BORDER), borderRadius: 8, color: isLiveCh ? RED : TEXT, fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, letterSpacing: 1, cursor: ch.roomId ? 'pointer' : 'not-allowed', opacity: ch.roomId ? 1 : 0.5 }}>
-                    {isLiveCh ? 'JOIN LIVE' : 'VISIT'}
+                    {isLiveCh ? 'JOIN LIVE' : 'NOT LIVE NOW'}
                   </button>
                 </div>
               );
