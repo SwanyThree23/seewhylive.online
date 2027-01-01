@@ -20,7 +20,6 @@ export var NAV_GROUPS = [
     { id: 'avatar', icon: '🎭', glyph: 'drama', label: 'Avatar' },
     { id: 'green', icon: '🟢', glyph: 'door-open', label: 'Green room' },
     { id: 'embed', icon: '🧩', glyph: 'code', label: 'Embed' },
-    { id: 'forge', icon: '⚙️', glyph: 'wrench', label: 'Forge' },
   ] },
   { id: 'grow', icon: '🚀', glyph: 'rocket', label: 'Grow', blurb: 'Reach more people', tabs: [
     { id: 'discover', icon: '🔭', glyph: 'compass', label: 'Discover' },
@@ -84,6 +83,7 @@ export var NAV_GROUPS = [
     { id: 'health', icon: '🩺', glyph: 'activity', label: 'Platform health' },
     { id: 'admin-dash', icon: '🔐', glyph: 'layout-dashboard', label: 'Admin', roles: ['admin'] },
     { id: 'growth-admin', icon: '📈', glyph: 'trending-up', label: 'Growth admin', roles: ['admin'] },
+    { id: 'forge', icon: '⚙️', glyph: 'wrench', label: 'Server status', roles: ['admin'] },
   ] },
 ];
 

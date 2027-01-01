@@ -4887,6 +4887,8 @@ var VPS_ACTION_MAP = {
   memcheck:    { cmd: 'free',      args: ['-h'] },
   dbbackup:    { cmd: 'cp',        args: [process.env.DB_PATH || '/opt/seewhy/data/seewhy.db', (process.env.DB_PATH || '/opt/seewhy/data/seewhy.db') + '.bak'] },
   sslcheck:    { cmd: 'certbot',   args: ['certificates'] },
+  // Program names only (no command lines, which can hold secrets).
+  topmem:      { cmd: 'ps',        args: ['-eo', 'rss=,pcpu=,comm=', '--sort=-rss'], maxBuffer: 512 * 1024, format: require('./lib/memInfo').topProcesses },
 };
 // GET /api/admin/ingest/paths — what MediaMTX is serving (admin only). Its
 // API listens on loopback only, so the Rooms Manager asks here.
@@ -5036,8 +5038,8 @@ app.post('/api/admin/vps-action', requireAuth, function(req, res) {
   _vpsActionThrottle[uid].push(now);
 
   logger.info('[vps-action] admin=%s action=%s', uid, actionId);
-  require('child_process').execFile(entry.cmd, entry.args, { timeout: 10000, maxBuffer: 4096 }, function(err, stdout, stderr) {
-    var output = (stdout || '') + (stderr || '');
+  require('child_process').execFile(entry.cmd, entry.args, { timeout: 10000, maxBuffer: entry.maxBuffer || 4096 }, function(err, stdout, stderr) {
+    var output = entry.format ? entry.format(stdout || '') : (stdout || '') + (stderr || '');
     if (err && !output) return res.json({ output: 'Error: ' + err.message, error: true });
     res.json({ output: output.slice(0, 4096) });
   });
