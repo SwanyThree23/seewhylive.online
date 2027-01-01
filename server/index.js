@@ -2498,8 +2498,11 @@ app.get('/api/health', function(req, res) {
   var cpuCount  = os.cpus().length;
   var cpuPct    = Math.min(100, Math.round(loadAvg[0] / Math.max(cpuCount, 1) * 100));
   var memTotal  = os.totalmem();
-  var memFree   = os.freemem();
+  // Linux: "free" leaves out file cache the system hands back on demand, so
+  // use MemAvailable (what programs can really still get) where it exists.
+  var memFree   = _memAvailable() || os.freemem();
   var memUsed   = memTotal - memFree;
+  var appMem    = process.memoryUsage();
   var memPct    = Math.round(memUsed / memTotal * 100);
   var uptimeSec = Math.floor(process.uptime());
 
@@ -2546,9 +2549,14 @@ app.get('/api/health', function(req, res) {
     memPct: memPct,
     memUsedMb: Math.floor(memUsed / 1024 / 1024),
     memTotalMb: Math.floor(memTotal / 1024 / 1024),
+    // This app's own share (to tell a leak here from something else on the server).
+    appRssMb: Math.floor(appMem.rss / 1024 / 1024),
+    appHeapMb: Math.floor(appMem.heapUsed / 1024 / 1024),
     timestamp: Date.now()
   });
 });
+
+var _memAvailable = require('./lib/memInfo').available;
 
 // GET /api/mcp/stats  — per-path call counts (auth required)
 app.get('/api/mcp/stats', requireAuth, function(req, res) {
