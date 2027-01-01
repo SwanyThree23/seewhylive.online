@@ -290,3 +290,65 @@ test('still pictures: own JPG/PNG/WebP only, squared, used on that speaker\'s ca
   assert.deepStrictEqual(s.media.stills(HOST), []);
   assert.ok(!fs.existsSync(f));
 });
+
+test('all panels in one notebook: same cast for each, checked first, within the daily allowance; owner only', async () => {
+  const s = setup({ own: { [HOST]: { elevenlabs: 'el-own' } } });
+  const book = s.nb.create(HOST, { title: 'Season two' });
+  const show2 = s.remix.saveShow({ roomId: 'r2', hostUserId: HOST, title: 'Night two', startedAt: T0, lines: speech(6) });
+  s.nb.addShow(HOST, book.id, show2);
+  const p1 = await s.nb.make(HOST, book.id, 'panel', { panelists: 2 });
+  const p2 = await s.nb.make(HOST, book.id, 'panel', { panelists: 2 });
+  await s.nb.make(HOST, book.id, 'podcast', {});
+  // a missing voice stops all of them, nothing queued
+  assert.throws(() => s.media.startAll(HOST, book.id, { kind: 'panel', what: 'audio', voice: 'elevenlabs', cast: { Host: { voice: 'v1' } } }), /Pick a voice for Ana/);
+  assert.strictEqual(s.db.prepare('SELECT COUNT(*) AS n FROM notebook_media_jobs').get().n, 0);
+  assert.throws(() => s.media.startAll(OTHER, book.id, { kind: 'panel', what: 'audio', voice: 'elevenlabs', cast: CAST }), /no panel discussions/);
+  const r = s.media.startAll(HOST, book.id, { kind: 'panel', what: 'audio', voice: 'elevenlabs', cast: CAST });
+  assert.strictEqual(r.total, 2); assert.strictEqual(r.skipped, 0);
+  assert.deepStrictEqual(r.jobs.map((j) => j.outputId).sort(), [p1.id, p2.id].sort());
+  assert.throws(() => s.media.start(HOST, p1.id, { what: 'audio', voice: 'elevenlabs', cast: CAST }), /already being made/);
+  await s.media.idle();
+  r.jobs.forEach((j) => assert.strictEqual(s.media.get(HOST, j.id).status, 'done'));
+  // daily allowance: 8 a day, 2 used; with 7 used only 1 more starts
+  const ins = s.db.prepare("INSERT INTO notebook_media_jobs (id, output_id, user_id, what, voice, cast_json, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)");
+  for (let i = 0; i < 5; i++) ins.run('x' + i, p1.id, HOST, 'audio', 'openai', '{}', 'done', T0 + 3600000, T0 + 3600000);
+  const r2 = s.media.startAll(HOST, book.id, { kind: 'panel', what: 'audio', voice: 'elevenlabs', cast: CAST });
+  assert.strictEqual(r2.jobs.length, 1); assert.strictEqual(r2.skipped, 1);
+  await s.media.idle();
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'routes', 'showRemix.js'), 'utf8').includes("'/notebooks/:nb/media-all'"));
+});
+
+test('saved cast: per creator, panels and podcasts apart, only known speakers and own pictures, forgotten on delete', async () => {
+  const s = setup();
+  assert.strictEqual(s.media.savedCast(HOST, 'panel'), null);
+  const c = s.media.saveCast(HOST, 'panel', { what: 'video', video: 'heygen', voice: 'heygen', cast: {
+    Host: { voice: 'hv1', avatar: 'av1' }, Ana: { voice: 'hv2', avatar: 'av 2!<x>' }, Mallory: { voice: 'z' }, Raj: { still: 'not-mine' } } });
+  assert.deepStrictEqual(c.cast, { Host: { voice: 'hv1', avatar: 'av1' }, Ana: { voice: 'hv2', avatar: 'av2x' } });
+  assert.strictEqual(c.what, 'video'); assert.strictEqual(c.video, 'heygen'); assert.strictEqual(c.voice, 'heygen');
+  assert.ok(c.savedAt);
+  assert.strictEqual(s.media.savedCast(OTHER, 'panel'), null);
+  assert.strictEqual(s.media.savedCast(HOST, 'podcast'), null);
+  s.media.saveCast(HOST, 'podcast', { what: 'audio', voice: 'bogus', cast: { Ava: { voice: 'a' }, Host: { voice: 'h' } } });
+  const pc = s.media.savedCast(HOST, 'podcast');
+  assert.strictEqual(pc.voice, ''); assert.deepStrictEqual(pc.cast, { Ava: { voice: 'a' } });
+  assert.throws(() => s.media.saveCast(HOST, 'nope', {}), /Unknown cast/);
+  s.media.setVoiceServer(HOST, { remove: true });
+  assert.ok(s.media.savedCast(HOST, 'panel'), 'removing a voice server keeps the saved cast');
+  s.media.forgetCast(HOST, 'podcast');
+  assert.strictEqual(s.media.savedCast(HOST, 'podcast'), null);
+  s.media.purgeUser(HOST);
+  assert.strictEqual(s.media.savedCast(HOST, 'panel'), null);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'routes', 'showRemix.js'), 'utf8');
+  ["router.get('/media/cast/:grp'", "router.put('/media/cast/:grp'", "router.delete('/media/cast/:grp'"].forEach((r) => assert.ok(src.includes(r), r));
+});
+
+test('phone sheet: avatar picture grid with search, save cast, all panels switch', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'NotebookMediaSheet.jsx'), 'utf8');
+  ['nbm-avatar-pick', 'nbm-avatar-search', 'nbm-avatar-option', 'nbm-cast-save', 'nbm-all-toggle', "'/media-all'"].forEach((t) => assert.ok(src.includes(t), t));
+  assert.ok(!src.includes('nbm-cast-avatar'), 'the plain avatar list is gone');
+  const m = /export function matchAvatars[\s\S]*?\n}\n/.exec(src)[0].replace('export ', '');
+  const matchAvatars = new Function(m + '; return matchAvatars;')();
+  const list = [{ id: '1', name: 'Anna in blazer' }, { id: '2', name: 'Tyler casual' }];
+  assert.deepStrictEqual(matchAvatars(list, 'BLAZ').map((a) => a.id), ['1']);
+  assert.strictEqual(matchAvatars(list, '  ').length, 2);
+});

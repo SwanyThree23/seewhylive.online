@@ -158,6 +158,52 @@ function StillPicker(props) {
   );
 }
 
+// HeyGen avatar picker: the avatars on the HeyGen account in use, as
+// pictures, with a search box. Tap one to give it to this speaker.
+export function matchAvatars(list, q) {
+  var t = String(q || '').trim().toLowerCase();
+  if (!t) return list;
+  return list.filter(function (a) { return String(a.name || '').toLowerCase().indexOf(t) !== -1; });
+}
+function AvatarPicker(props) {
+  var [open, setOpen] = useState(false);
+  var [q, setQ] = useState('');
+  var list = props.avatars || [];
+  var cur = list.filter(function (a) { return a.id === props.value; })[0];
+  var shown = matchAvatars(list, q);
+  return (
+    <div style={{ flex: '1 1 100%' }}>
+      <button type="button" data-testid="nbm-avatar-pick" aria-expanded={open} aria-label={'Avatar for ' + props.speaker + (cur ? ': ' + cur.name : '')} onClick={function () { setOpen(!open); }}
+        style={Object.assign({}, btn, { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '4px 10px', fontSize: 14, textAlign: 'left' })}>
+        {cur && cur.preview ? <img src={cur.preview} alt="" width={40} height={40} referrerPolicy="no-referrer" style={{ borderRadius: 8, objectFit: 'cover' }} />
+          : <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(var(--gold-rgb),.15)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>🧑‍💼</span>}
+        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur ? cur.name : list.length ? 'Pick an avatar' : 'No avatars found'}</span>
+        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div data-testid="nbm-avatar-menu" style={{ marginTop: 6, background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <input data-testid="nbm-avatar-search" value={q} onChange={function (e) { setQ(e.target.value); }} placeholder={'Search ' + list.length + ' avatars'} aria-label="Search avatars" style={field} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(88px,1fr))', gap: 8, maxHeight: 320, overflowY: 'auto' }}>
+            {shown.map(function (a) {
+              var on = a.id === props.value;
+              return (
+                <button key={a.id} type="button" data-testid="nbm-avatar-option" aria-pressed={on} onClick={function () { props.onPick(a.id); setOpen(false); setQ(''); }}
+                  style={{ padding: 4, borderRadius: 12, border: '2px solid ' + (on ? 'var(--gold)' : 'transparent'), background: 'var(--card)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, color: 'var(--text)', fontFamily: FONT }}>
+                  {a.preview ? <img src={a.preview} alt="" loading="lazy" referrerPolicy="no-referrer" width={76} height={76} style={{ borderRadius: 10, objectFit: 'cover', width: '100%', height: 'auto', aspectRatio: '1' }} />
+                    : <span aria-hidden="true" style={{ width: '100%', aspectRatio: '1', borderRadius: 10, background: 'rgba(var(--gold-rgb),.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>🧑‍💼</span>}
+                  <span style={{ fontSize: 11, lineHeight: 1.2, textAlign: 'center', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{a.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          {shown.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)' }}>No avatar matches “{q}”.</div>}
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>These are the avatars on the HeyGen account being used. Make your own in HeyGen and it shows up here within 10 minutes.</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Free voice server, step by step (open-source Kokoro voices + a free tunnel).
 var SETUP_STEPS = [
   ['You need a computer', 'A Windows, Mac or Linux computer that stays on while you make audio. Your phone can\u2019t run it. Voices are made on that computer, so your script never leaves it (apart from the trip to our server).'],
@@ -247,7 +293,13 @@ export default function NotebookMediaSheet(props) {
   var o = props.output;
   var toast = props.addToast || function () {};
   var lines = speakerLines(o.kind, o.output);
-  var speakers = lines.map(function (l) { return l.speaker; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
+  var siblings = props.siblings || [];
+  var [all, setAll] = useState(false); // make it for every panel / podcast in this notebook
+  var scripts = all ? [o].concat(siblings) : [o];
+  var speakers = [];
+  scripts.forEach(function (x) { speakerLines(x.kind, x.output).forEach(function (l) { if (speakers.indexOf(l.speaker) === -1) speakers.push(l.speaker); }); });
+  var grp = o.kind === 'podcast' ? 'podcast' : 'panel';
+  var [saved, setSaved] = useState(null);
   var [eng, setEng] = useState(null);
   var [jobs, setJobs] = useState([]);
   var [what, setWhat] = useState('audio');
@@ -264,7 +316,15 @@ export default function NotebookMediaSheet(props) {
 
   var loadEngines = function () { return api('/media/engines').then(setEng).catch(function (e) { toast(e.message, 'error'); }); };
   var loadJobs = function () { return api('/notebook-outputs/' + o.id + '/media').then(function (j) { setJobs(j.jobs || []); }).catch(function () {}); };
-  useEffect(function () { loadEngines(); loadJobs(); api('/media/stills').then(function (j) { setStills(j.stills || []); }).catch(function () {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(function () {
+    loadEngines(); loadJobs();
+    api('/media/stills').then(function (j) { setStills(j.stills || []); }).catch(function () {});
+    // Your saved cast: the same choices as last time.
+    api('/media/cast/' + grp).then(function (j) {
+      var c = j.cast; if (!c) return;
+      setSaved(c); setWhat(c.what); setVideo(c.video); setVoice(c.voice || ''); setCast(c.cast || {});
+    }).catch(function () {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   var working = jobs.some(function (j) { return j.status === 'queued' || j.status === 'running' || j.status === 'processing'; });
   useEffect(function () {
     if (!working) return undefined;
@@ -311,7 +371,7 @@ export default function NotebookMediaSheet(props) {
       speakers.forEach(function (s, i) { n[s] = Object.assign({}, n[s] || {}); if (!list.some(function (v) { return v.id === n[s].voice; })) n[s].voice = list[i % list.length].id; });
       return n;
     });
-  }, [voice, cat, eng, deviceVoices.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [voice, cat, eng, deviceVoices.length, all]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(function () {
     var av = (cat.heygen || {}).avatars || [];
     if (!av.length) return;
@@ -320,7 +380,7 @@ export default function NotebookMediaSheet(props) {
       speakers.forEach(function (s, i) { n[s] = Object.assign({}, n[s] || {}); if (!n[s].avatar) n[s].avatar = av[i % av.length].id; });
       return n;
     });
-  }, [cat.heygen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cat.heygen, all]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Free, on this device: read the script aloud now (nothing is sent anywhere).
   var playOnDevice = function () {
@@ -344,10 +404,25 @@ export default function NotebookMediaSheet(props) {
 
   var make = function () {
     setBusy(true);
-    api('/notebook-outputs/' + o.id + '/media', { method: 'POST', body: { what: what, video: what === 'video' ? video : undefined, voice: voice, cast: cast } })
-      .then(function (j) { setJobs(function (x) { return [j].concat(x); }); toast(what === 'video' ? 'Making the video. It\u2019ll appear below.' : 'Making the audio. It\u2019ll appear below.', 'success'); })
-      .catch(function (e) { toast(e.message, 'error'); }).then(function () { setBusy(false); });
+    var body = { what: what, video: what === 'video' ? video : undefined, voice: voice, cast: cast };
+    var req = all && props.notebookId
+      ? api('/notebooks/' + props.notebookId + '/media-all', { method: 'POST', body: Object.assign({ kind: o.kind }, body) }).then(function (r) {
+        var mine = r.jobs.filter(function (j) { return j.outputId === o.id; });
+        setJobs(function (x) { return mine.concat(x); });
+        toast('Making ' + r.jobs.length + ' of ' + r.total + (r.skipped ? '. The other ' + r.skipped + ' didn\u2019t fit today\u2019s limit: make them tomorrow.' : '. Each appears under its own script.'), r.skipped ? 'info' : 'success');
+      })
+      : api('/notebook-outputs/' + o.id + '/media', { method: 'POST', body: body }).then(function (j) {
+        setJobs(function (x) { return [j].concat(x); });
+        toast(what === 'video' ? 'Making the video. It\u2019ll appear below.' : 'Making the audio. It\u2019ll appear below.', 'success');
+      });
+    req.catch(function (e) { toast(e.message, 'error'); }).then(function () { setBusy(false); });
   };
+  var saveCast = function () {
+    api('/media/cast/' + grp, { method: 'PUT', body: { what: what, video: video, voice: voice, cast: cast } })
+      .then(function (j) { setSaved(j.cast); toast('Cast saved. It\u2019s used next time for every ' + (grp === 'panel' ? 'panel' : 'podcast') + ', on any device.', 'success'); })
+      .catch(function (e) { toast(e.message, 'error'); });
+  };
+  var forgetCast = function () { api('/media/cast/' + grp, { method: 'DELETE' }).then(function () { setSaved(null); toast('Saved cast removed', 'success'); }).catch(function (e) { toast(e.message, 'error'); }); };
   var remove = function (j) { api('/media/' + j.id, { method: 'DELETE' }).then(loadJobs).catch(function (e) { toast(e.message, 'error'); }); };
 
   var vInfo = engineInfo(voice);
@@ -412,10 +487,8 @@ export default function NotebookMediaSheet(props) {
             {speakers.map(function (s) {
               var c = cast[s] || {};
               var avatars = (cat.heygen || {}).avatars || [];
-              var av = avatars.filter(function (a) { return a.id === c.avatar; })[0];
               return (
                 <div key={s} data-testid="nbm-cast-row" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  {what === 'video' && video === 'heygen' && av && av.preview ? <img src={av.preview} alt="" width={44} height={44} style={{ borderRadius: 10, objectFit: 'cover' }} /> : null}
                   <strong style={{ width: 48, fontSize: 14 }}>{s}</strong>
                   {voice !== 'none' && (
                     <select data-testid="nbm-cast-voice" value={c.voice || ''} onChange={function (e) { setPart(s, 'voice', e.target.value); }} aria-label={s + ' voice'} style={Object.assign({}, field, { flex: '1 1 150px', width: 'auto' })}>
@@ -429,22 +502,34 @@ export default function NotebookMediaSheet(props) {
                       onRemoved={function (id) { setStills(function (x) { return x.filter(function (y) { return y.id !== id; }); }); setCast(function (cc) { var n = Object.assign({}, cc); Object.keys(n).forEach(function (k) { if (n[k] && n[k].still === id) n[k] = Object.assign({}, n[k], { still: '' }); }); return n; }); }} />
                   )}
                   {what === 'video' && video === 'heygen' && (
-                    <select data-testid="nbm-cast-avatar" value={c.avatar || ''} onChange={function (e) { setPart(s, 'avatar', e.target.value); }} aria-label={s + ' avatar'} style={Object.assign({}, field, { flex: '1 1 150px', width: 'auto' })}>
-                      {avatars.length === 0 && <option value="">No avatars found</option>}
-                      {avatars.map(function (a) { return <option key={a.id} value={a.id}>{a.name}</option>; })}
-                    </select>
+                    <AvatarPicker speaker={s} value={c.avatar || ''} avatars={avatars} onPick={function (id) { setPart(s, 'avatar', id); }} />
                   )}
                 </div>
               );
             })}
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button type="button" data-testid="nbm-cast-save" onClick={saveCast} style={Object.assign({}, btn, { minHeight: 40 })}>💾 Save this cast</button>
+              {saved && <span data-testid="nbm-cast-saved" style={{ fontSize: 12, color: 'var(--muted)' }}>Saved cast in use · <button type="button" onClick={forgetCast} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--gold-ink)', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}>forget it</button></span>}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--muted)' }}>Saving keeps these voices{what === 'video' ? (video === 'heygen' ? ', avatars' : ', pictures') : ''} and choices for every {grp === 'panel' ? 'panel discussion' : 'podcast overview'}, on any device.</div>
           </div>
+        )}
+
+        {siblings.length > 0 && voice !== 'browser' && props.notebookId && (
+          <label data-testid="nbm-all" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, cursor: 'pointer', background: 'var(--card)', borderRadius: 12, padding: 12 }}>
+            <input type="checkbox" data-testid="nbm-all-toggle" checked={all} onChange={function (e) { setAll(e.target.checked); }} style={{ width: 22, height: 22, flexShrink: 0 }} />
+            <span>
+              <strong>Make it for all {siblings.length + 1} {grp === 'panel' ? 'panel discussions' : 'podcast overviews'} in this notebook</strong>
+              <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)', lineHeight: 1.4, marginTop: 2 }}>Same cast for each. One file per script, made one after another. Each counts toward the 8 a day{(voice === 'elevenlabs' || voice === 'heygen' || (what === 'video' && video === 'heygen')) ? ' and is billed to the key in use' : ''}.</span>
+            </span>
+          </label>
         )}
 
         {voice === 'browser' ? (
           <button type="button" data-testid="nbm-play-device" onClick={speaking ? stopDevice : playOnDevice} disabled={!lines.length} style={primary}>{speaking ? '■ Stop' : '▶ Play now on this device'}</button>
         ) : (
           <button type="button" data-testid="nbm-make" onClick={make} disabled={!canMake} style={Object.assign({}, primary, { opacity: canMake ? 1 : 0.5 })}>
-            {busy ? 'Starting…' : working ? 'One is being made…' : what === 'video' ? '🎬 Make the video' : '🎧 Make the audio'}</button>
+            {busy ? 'Starting…' : working ? 'One is being made…' : (what === 'video' ? '🎬 Make the video' : '🎧 Make the audio') + (all ? 's (' + (siblings.length + 1) + ')' : '')}</button>
         )}
         {(voice === 'elevenlabs' || voice === 'heygen' || (what === 'video' && video === 'heygen')) && (
           <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>The script is sent to {voice === 'elevenlabs' ? 'ElevenLabs' : ''}{voice === 'elevenlabs' && video === 'heygen' && what === 'video' ? ' and ' : ''}{what === 'video' && video === 'heygen' ? 'HeyGen' : ''} and billed to the account whose key is used. Up to 30 lines for avatars, 60 otherwise.</div>
