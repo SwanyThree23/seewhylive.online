@@ -46,6 +46,9 @@ var POLL_MS = 20000;
 var PRIVATE_RE = /^(localhost$|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|0\.0\.0\.0|169\.254\.|::1$|::ffff:|fc00:|fd[0-9a-f]{2}:|fe80:|100\.(6[4-9]|[7-9]\d|1[0-2]\d)\.|\d+$|0x)/i;
 var OPENAI_VOICES = ['alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'];
 var CARD_COLOURS = ['0x7a4bd6', '0x1f8a70', '0xc2552b', '0x2b6cc2'];
+var STILL_TYPES = { 'image/jpeg': 1, 'image/png': 1, 'image/webp': 1 };
+var STILL_MAX_BYTES = 10 * 1024 * 1024;
+var STILLS_PER_USER = 30;
 
 function err(status, msg) { var e = new Error(msg); e.status = status; return e; }
 function clean(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); }
@@ -97,6 +100,7 @@ function create(deps) {
     ' cast_json TEXT NOT NULL, status TEXT NOT NULL, step TEXT, error TEXT, ref TEXT, key_src TEXT, file TEXT, share_token TEXT, share_until INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);' +
     'CREATE INDEX IF NOT EXISTS idx_nbmedia_user ON notebook_media_jobs(user_id, created_at);' +
     'CREATE INDEX IF NOT EXISTS idx_nbmedia_output ON notebook_media_jobs(output_id, created_at);' +
+    'CREATE TABLE IF NOT EXISTS notebook_stills (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at INTEGER NOT NULL);' +
     'CREATE TABLE IF NOT EXISTS notebook_voice_servers (user_id TEXT PRIMARY KEY, url TEXT NOT NULL, model TEXT, voices TEXT, updated_at INTEGER NOT NULL);'
   );
   // A restart: voice / cards jobs that were running are lost; HeyGen ones keep polling.
@@ -276,7 +280,7 @@ function create(deps) {
   }
 
   // cast: { Speaker: { voice, avatar } } → clean copy for these speakers.
-  function castOf(speakers, raw, voiceEngine, videoEngine) {
+  function castOf(speakers, raw, voiceEngine, videoEngine, userId) {
     var out = {};
     speakers.forEach(function (s, i) {
       var c = (raw && raw[s]) || {};
@@ -285,7 +289,9 @@ function create(deps) {
       var avatar = clean(c.avatar, 80).replace(/[^A-Za-z0-9_.:-]/g, '');
       if (!voice && voiceEngine !== 'none') throw err(400, 'Pick a voice for ' + s + '.');
       if (videoEngine === 'heygen' && !avatar) throw err(400, 'Pick an avatar for ' + s + '.');
-      out[s] = { voice: voice, avatar: avatar };
+      var still = videoEngine === 'cards' ? clean(c.still, 40) : '';
+      if (still && !ownStill(userId, still)) still = '';
+      out[s] = still ? { voice: voice, avatar: avatar, still: still } : { voice: voice, avatar: avatar };
     });
     return out;
   }
@@ -304,7 +310,7 @@ function create(deps) {
     var turns = turnsOf(out.kind, out.output);
     if (!turns.length) throw err(400, 'This script has no speaker lines to read.');
     var speakers = turns.map(function (t) { return t.speaker; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
-    var cast = castOf(speakers, o.cast, voice, video);
+    var cast = castOf(speakers, o.cast, voice, video, userId);
     if (video === 'heygen' && !keyFor(userId, 'heygen')) throw err(400, 'Connect HeyGen first (Settings \u2192 AI keys), or ask a co-host to lend theirs to your live show.');
     if (voice === 'elevenlabs' && !keyFor(userId, 'elevenlabs')) throw err(400, 'Connect ElevenLabs first (Settings \u2192 AI keys), or ask a co-host to lend theirs to your live show.');
     if (voice === 'selfhosted' && !voiceServer(userId)) throw err(400, 'Add your voice server first.');
@@ -397,8 +403,19 @@ function create(deps) {
       var vf = 'drawbox=x=80:y=90:w=240:h=240:color=' + colour + ':t=fill,drawtext=textfile=' + who + ':' + font + ':fontsize=54:x=80+(240-text_w)/2:y=90+(240-text_h)/2,' +
         'drawtext=textfile=' + who + ':' + font + ':fontsize=40:x=360:y=130,drawtext=textfile=' + cap + ':' + font + ':fontsize=36:line_spacing=14:x=80:y=380';
       var outArgs = ['-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-shortest', '-t', dur.toFixed(2), seg];
-      try { await ffmpeg(inputs.concat(['-vf', vf]).concat(outArgs)); }
-      catch (e) { logger.warn('[nbmedia] captions skipped: ' + e.message); await ffmpeg(inputs.concat(['-vf', 'drawbox=x=80:y=90:w=240:h=240:color=' + colour + ':t=fill']).concat(outArgs)); }
+      var stillId = cast[T.speaker] && cast[T.speaker].still;
+      var stillFile = stillId && ownStill(j.user_id, stillId) ? stillPath(j.user_id, stillId) : null;
+      if (stillFile) {
+        // Their picture in the square, with the name beside it (no initial on top).
+        var sIn = inputs.concat(['-loop', '1', '-t', dur.toFixed(2), '-i', stillFile]);
+        var sOut = ['-map', '[v]'].concat(outArgs.slice(2));
+        var words = 'drawtext=textfile=' + who + ':' + font + ':fontsize=40:x=360:y=130,drawtext=textfile=' + cap + ':' + font + ':fontsize=36:line_spacing=14:x=80:y=380';
+        try { await ffmpeg(sIn.concat(['-filter_complex', '[2:v]scale=240:240,format=yuv420p[p];[0:v][p]overlay=80:90,' + words + '[v]']).concat(sOut)); }
+        catch (e) { logger.warn('[nbmedia] captions skipped: ' + e.message); await ffmpeg(sIn.concat(['-filter_complex', '[2:v]scale=240:240,format=yuv420p[p];[0:v][p]overlay=80:90[v]']).concat(sOut)); }
+      } else {
+        try { await ffmpeg(inputs.concat(['-vf', vf]).concat(outArgs)); }
+        catch (e) { logger.warn('[nbmedia] captions skipped: ' + e.message); await ffmpeg(inputs.concat(['-vf', 'drawbox=x=80:y=90:w=240:h=240:color=' + colour + ':t=fill']).concat(outArgs)); }
+      }
       segs.push(seg);
     }
     set(j.id, { step: 'Joining' });
@@ -506,6 +523,60 @@ function create(deps) {
     });
   }
 
+  // ── Still pictures for speaker cards (the creator's own photos) ──────────
+  function stillsDir(userId) { return path.join(dir, 'nbm-stills', crypto.createHash('sha256').update(String(userId)).digest('hex').slice(0, 24)); }
+  function stillPath(userId, id) { return path.join(stillsDir(userId), id + '.jpg'); }
+  function ownStill(userId, id) {
+    if (!/^[0-9a-f-]{36}$/.test(String(id || ''))) return false;
+    return !!db.prepare('SELECT 1 FROM notebook_stills WHERE id = ? AND user_id = ?').get(String(id), String(userId));
+  }
+  function stills(userId) {
+    return db.prepare('SELECT id, created_at FROM notebook_stills WHERE user_id = ? ORDER BY created_at DESC').all(String(userId))
+      .map(function (r) { return { id: r.id, createdAt: r.created_at }; });
+  }
+  function stillCheck(userId, type, bytes) {
+    if (!STILL_TYPES[String(type || '').split(';')[0].trim().toLowerCase()]) throw err(415, 'Use a JPG, PNG or WebP picture.');
+    if (bytes && bytes > STILL_MAX_BYTES) throw err(413, 'Pictures can be up to 10 MB.');
+    var n = db.prepare('SELECT COUNT(*) AS n FROM notebook_stills WHERE user_id = ?').get(String(userId)).n;
+    if (n >= STILLS_PER_USER) throw err(429, 'You have ' + STILLS_PER_USER + ' pictures already. Remove some first.');
+    return { max: STILL_MAX_BYTES };
+  }
+  // tmpFile: the upload, on disk and within the limit. Checks it really is a
+  // picture, then saves a square 480×480 JPG (centre crop; no photo details kept).
+  async function stillAdd(userId, tmpFile) {
+    var head = Buffer.alloc(12); var fd = fs.openSync(tmpFile, 'r'); fs.readSync(fd, head, 0, 12, 0); fs.closeSync(fd);
+    var isPic = (head[0] === 0xff && head[1] === 0xd8) || head.slice(0, 4).toString('hex') === '89504e47' ||
+      (head.slice(0, 4).toString() === 'RIFF' && head.slice(8, 12).toString() === 'WEBP');
+    if (!isPic) throw err(415, 'That file isn\u2019t a JPG, PNG or WebP picture.');
+    var id = crypto.randomUUID();
+    fs.mkdirSync(stillsDir(userId), { recursive: true });
+    var out = stillPath(userId, id);
+    try { await ffmpeg(['-i', tmpFile, '-frames:v', '1', '-map_metadata', '-1', '-vf', 'scale=480:480:force_original_aspect_ratio=increase,crop=480:480', '-q:v', '3', out], 30000); }
+    catch (e) { try { fs.rmSync(out, { force: true }); } catch (x) { /* none */ } throw err(415, 'That picture couldn\u2019t be read. Try another.'); }
+    finally { try { fs.rmSync(tmpFile, { force: true }); } catch (x) { /* gone */ } }
+    db.prepare('INSERT INTO notebook_stills (id, user_id, created_at) VALUES (?,?,?)').run(id, String(userId), now());
+    return { id: id, createdAt: now() };
+  }
+  function stillFile(userId, id) { if (!ownStill(userId, id)) throw err(404, 'Picture not found.'); return stillPath(userId, id); }
+  function stillRemove(userId, id) {
+    if (!ownStill(userId, id)) throw err(404, 'Picture not found.');
+    try { fs.rmSync(stillPath(userId, id), { force: true }); } catch (e) { /* gone */ }
+    db.prepare('DELETE FROM notebook_stills WHERE id = ?').run(String(id));
+  }
+
+  // A short sample from the creator's own voice server, to check it works.
+  async function testVoiceServer(userId, voice) {
+    var vs = voiceServer(userId);
+    if (!vs) throw err(400, 'Add your voice server first.');
+    var v = clean(voice, 40).replace(/[^A-Za-z0-9_.-]/g, '');
+    if (vs.voices.indexOf(v) === -1) v = vs.voices[0];
+    try { return await speak('selfhosted', userId, 'Hi! This is ' + v + ', reading from your own voice server.', v, {}); }
+    catch (e) {
+      if (e.status) throw e;
+      throw err(502, e.name === 'AbortError' ? 'Your voice server took too long to answer. Is the computer on?' : 'Couldn\u2019t reach your voice server. Check the address, and that the computer and tunnel are running.');
+    }
+  }
+
   function remove(userId, id) {
     var j = ownJob(userId, id);
     if (j.status === 'running') throw err(409, 'Wait until it finishes.');
@@ -517,13 +588,15 @@ function create(deps) {
       try { fs.rmSync(path.join(dir, 'nbm-' + r.id), { recursive: true, force: true }); } catch (e) { /* gone */ }
     });
     db.prepare('DELETE FROM notebook_media_jobs WHERE user_id = ?').run(String(userId));
+    try { fs.rmSync(stillsDir(userId), { recursive: true, force: true }); } catch (e) { /* gone */ }
+    db.prepare('DELETE FROM notebook_stills WHERE user_id = ?').run(String(userId));
     db.prepare('DELETE FROM notebook_voice_servers WHERE user_id = ?').run(String(userId));
     try { vault && vault.deleteKey(String(userId), 'selfhosted:voice'); } catch (e) { /* none */ }
   }
 
   return { engines: engines, catalog: catalog, start: start, list: list, get: function (u, id) { return view(ownJob(u, id)); }, filePath: filePath, remove: remove,
     voiceServer: voiceServer, setVoiceServer: setVoiceServer, share: share, shared: shared, unshare: unshare, videos: videos, lineFile: lineFile,
-    poll: poll, purgeUser: purgeUser, idle: function () { return queue; }, stop: function () { if (timer) clearInterval(timer); } };
+    poll: poll, purgeUser: purgeUser, stills: stills, stillCheck: stillCheck, stillAdd: stillAdd, stillFile: stillFile, stillRemove: stillRemove, testVoiceServer: testVoiceServer, idle: function () { return queue; }, stop: function () { if (timer) clearInterval(timer); } };
 }
 
 module.exports = { create: create, turnsOf: turnsOf, capTurns: capTurns, checkVoiceUrl: checkVoiceUrl, OPENAI_VOICES: OPENAI_VOICES };
