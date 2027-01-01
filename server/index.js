@@ -17,6 +17,7 @@ const musicVideoRoutes = require('./routes/musicVideo');
 const { registerBattleHandlers } = require('./socket/battleHandlers');
 const { registerPanelHandlers } = require('./socket/panelHandlers');
 const requireAuth = require('./middleware/auth');
+var _isAccount = requireAuth.isAccount; // creator actions on their own things (account roles are viewer/standard)
 const loyaltyService = require('./services/loyaltyService');
 const resolveTenant = require('./middleware/resolveTenant');
 const resolveTenantForSocket = resolveTenant.forSocket;
@@ -4068,7 +4069,7 @@ app.get('/api/schedule', requireAuth, function(req, res) {
 
 // POST /api/schedule
 app.post('/api/schedule', requireAuth, function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+  if (!_isAccount(req)) {
     return res.status(403).json({ error: 'forbidden' });
   }
   var body = req.body;
@@ -4095,7 +4096,7 @@ app.post('/api/schedule', requireAuth, function(req, res) {
 
 // DELETE /api/schedule/:id
 app.delete('/api/schedule/:id', requireAuth, function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+  if (!_isAccount(req)) {
     return res.status(403).json({ error: 'forbidden' });
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id)) {
@@ -4114,7 +4115,7 @@ app.delete('/api/schedule/:id', requireAuth, function(req, res) {
 
 // PUT /api/schedule/:id
 app.put('/api/schedule/:id', requireAuth, function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+  if (!_isAccount(req)) {
     return res.status(403).json({ error: 'forbidden' });
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id)) {
@@ -4309,7 +4310,7 @@ app.post('/api/showcase/apply', requireAuth, function(req, res) {
 app.get('/api/schedule/:id/rsvps', requireAuth, function(req, res) {
   var id = String(req.params.id || '').trim();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'invalid id' });
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+  if (!_isAccount(req)) return res.status(403).json({ error: 'forbidden' });
   try {
     var ev = db.prepare('SELECT creator_id FROM schedules WHERE id = ?').get(id);
     if (!ev) return res.status(404).json({ error: 'Event not found' });
@@ -5013,7 +5014,7 @@ app.get('/api/clips/:roomId', requireAuth, function(req, res) {
   if (!roomId || roomId.length > 128 || !/^[\w\-.]+$/.test(roomId)) {
     return res.status(400).json({ error: 'invalid roomId' });
   }
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+  if (!_isAccount(req)) {
     return res.status(403).json({ error: 'forbidden' });
   }
   var roomRow = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId);

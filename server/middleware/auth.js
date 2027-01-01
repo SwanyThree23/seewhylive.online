@@ -104,8 +104,23 @@ function isSiteOperator(req) {
   return u.role === 'owner' && String(req.tenantId || '') === MAIN_TENANT_ID;
 }
 
+/**
+ * isAccount(req): a real signed-in account (not a guest invite link, not anon).
+ * Use it for creator actions on the person's OWN things (their schedule, tiers,
+ * rewards, streams). Account roles are 'viewer'/'standard' for normal creators:
+ * 'host' is a room role, never an account role, so don't gate on it.
+ */
+function isAccount(req) {
+  var u = req && req.user;
+  if (!u) return false;
+  var id = String(u.userId || u.id || '');
+  if (!id || id.indexOf('anon') === 0) return false;
+  return u.role !== 'guest';
+}
+
 module.exports = requireAuth;
 module.exports.isSiteOperator = isSiteOperator;
+module.exports.isAccount = isAccount;
 // Middleware form, for routes that run the whole site (promos, ads, payouts,
 // safety reports). Use after requireAuth.
 module.exports.requireSiteOperator = function requireSiteOperator(req, res, next) {

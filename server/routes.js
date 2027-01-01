@@ -12,6 +12,7 @@ var os = require('os');
 var https = require('https');
 var multer = require('multer');
 var requireAuth = require('./middleware/auth');
+var _isAccount = requireAuth.isAccount; // creator actions on their own things (account roles are viewer/standard)
 var db = require('./db');
 var ingestAuth = require('./lib/ingestAuth');
 var destinationKeys = require('./lib/destinationKeys');
@@ -217,7 +218,7 @@ router.get('/check-username', usernameCheckLimit, async function(req, res) {
 // ─── AURA routes ──────────────────────────────────────────────────────────────
 
 router.get('/aura/usage', requireAuth, function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+  if (!_isAccount(req)) {
     return res.status(403).json({ success: false, error: 'forbidden' });
   }
   try {
@@ -238,7 +239,7 @@ router.get('/aura/usage', requireAuth, function(req, res) {
 });
 
 router.post('/aura/mode', requireAuth, function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+  if (!_isAccount(req)) {
     return res.status(403).json({ success: false, error: 'forbidden' });
   }
   try {
@@ -256,7 +257,7 @@ router.post('/aura/mode', requireAuth, function(req, res) {
 });
 
 router.post('/aura/trigger', requireAuth, auraTriggerRateLimit, async function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+  if (!_isAccount(req)) {
     return res.status(403).json({ success: false, error: 'forbidden' });
   }
   try {
@@ -446,7 +447,7 @@ router.get('/streams/:id', async function(req, res) {
 // PATCH /api/streams/:id — host/owner may update title and video_url
 router.patch('/streams/:id', requireAuth, streamWriteRateLimit, async function(req, res) {
   try {
-    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+    if (!_isAccount(req)) {
       return res.status(403).json({ error: 'forbidden' });
     }
     var id = String(req.params.id || '').trim();
@@ -1596,7 +1597,7 @@ var SUPA_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 router.post('/stream-sync', requireAuth, streamWriteRateLimit, async function(req, res) {
   try {
-    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+    if (!_isAccount(req)) {
       return res.status(403).json({ ok: false, error: 'forbidden' });
     }
     var b = req.body;
@@ -2540,7 +2541,7 @@ router.get('/subscriptions/tiers', requireAuth, async function(req, res) {
 // POST /api/subscriptions/tiers — creator creates a tier
 router.post('/subscriptions/tiers', requireAuth, async function(req, res) {
   try {
-    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+    if (!_isAccount(req)) {
       return res.status(403).json({ error: 'forbidden' });
     }
     var name = String(req.body.name || '').slice(0, 60).trim();
@@ -2560,7 +2561,7 @@ router.post('/subscriptions/tiers', requireAuth, async function(req, res) {
 // PATCH /api/subscriptions/tiers/:id — update a tier (host/owner/admin only)
 router.patch('/subscriptions/tiers/:id', requireAuth, async function(req, res) {
   try {
-    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+    if (!_isAccount(req)) {
       return res.status(403).json({ error: 'forbidden' });
     }
     var id = String(req.params.id || '').trim();
@@ -2592,7 +2593,7 @@ router.patch('/subscriptions/tiers/:id', requireAuth, async function(req, res) {
 // DELETE /api/subscriptions/tiers/:id — delete a tier (creator/owner/admin only)
 router.delete('/subscriptions/tiers/:id', requireAuth, async function(req, res) {
   try {
-    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+    if (!_isAccount(req)) {
       return res.status(403).json({ error: 'forbidden' });
     }
     var id = String(req.params.id || '').trim();
@@ -2677,7 +2678,7 @@ router.get('/loyalty/rewards', requireAuth, function(req, res) {
 
 router.post('/loyalty/rewards', requireAuth, function(req, res) {
   try {
-    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+    if (!_isAccount(req)) {
       return res.status(403).json({ error: 'forbidden' });
     }
     var sdb = getRoutesDb();
@@ -2835,7 +2836,7 @@ function initModerationLogsTable(sdb) {
 
 router.get('/moderation/logs', requireAuth, function(req, res) {
   try {
-    if (req.user.role !== 'admin' && req.user.role !== 'owner' && req.user.role !== 'host') {
+    if (!_isAccount(req)) {
       return res.status(403).json({ error: 'forbidden' });
     }
     var sdb = getRoutesDb();
