@@ -101,7 +101,8 @@ function create(deps) {
     'CREATE INDEX IF NOT EXISTS idx_nbmedia_user ON notebook_media_jobs(user_id, created_at);' +
     'CREATE INDEX IF NOT EXISTS idx_nbmedia_output ON notebook_media_jobs(output_id, created_at);' +
     'CREATE TABLE IF NOT EXISTS notebook_stills (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at INTEGER NOT NULL);' +
-    'CREATE TABLE IF NOT EXISTS notebook_voice_servers (user_id TEXT PRIMARY KEY, url TEXT NOT NULL, model TEXT, voices TEXT, updated_at INTEGER NOT NULL);'
+    'CREATE TABLE IF NOT EXISTS notebook_voice_servers (user_id TEXT PRIMARY KEY, url TEXT NOT NULL, model TEXT, voices TEXT, updated_at INTEGER NOT NULL);' +
+    'CREATE TABLE IF NOT EXISTS notebook_casts (user_id TEXT NOT NULL, grp TEXT NOT NULL, cast_json TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, grp));'
   );
   // A restart: voice / cards jobs that were running are lost; HeyGen ones keep polling.
   db.prepare("UPDATE notebook_media_jobs SET status = 'failed', error = 'The server restarted. Try again.' WHERE status = 'running'").run();
@@ -297,9 +298,8 @@ function create(deps) {
   }
 
   // o: { what: 'audio'|'video', voice: engine ('heygen' = HeyGen's own voices), video: 'heygen'|'cards', cast }
-  function start(userId, outputId, o) {
-    o = o || {};
-    var out = deps.notebook.ownOutput(userId, outputId);
+  // Checks the choices against one script; returns what to store for it.
+  function plan(userId, out, o) {
     if (out.kind !== 'podcast' && out.kind !== 'panel') throw err(400, 'Only a Podcast overview or a Panel discussion can be voiced.');
     var what = o.what === 'video' ? 'video' : 'audio';
     var video = what === 'video' ? (o.video === 'heygen' ? 'heygen' : 'cards') : null;
@@ -314,16 +314,82 @@ function create(deps) {
     if (video === 'heygen' && !keyFor(userId, 'heygen')) throw err(400, 'Connect HeyGen first (Settings \u2192 AI keys), or ask a co-host to lend theirs to your live show.');
     if (voice === 'elevenlabs' && !keyFor(userId, 'elevenlabs')) throw err(400, 'Connect ElevenLabs first (Settings \u2192 AI keys), or ask a co-host to lend theirs to your live show.');
     if (voice === 'selfhosted' && !voiceServer(userId)) throw err(400, 'Add your voice server first.');
+    return { what: what, video: video, voice: voice, cast: cast };
+  }
+  // How many more jobs this creator may start now (none while one is being made).
+  function room(userId) {
     var busy = db.prepare("SELECT COUNT(*) AS n FROM notebook_media_jobs WHERE user_id = ? AND status IN ('queued','running','processing')").get(String(userId)).n;
     if (busy) throw err(409, 'One is already being made. It\u2019ll be ready in a few minutes.');
     var n = db.prepare('SELECT COUNT(*) AS n FROM notebook_media_jobs WHERE user_id = ? AND created_at > ?').get(String(userId), now() - 86400000).n;
     if (n >= JOBS_PER_DAY) throw err(429, 'You can make ' + JOBS_PER_DAY + ' voices or videos a day. Try again tomorrow.');
+    return JOBS_PER_DAY - n;
+  }
+  function enqueue(userId, out, p) {
     var id = crypto.randomUUID();
     db.prepare('INSERT INTO notebook_media_jobs (id, output_id, user_id, what, voice, video, cast_json, status, step, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-      .run(id, out.id, String(userId), what, voice, video, JSON.stringify(cast), 'queued', 'Waiting to start', now(), now());
+      .run(id, out.id, String(userId), p.what, p.voice, p.video, JSON.stringify(p.cast), 'queued', 'Waiting to start', now(), now());
     queue = queue.then(function () { return run(id); }).catch(function () {});
     return view(get(id));
   }
+  function start(userId, outputId, o) {
+    o = o || {};
+    var out = deps.notebook.ownOutput(userId, outputId);
+    var p = plan(userId, out, o);
+    room(userId);
+    return enqueue(userId, out, p);
+  }
+  // The same audio or video for every Panel discussion (or Podcast overview)
+  // in one notebook, oldest first, as many as today's allowance lets.
+  // Each script is checked first, so nothing starts if any choice is missing.
+  function startAll(userId, notebookId, o) {
+    o = o || {};
+    var kind = o.kind === 'podcast' ? 'podcast' : 'panel';
+    var outs = db.prepare('SELECT * FROM notebook_outputs WHERE notebook_id = ? AND host_user_id = ? AND kind = ? ORDER BY created_at ASC LIMIT 20').all(String(notebookId), String(userId), kind);
+    if (!outs.length) throw err(404, kind === 'panel' ? 'This notebook has no panel discussions.' : 'This notebook has no podcast overviews.');
+    var plans = outs.map(function (out) { return plan(userId, out, o); });
+    var left = room(userId);
+    var jobs = [];
+    for (var i = 0; i < outs.length && i < left; i++) jobs.push(enqueue(userId, outs[i], plans[i]));
+    return { jobs: jobs, total: outs.length, skipped: outs.length - jobs.length };
+  }
+
+  // A saved cast: the voice, avatar and picture per speaker, for panels or for
+  // podcasts, used again next time (on any device).
+  var CAST_NAMES = { panel: ['Host', 'Ana', 'Raj', 'Lea'], podcast: ['Ava', 'Ben'] };
+  function castGroup(g) { if (!CAST_NAMES[g]) throw err(400, 'Unknown cast.'); return g; }
+  function savedCast(userId, g) {
+    var r = db.prepare('SELECT cast_json, updated_at FROM notebook_casts WHERE user_id = ? AND grp = ?').get(String(userId), castGroup(g));
+    if (!r) return null;
+    var c; try { c = JSON.parse(r.cast_json); } catch (e) { return null; }
+    Object.keys(c.cast || {}).forEach(function (s) { if (c.cast[s].still && !ownStill(userId, c.cast[s].still)) delete c.cast[s].still; });
+    c.savedAt = r.updated_at;
+    return c;
+  }
+  function saveCast(userId, g, o) {
+    castGroup(g); o = o || {};
+    var idOf = function (v) { return clean(v, 80).replace(/[^A-Za-z0-9_.:-]/g, ''); };
+    var cast = {};
+    CAST_NAMES[g].forEach(function (s) {
+      var c = (o.cast && o.cast[s]) || null;
+      if (!c) return;
+      var e = {};
+      if (idOf(c.voice)) e.voice = idOf(c.voice);
+      if (idOf(c.avatar)) e.avatar = idOf(c.avatar);
+      var st = clean(c.still, 40);
+      if (st && ownStill(userId, st)) e.still = st;
+      if (Object.keys(e).length) cast[s] = e;
+    });
+    var v = {
+      what: o.what === 'video' ? 'video' : 'audio',
+      video: o.video === 'heygen' ? 'heygen' : 'cards',
+      voice: ['elevenlabs', 'openai', 'selfhosted', 'browser', 'heygen', 'none'].indexOf(String(o.voice)) === -1 ? '' : String(o.voice),
+      cast: cast,
+    };
+    db.prepare('INSERT INTO notebook_casts (user_id, grp, cast_json, updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id, grp) DO UPDATE SET cast_json = excluded.cast_json, updated_at = excluded.updated_at')
+      .run(String(userId), g, JSON.stringify(v), now());
+    return savedCast(userId, g);
+  }
+  function forgetCast(userId, g) { db.prepare('DELETE FROM notebook_casts WHERE user_id = ? AND grp = ?').run(String(userId), castGroup(g)); }
   var queue = Promise.resolve();
 
   async function run(id) {
@@ -591,10 +657,11 @@ function create(deps) {
     try { fs.rmSync(stillsDir(userId), { recursive: true, force: true }); } catch (e) { /* gone */ }
     db.prepare('DELETE FROM notebook_stills WHERE user_id = ?').run(String(userId));
     db.prepare('DELETE FROM notebook_voice_servers WHERE user_id = ?').run(String(userId));
+    db.prepare('DELETE FROM notebook_casts WHERE user_id = ?').run(String(userId));
     try { vault && vault.deleteKey(String(userId), 'selfhosted:voice'); } catch (e) { /* none */ }
   }
 
-  return { engines: engines, catalog: catalog, start: start, list: list, get: function (u, id) { return view(ownJob(u, id)); }, filePath: filePath, remove: remove,
+  return { engines: engines, catalog: catalog, start: start, startAll: startAll, savedCast: savedCast, saveCast: saveCast, forgetCast: forgetCast, list: list, get: function (u, id) { return view(ownJob(u, id)); }, filePath: filePath, remove: remove,
     voiceServer: voiceServer, setVoiceServer: setVoiceServer, share: share, shared: shared, unshare: unshare, videos: videos, lineFile: lineFile,
     poll: poll, purgeUser: purgeUser, stills: stills, stillCheck: stillCheck, stillAdd: stillAdd, stillFile: stillFile, stillRemove: stillRemove, testVoiceServer: testVoiceServer, idle: function () { return queue; }, stop: function () { if (timer) clearInterval(timer); } };
 }

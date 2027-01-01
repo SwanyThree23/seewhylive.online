@@ -89,6 +89,9 @@ module.exports = function(remix, opts) {
         nocache(res); res.type('audio/mpeg').send(buf);
       }));
       // The creator's own pictures for speaker cards. The body is the raw image.
+      router.get('/media/cast/:grp', wrap(function(req, res) { nocache(res); res.json({ cast: media.savedCast(uid(req), req.params.grp) }); }));
+      router.put('/media/cast/:grp', wrap(function(req, res) { res.json({ cast: media.saveCast(uid(req), req.params.grp, req.body || {}) }); }));
+      router.delete('/media/cast/:grp', wrap(function(req, res) { media.forgetCast(uid(req), req.params.grp); res.json({ ok: true }); }));
       router.get('/media/stills', wrap(function(req, res) { nocache(res); res.json({ stills: media.stills(uid(req)) }); }));
       router.post('/media/stills', aiLimit, function(req, res) {
         var info;
@@ -116,6 +119,7 @@ module.exports = function(remix, opts) {
       router.get('/media/videos', wrap(function(req, res) { nocache(res); res.json({ videos: media.videos(uid(req)) }); }));
       router.get('/notebook-outputs/:oid/media', wrap(function(req, res) { nocache(res); res.json({ jobs: media.list(uid(req), req.params.oid) }); }));
       router.post('/notebook-outputs/:oid/media', planGate, aiLimit, wrap(function(req, res) { res.json(media.start(uid(req), req.params.oid, req.body || {})); }));
+      router.post('/notebooks/:nb/media-all', planGate, aiLimit, wrap(function(req, res) { res.json(media.startAll(uid(req), req.params.nb, req.body || {})); }));
       router.get('/media/:jid', wrap(function(req, res) { nocache(res); res.json(media.get(uid(req), req.params.jid)); }));
       router.get('/media/:jid/file', wrap(function(req, res) {
         var f = media.filePath(uid(req), req.params.jid);

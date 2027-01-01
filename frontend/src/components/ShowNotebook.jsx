@@ -81,7 +81,7 @@ function OutputCard(props) {
         <button type="button" data-testid="nb-voices-video" onClick={function () { setMedia(true); }} style={Object.assign({}, btn, { alignSelf: 'flex-start' })}>
           🎙 Voices & video: ElevenLabs, HeyGen avatars or free options</button>
       )}
-      {media && <NotebookMediaSheet output={o} addToast={props.addToast} onClose={function () { setMedia(false); }} />}
+      {media && <NotebookMediaSheet output={o} notebookId={props.notebookId} siblings={props.siblings || []} addToast={props.addToast} onClose={function () { setMedia(false); }} />}
       <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.55, maxHeight: 420, overflow: 'auto' }}>{o.output}</div>
     </div>
   );
@@ -419,7 +419,7 @@ export default function ShowNotebook(props) {
           </div>
 
           {nb.outputs.map(function (o) {
-            return <OutputCard key={o.id} output={o} voices={props.voices} addToast={addToast} onUpdate={updateOutput} onDelete={function () { deleteOutput(o.id); }} />;
+            return <OutputCard key={o.id} output={o} notebookId={nb.id} siblings={nb.outputs.filter(function (x) { return x.kind === o.kind && x.id !== o.id; })} voices={props.voices} addToast={addToast} onUpdate={updateOutput} onDelete={function () { deleteOutput(o.id); }} />;
           })}
         </>
       )}
