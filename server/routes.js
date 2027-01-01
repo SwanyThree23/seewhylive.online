@@ -104,15 +104,6 @@ var streamWriteRateLimit = rateLimit({
   message: { error: 'Too many stream write requests — please wait.' },
 });
 
-var webhookTestRateLimit = rateLimit({
-  windowMs: 60 * 1000,
-  max: 5,
-  keyGenerator: function(req) { return req.user ? req.user.id : req.ip; },
-  standardHeaders: true,
-  legacyHeaders: false,
-  validate: { xForwardedForHeader: false },
-  message: { error: 'Too many webhook test requests — please wait.' },
-});
 
 var payoutRateLimit = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -1530,71 +1521,7 @@ router.post('/ppv/verify', requireAuth, moderationRateLimit, function(req, res) 
   }
 });
 
-// ─── N8N / AUTOMATION routes ──────────────────────────────────────────────────
-
-router.post('/n8n/test', requireAuth, webhookTestRateLimit, async function(req, res) {
-  if (req.user.role !== 'admin') return res.status(403).json({ success: false, error: 'forbidden' });
-  try {
-    var webhookUrl  = req.body.webhookUrl || '';
-    var workflowId  = req.body.workflowId || '';
-    var _rawPayload = req.body.payload || { test: true, source: 'seewhy-live', event: req.body.event || 'test', ts: req.body.ts || Date.now() };
-    var _payloadStr = JSON.stringify(_rawPayload);
-    if (_payloadStr.length > 10240) {
-      return res.status(400).json({ success: false, error: 'payload exceeds 10 KB limit' });
-    }
-    var payload = JSON.parse(_payloadStr);
-    if (!webhookUrl) {
-      if (workflowId) {
-        return res.json({ success: true, simulated: true, workflowId: workflowId, message: 'Simulated test — configure a real webhookUrl to test live delivery.' });
-      }
-      return res.status(400).json({ error: 'webhookUrl is required' });
-    }
-    var https = require('https');
-    var url = require('url');
-    var dns = require('dns');
-    var parsed = url.parse(webhookUrl);
-    var isHttps = parsed.protocol === 'https:';
-    if (!isHttps) {
-      return res.status(400).json({ success: false, error: 'webhookUrl must use https://' });
-    }
-    var PRIVATE_HOST = /^(localhost$|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|0\.0\.0\.0|169\.254\.|::1$|::ffff:|fc00:|fd[0-9a-f]{2}:|fe80:|2002:7f|100\.(6[4-9]|[7-9]\d|1[0-2]\d)\.|^\d+$|^0x)/i;
-    if (!parsed.hostname || PRIVATE_HOST.test(parsed.hostname)) {
-      return res.status(400).json({ success: false, error: 'webhookUrl hostname not allowed' });
-    }
-    // DNS rebinding guard: resolve hostname and verify the IP is not private
-    var lookupResult;
-    try {
-      lookupResult = await dns.promises.lookup(parsed.hostname);
-    } catch (dnsErr) {
-      return res.status(400).json({ success: false, error: 'DNS lookup failed' });
-    }
-    if (PRIVATE_HOST.test(lookupResult.address)) {
-      return res.status(400).json({ success: false, error: 'webhookUrl resolves to disallowed IP' });
-    }
-    var bodyStr = JSON.stringify(payload);
-    var options = {
-      hostname: lookupResult.address,  // use resolved IP to prevent TOCTOU re-resolution
-      servername: parsed.hostname,     // preserve SNI for TLS certificate validation
-      port: parsed.port || (isHttps ? 443 : 80),
-      path: parsed.path,
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(bodyStr) }
-    };
-    var reqLib = https;
-    var outReq = reqLib.request(options, function(outRes) {
-      outRes.resume(); // drain response body to free the TCP connection
-      if (!res.headersSent) return res.json({ success: true, statusCode: outRes.statusCode, webhookUrl: webhookUrl });
-    });
-    outReq.setTimeout(10000, function() { outReq.destroy(); });
-    outReq.on('error', function(e) {
-      if (!res.headersSent) return res.status(502).json({ error: 'Webhook request failed' });
-    });
-    outReq.write(bodyStr);
-    outReq.end();
-  } catch (err) {
-    return res.status(500).json({ error: 'Internal server error' });
-  }
-});
+// Automations (creators' outbound links) live in routes/outboundWebhooks.js.
 
 
 // ── STREAM SYNC → Supabase ────────────────────────────────────
