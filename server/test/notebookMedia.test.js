@@ -352,3 +352,23 @@ test('phone sheet: avatar picture grid with search, save cast, all panels switch
   assert.deepStrictEqual(matchAvatars(list, 'BLAZ').map((a) => a.id), ['1']);
   assert.strictEqual(matchAvatars(list, '  ').length, 2);
 });
+
+test('play audio in the room: a finished audio gets an .mp3 link; links only open as their own type; listed with videos', async () => {
+  const s = setup({ own: { [HOST]: { elevenlabs: 'el-own' } } });
+  const out = await s.panel();
+  const j = s.media.start(HOST, out.id, { what: 'audio', voice: 'elevenlabs', cast: CAST });
+  await s.media.idle();
+  const sh = s.media.share(HOST, j.id);
+  assert.strictEqual(sh.audio, true);
+  const tok = sh.url.match(/\/api\/nbmedia\/play\/([0-9a-f]{48})\.mp3$/)[1];
+  assert.ok(s.media.shared(tok, '.mp3'));
+  assert.strictEqual(s.media.shared(tok, '.mp4'), null, 'an audio link is not a video');
+  const list = s.media.videos(HOST);
+  assert.strictEqual(list.length, 1); assert.strictEqual(list[0].what, 'audio');
+  assert.throws(() => s.media.share(OTHER, j.id), /Not found/);
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.ok(idx.includes("app.get('/api/nbmedia/play/:t.mp3'"));
+  assert.ok(idx.includes("notebookMedia.shared(tok[1], tok[2])"));
+  const pv = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'PanelVideo.jsx'), 'utf8');
+  assert.ok(pv.includes('data-testid="panel-audio"'));
+});

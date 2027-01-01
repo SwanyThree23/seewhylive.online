@@ -549,7 +549,7 @@ export default function NotebookMediaSheet(props) {
                   {j.status === 'failed' && <div role="alert" style={{ fontSize: 13, color: '#FF1A3C' }}>{j.error}</div>}
                   {(j.status === 'queued' || j.status === 'running' || j.status === 'processing') && <div role="status" style={{ fontSize: 13, color: 'var(--muted)' }}>⏳ {j.step || 'Working…'}</div>}
                   {j.ready && <FilePlayer id={j.id} video={j.what === 'video'} label={o.label} onError={function (m) { toast(m, 'error'); }} />}
-                  {j.ready && j.what === 'video' && <div style={{ fontSize: 12, color: 'var(--muted)' }}>To show it to your viewers: in your live room, More → 🎬 Play a notebook video.</div>}
+                  {j.ready && <div style={{ fontSize: 12, color: 'var(--muted)' }}>To {j.what === 'video' ? 'show it to' : 'play it for'} your viewers: in your live room, More → 🎬 Play a notebook video or audio.</div>}
                 </div>
               );
             })}

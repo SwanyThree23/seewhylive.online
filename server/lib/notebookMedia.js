@@ -570,21 +570,25 @@ function create(deps) {
   // A finished video gets an unguessable link for SHARE_HOURS, for the room's watch party.
   function share(userId, id) {
     var j = ownJob(userId, id);
-    if (j.status !== 'done' || !j.file || j.what !== 'video') throw err(400, 'Only a finished video can be played in the room.');
+    if (j.status !== 'done' || !j.file) throw err(400, 'Only a finished file can be played in the room.');
     var tok = j.share_token && j.share_until > now() ? j.share_token : crypto.randomBytes(24).toString('hex');
     set(j.id, { share_token: tok, share_until: now() + SHARE_HOURS * 3600000 });
-    return { url: (deps.publicBase || '').replace(/\/+$/, '') + '/api/nbmedia/play/' + tok + '.mp4', until: now() + SHARE_HOURS * 3600000 };
+    var ext = j.what === 'video' ? '.mp4' : '.mp3';
+    return { url: (deps.publicBase || '').replace(/\/+$/, '') + '/api/nbmedia/play/' + tok + ext, until: now() + SHARE_HOURS * 3600000, audio: j.what !== 'video' };
   }
-  function shared(token) {
+  // A live share link's file. ext ('.mp4' / '.mp3', optional) must match: a video link plays video, an audio link audio.
+  function shared(token, ext) {
     if (!/^[0-9a-f]{48}$/.test(String(token))) return null;
     var j = db.prepare('SELECT * FROM notebook_media_jobs WHERE share_token = ?').get(String(token));
-    return j && j.share_until > now() && j.file ? path.join(dir, j.file) : null;
+    if (!j || !(j.share_until > now()) || !j.file) return null;
+    if (ext && ext !== (j.what === 'video' ? '.mp4' : '.mp3')) return null;
+    return path.join(dir, j.file);
   }
   function unshare(userId, id) { var j = ownJob(userId, id); set(j.id, { share_token: null, share_until: null }); }
-  // Finished videos, newest first (for the room's "Play a notebook video" list).
+  // Finished videos and audio, newest first (for the room's "Play a notebook video or audio" list).
   function videos(userId) {
     return db.prepare("SELECT j.*, o.kind AS okind, n.title AS ntitle FROM notebook_media_jobs j JOIN notebook_outputs o ON o.id = j.output_id JOIN show_notebooks n ON n.id = o.notebook_id " +
-      "WHERE j.user_id = ? AND j.what = 'video' AND j.status = 'done' ORDER BY j.created_at DESC LIMIT 20").all(String(userId)).map(function (r) {
+      "WHERE j.user_id = ? AND j.status = 'done' AND j.file IS NOT NULL ORDER BY j.created_at DESC LIMIT 30").all(String(userId)).map(function (r) {
       return Object.assign(view(r), { title: r.ntitle + ' \u00b7 ' + (r.okind === 'panel' ? 'Panel discussion' : 'Podcast overview') });
     });
   }

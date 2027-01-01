@@ -895,9 +895,14 @@ app.get('/api/nbmedia/line/:t.mp3', _nbmLimit, function(req, res) {
   res.set('Cache-Control', 'private, no-store'); res.type('audio/mpeg').sendFile(f);
 });
 app.get('/api/nbmedia/play/:t.mp4', _nbmLimit, function(req, res) {
-  var f = notebookMedia && notebookMedia.shared(req.params.t);
+  var f = notebookMedia && notebookMedia.shared(req.params.t, '.mp4');
   if (!f) return res.status(404).end();
   res.set('Cache-Control', 'private, no-store'); res.set('X-Robots-Tag', 'noindex'); res.type('video/mp4').sendFile(f);
+});
+app.get('/api/nbmedia/play/:t.mp3', _nbmLimit, function(req, res) {
+  var f = notebookMedia && notebookMedia.shared(req.params.t, '.mp3');
+  if (!f) return res.status(404).end();
+  res.set('Cache-Control', 'private, no-store'); res.set('X-Robots-Tag', 'noindex'); res.type('audio/mpeg').sendFile(f);
 });
 app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook, bible: storyBible, media: new Proxy({}, { get: function(_, k) { return notebookMedia ? notebookMedia[k] : undefined; } }), comic: comicArt, video: videoPlans, render: videoRender }));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe
@@ -11459,9 +11464,10 @@ io.on('connection', function(socket) {
     }
     var raw = String(data.url || '').slice(0, 300);
     var u = null; try { u = new URL(raw, 'https://local.invalid'); } catch (e) { u = null; }
-    var tok = u && /^\/api\/nbmedia\/play\/([0-9a-f]{48})\.mp4$/.exec(u.pathname);
-    if (!tok || !notebookMedia || !notebookMedia.shared(tok[1])) return done({ ok: false, error: 'That video link has ended. Pick it again.' });
-    room.panelVideo = { url: raw, title: String(data.title || 'Notebook video').replace(/[\u0000-\u001f<>]/g, '').slice(0, 100), startedAt: Date.now(), by: socket.data.username || 'Host' };
+    var tok = u && /^\/api\/nbmedia\/play\/([0-9a-f]{48})(\.mp4|\.mp3)$/.exec(u.pathname);
+    if (!tok || !notebookMedia || !notebookMedia.shared(tok[1], tok[2])) return done({ ok: false, error: 'That link has ended. Pick it again.' });
+    var isAudio = tok[2] === '.mp3';
+    room.panelVideo = { url: raw, audio: isAudio, title: String(data.title || (isAudio ? 'Notebook audio' : 'Notebook video')).replace(/[\u0000-\u001f<>]/g, '').slice(0, 100), startedAt: Date.now(), by: socket.data.username || 'Host' };
     io.to(roomId).emit('panel-video', Object.assign({ action: 'play' }, room.panelVideo));
     done({ ok: true });
   });
