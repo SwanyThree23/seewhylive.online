@@ -27,8 +27,12 @@ test('BYPASS: admin user list is limited to the admin’s tenant', async functio
 test('BYPASS: role change is limited to the admin’s tenant', async function() {
   var res = await h.call(api.base, 'PATCH', '/admin/users/' + TARGET + '/role', { user: ADMIN, role: 'admin', body: { role: 'host' } });
   assert.strictEqual(res.status, 200);
-  assert.match(h.queries[0].sql, /AND tenant_id = \$3/);
-  assert.deepStrictEqual(h.queries[0].params, ['host', TARGET, 'tenant-1']);
+  // The old role is read first (same tenant), then the update (same tenant).
+  assert.match(h.queries[0].sql, /^SELECT account_type FROM users WHERE id = \$1 AND tenant_id = \$2/);
+  assert.deepStrictEqual(h.queries[0].params, [TARGET, 'tenant-1']);
+  var upd = h.queries.filter(function(q) { return /^UPDATE users/.test(q.sql); })[0];
+  assert.match(upd.sql, /AND tenant_id = \$3/);
+  assert.deepStrictEqual(upd.params, ['host', TARGET, 'tenant-1']);
 });
 
 test('an admin cannot change their own role', async function() {

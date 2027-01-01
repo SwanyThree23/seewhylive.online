@@ -12,6 +12,10 @@ function extractRole(decoded) {
   return decoded.role || 'viewer';
 }
 
+// Set by index.js (lib/staffRoles.js): removed admins lose the role at once.
+var _roleCheck = null;
+function setRoleCheck(fn) { _roleCheck = typeof fn === 'function' ? fn : null; }
+
 function requireAuth(req, res, next) {
   var header = req.headers.authorization || '';
   var token  = header.startsWith('Bearer ') ? header.slice(7) : header;
@@ -38,6 +42,7 @@ function requireAuth(req, res, next) {
     }
 
     var role = extractRole(decoded);
+    if (_roleCheck) { try { role = _roleCheck(uid, role, decoded.iat) || role; } catch (e) { /* keep the token role */ } }
     req.user = { id: uid, userId: uid, role: role, tenantId: decoded.tenantId || req.tenantId };
     next();
   } catch (_) {
@@ -121,6 +126,7 @@ function isAccount(req) {
 module.exports = requireAuth;
 module.exports.isSiteOperator = isSiteOperator;
 module.exports.isAccount = isAccount;
+module.exports.setRoleCheck = setRoleCheck;
 // Middleware form, for routes that run the whole site (promos, ads, payouts,
 // safety reports). Use after requireAuth.
 module.exports.requireSiteOperator = function requireSiteOperator(req, res, next) {

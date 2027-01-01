@@ -1,293 +1,173 @@
-import React, { useState, useEffect, useRef } from 'react';
-import AvatarPortrait from './AvatarPortrait.jsx';
-import SelectSheet from './SelectSheet.jsx';
+import React, { useEffect, useRef, useState } from 'react';
+import { copyText } from '../clipboard.js';
 
-var CREATORS = [];
+// Creators directory: everyone who has gone live here. Search by name, @handle,
+// show title or topic. Tap a creator for their room preview card: live now
+// (title, how many are watching, how many on stage), Watch, Copy room link, Follow.
+// Data: GET /api/directory (+ /:id). Private rooms are never listed with a link.
 
-var CATS = ['All', 'Domino', 'Music', 'Tech', 'Fitness'];
+var FONT = "Inter,'DM Sans',system-ui,sans-serif";
+var btn = { minHeight: 44, padding: '0 14px', borderRadius: 12, border: '1px solid rgba(var(--gold-rgb),.35)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 14, cursor: 'pointer' };
+var primary = Object.assign({}, btn, { border: 'none', background: 'var(--gold)', color: '#1a1206', fontWeight: 800 });
 
-var CAT_COLORS = { Domino: 'var(--gold)', Music: 'var(--gold)', Tech: 'var(--gold)', Fitness: 'var(--gold)', All: 'var(--muted)' };
+function token() { try { return localStorage.getItem('sw_token') || ''; } catch (e) { return ''; } }
+function myId() { try { return localStorage.getItem('sw_userId') || ''; } catch (e) { return ''; } }
+function ago(ms) {
+  if (!ms) return '';
+  var m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  if (m < 60) return m <= 1 ? 'just now' : m + ' min ago';
+  var h = Math.round(m / 60); if (h < 24) return h + ' h ago';
+  var d = Math.round(h / 24); return d < 30 ? d + ' day' + (d === 1 ? '' : 's') + ' ago' : new Date(ms).toLocaleDateString();
+}
+function roomUrl(c) { return c && c.path ? window.location.origin + c.path : ''; }
 
-function fmtFollowers(n) {
-  if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
-  return String(n);
+function Avatar(props) {
+  var c = props.c, size = props.size || 48;
+  var ring = c.live ? '0 0 0 3px #FF1A3C' : '0 0 0 1px rgba(var(--gold-rgb),.35)';
+  if (c.avatarUrl) return <img src={c.avatarUrl} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', boxShadow: ring, flexShrink: 0 }} />;
+  return <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.5, background: 'rgba(var(--gold-rgb),.12)', boxShadow: ring, flexShrink: 0 }}>{c.avatarEmoji || '🎙️'}</span>;
 }
 
-var CREATOR_BIO = {};
+function LiveBadge() {
+  return <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: '#fff', background: '#FF1A3C', borderRadius: 6, padding: '2px 6px' }}>LIVE</span>;
+}
 
-export default function CreatorDiscoveryTab({ addToast, isLive, socket, roomId, username }) {
-  var [filter,          setFilter]          = useState('All');
-  var [sortBy,          setSortBy]          = useState('live');
-  var [following,       setFollowing]       = useState({});
-  var [search,          setSearch]          = useState('');
-  var [profile,         setProfile]         = useState(null);
-  var [filterLive,      setFilterLive]      = useState(false);
-  var [apiCreators,     setApiCreators]     = useState(null);
-  var [liveViewerCounts, setLiveViewerCounts] = useState(function() {
-    var init = {};
-    for (var i = 0; i < CREATORS.length; i++) {
-      init[CREATORS[i].id] = CREATORS[i].viewers;
-    }
-    return init;
-  });
-  var [livePulse, setLivePulse] = useState(false);
-  var pulseRef = useRef(null);
+function PreviewCard(props) {
+  var [full, setFull] = useState(props.c);
+  var close = props.onClose;
+  useEffect(function () {
+    var k = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', k);
+    fetch('/api/directory/' + encodeURIComponent(props.c.id)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) setFull(j); }).catch(function () {});
+    return function () { document.removeEventListener('keydown', k); };
+  }, [props.c.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  var x = full;
+  var mine = x.id === myId();
+  return (
+    <div data-testid="room-preview" role="dialog" aria-modal="true" aria-label={x.name + ' room preview'} onClick={close}
+      style={{ position: 'fixed', inset: 0, zIndex: 3100, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <div onClick={function (e) { e.stopPropagation(); }} style={{ width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', background: 'var(--surf)', color: 'var(--text)', borderRadius: '18px 18px 0 0', padding: '14px 16px calc(16px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <Avatar c={x} size={60} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}><strong style={{ fontSize: 19 }}>{x.name}</strong>{x.live && <LiveBadge />}</div>
+            {x.handle && <div style={{ fontSize: 13, color: 'var(--muted)' }}>@{x.handle}</div>}
+            <div style={{ fontSize: 12, color: 'var(--muted)' }}>{x.followers.toLocaleString()} follower{x.followers === 1 ? '' : 's'} · {x.shows} show{x.shows === 1 ? '' : 's'}</div>
+          </div>
+          <button type="button" aria-label="Close" onClick={close} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', fontSize: 20, color: 'var(--muted)', minWidth: 44, minHeight: 44, cursor: 'pointer' }}>✕</button>
+        </div>
+        {x.bio && <div style={{ fontSize: 14, lineHeight: 1.5 }}>{x.bio}</div>}
+        {x.live ? (
+          <div data-testid="preview-live" style={{ background: 'rgba(255,26,60,.07)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <strong style={{ fontSize: 15 }}>{x.live.title || 'Live now'}</strong>
+            <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+              👀 {x.live.hereNow} watching{x.live.stageCount > 1 ? ' · 🎤 ' + x.live.stageCount + ' on stage' : ''}{x.live.startedAt ? ' · started ' + ago(x.live.startedAt) : ''}{x.live.category ? ' · ' + x.live.category : ''}
+            </span>
+            {x.live.priceCents > 0 && <span style={{ fontSize: 13 }}>🎟 ${(x.live.priceCents / 100).toFixed(2)} to watch</span>}
+          </div>
+        ) : (
+          <div data-testid="preview-offline" style={{ fontSize: 13, color: 'var(--muted)' }}>Not live right now{x.lastLiveAt ? ' · last live ' + ago(x.lastLiveAt) : ''}. Follow to hear when they go live.</div>
+        )}
+        {x.path && (
+          <div data-testid="preview-link" style={{ fontSize: 12, fontFamily: "'DM Mono',monospace", background: 'var(--bg)', borderRadius: 10, padding: '8px 10px', wordBreak: 'break-all', userSelect: 'all' }}>{roomUrl(x)}</div>
+        )}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {x.path && <a data-testid="preview-watch" href={x.path} style={Object.assign({}, primary, { flex: '1 1 140px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' })}>{x.live ? '▶ Watch now' : 'Open their room'}</a>}
+          {x.path && <button type="button" data-testid="preview-copy" onClick={function () { props.onCopy(x); }} style={Object.assign({}, btn, { flex: '1 1 140px' })}>🔗 Copy room link</button>}
+          {!mine && <button type="button" data-testid="preview-follow" onClick={function () { props.onFollow(x); }} aria-pressed={!!props.following} style={Object.assign({}, btn, { flex: '1 1 140px' }, props.following ? { background: 'rgba(var(--gold-rgb),.15)', fontWeight: 700 } : {})}>{props.following ? '✓ Following' : '+ Follow'}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
-  // Fetch real creators and live viewer counts
-  useEffect(function() {
-    Promise.all([
-      fetch('/api/users/creators').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
-      fetch('/api/discover/live').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
-    ]).then(function(results) {
-      var creatorsData = results[0];
-      var liveData     = results[1];
-      var liveMap = {};
-      if (liveData && liveData.streams) {
-        for (var i = 0; i < liveData.streams.length; i++) {
-          var s = liveData.streams[i];
-          var key = (s.creatorUsername || '').toLowerCase();
-          if (key) liveMap[key] = s.viewerCount || 0;
-        }
-      }
-      if (!creatorsData || !creatorsData.creators || !creatorsData.creators.length) return;
-      var merged = creatorsData.creators.map(function(c) {
-        var nameKey  = (c.displayName || '').toLowerCase();
-        var vCount   = liveMap.hasOwnProperty(nameKey) ? liveMap[nameKey] : 0;
-        var isOnline = liveMap.hasOwnProperty(nameKey);
-        return {
-          id:        c.id,
-          name:      c.displayName || c.id,
-          handle:    (c.displayName || c.id).toLowerCase().replace(/\s+/g, ''),
-          flag:      '🌐',
-          category:  'Creator',
-          followers: c.streamCount * 12,
-          live:      isOnline,
-          viewers:   vCount,
-          color:     'var(--gold-ink)',
-        };
-      });
-      setApiCreators(merged);
-      var liveViewers = {};
-      for (var j = 0; j < merged.length; j++) {
-        liveViewers[merged[j].id] = merged[j].viewers;
-      }
-      setLiveViewerCounts(function(prev) { return Object.assign({}, prev, liveViewers); });
-    });
+export default function CreatorDiscoveryTab(props) {
+  var addToast = props.addToast || function () {};
+  var [q, setQ] = useState('');
+  var [liveOnly, setLiveOnly] = useState(false);
+  var [tick, setTick] = useState(0); // refresh live counts every 30 s
+  var [data, setData] = useState(null); // { creators, total }
+  var [err, setErr] = useState('');
+  var [open, setOpen] = useState(null);
+  var [following, setFollowing] = useState({});
+  var seq = useRef(0);
+
+  useEffect(function () {
+    var n = ++seq.current;
+    var t = setTimeout(function () {
+      fetch('/api/directory?limit=60&q=' + encodeURIComponent(q.trim()) + (liveOnly ? '&live=1' : ''))
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not load creators'); return j; }); })
+        .then(function (j) { if (n === seq.current) { setData(j); setErr(''); } })
+        .catch(function (e) { if (n === seq.current) setErr(e.message); });
+    }, q ? 250 : 0);
+    return function () { clearTimeout(t); };
+  }, [q, liveOnly, tick]);
+  useEffect(function () {
+    var i = setInterval(function () { if (!document.hidden) setTick(function (v) { return v + 1; }); }, 30000);
+    return function () { clearInterval(i); };
+  }, []);
+  useEffect(function () {
+    if (!token()) return;
+    fetch('/api/follows/my', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { var rows = Array.isArray(j) ? j : (j && (j.follows || j.following)) || []; var m = {}; rows.forEach(function (f) { m[f.following_id || f.id] = true; }); setFollowing(m); }).catch(function () {});
   }, []);
 
-  useEffect(function() {
-    pulseRef.current = setInterval(function() {
-      setLivePulse(function(v) { return !v; });
-    }, 800);
-    return function() { clearInterval(pulseRef.current); };
-  }, []);
-
-  var toggleFollow = function(id, name) {
-    var next = Object.assign({}, following, { [id]: !following[id] });
-    setFollowing(next);
-    if (addToast) addToast(next[id] ? 'Following ' + name : 'Unfollowed ' + name, 'info');
-  }
-
-  var allCreators = apiCreators || CREATORS;
-
-  var visible = allCreators.filter(function(c) {
-    var matchesCat = filter === 'All' || c.category === filter;
-    var matchesSearch = !search.trim() || c.name.toLowerCase().indexOf(search.toLowerCase()) !== -1 || c.handle.toLowerCase().indexOf(search.toLowerCase()) !== -1;
-    var matchesLive = !filterLive || c.live;
-    return matchesCat && matchesSearch && matchesLive;
-  }).sort(function(a, b) {
-    if (sortBy === 'live') {
-      if (a.live !== b.live) return a.live ? -1 : 1;
-      return b.viewers - a.viewers;
-    }
-    if (sortBy === 'followers') return b.followers - a.followers;
-    if (sortBy === 'viewers')   return b.viewers - a.viewers;
-    return 0;
-  });
-
-  var liveCount = allCreators.filter(function(c) { return c.live; }).length;
-
-  var liveDotStyle = {
-    display: 'inline-block',
-    width: 8,
-    height: 8,
-    borderRadius: '50%',
-    background: '#FF1A3C',
-    marginRight: 4,
-    boxShadow: livePulse ? '0 0 8px 3px rgba(255,26,60,.7)' : '0 0 3px 1px rgba(255,26,60,.3)',
-    transition: 'box-shadow 0.4s',
+  var copy = function (c) {
+    var url = roomUrl(c);
+    if (!url) { addToast('This room is private, so it has no link to share.', 'info'); return; }
+    copyText(url).then(function (ok) { addToast(ok ? 'Room link copied' : 'Could not copy. Long-press the link to copy it.', ok ? 'success' : 'error'); });
+  };
+  var follow = function (c) {
+    if (!token()) { addToast('Sign in to follow creators', 'info'); return; }
+    var on = !following[c.id];
+    var set = function (v) { setFollowing(function (f) { var n = Object.assign({}, f); n[c.id] = v; return n; }); };
+    set(on);
+    fetch('/api/follows/' + encodeURIComponent(c.id), { method: on ? 'POST' : 'DELETE', headers: { Authorization: 'Bearer ' + token() } })
+      .then(function (r) { if (!r.ok) throw new Error(); addToast(on ? 'Following ' + c.name : 'Unfollowed ' + c.name, 'success'); })
+      .catch(function () { set(!on); addToast('Could not update. Try again.', 'error'); });
   };
 
+  var list = (data && data.creators) || [];
+  var liveCount = list.filter(function (c) { return c.live; }).length;
   return (
-    <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: 430 }}>
-
-      {/* YOU'RE LIVE banner */}
-      {isLive && (
-        <div style={{ background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={liveDotStyle} />
-          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: '#FF6B81', letterSpacing: 1.2 }}>YOU'RE LIVE</span>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginLeft: 4 }}>Your stream is active · viewer counts updating live</span>
+    <div data-testid="directory" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 640, fontFamily: FONT, color: 'var(--text)' }}>
+      <div>
+        <h2 style={{ margin: 0, fontSize: 20 }}>🔭 Creators</h2>
+        <div style={{ fontSize: 13, color: 'var(--muted)' }}>{data ? data.total + ' creator' + (data.total === 1 ? '' : 's') + (liveCount ? ' · ' + liveCount + ' live now' : '') : 'Loading…'}</div>
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <input data-testid="directory-search" type="search" value={q} maxLength={60} onChange={function (e) { setQ(e.target.value); }} placeholder="Search by name, @handle or show"
+          aria-label="Search creators" style={{ flex: '1 1 220px', minHeight: 44, borderRadius: 12, border: '1px solid rgba(var(--gold-rgb),.35)', background: 'var(--bg)', color: 'var(--text)', padding: '0 12px', fontSize: 16, fontFamily: FONT }} />
+        <button type="button" data-testid="directory-live" aria-pressed={liveOnly} onClick={function () { setLiveOnly(!liveOnly); }}
+          style={Object.assign({}, btn, liveOnly ? { background: 'rgba(255,26,60,.1)', borderColor: 'rgba(255,26,60,.5)', fontWeight: 700 } : {})}>🔴 Live now</button>
+      </div>
+      {err && <div role="alert" style={{ fontSize: 14, color: '#FF1A3C' }}>{err}</div>}
+      {data && list.length === 0 && (
+        <div data-testid="directory-empty" style={{ fontSize: 14, color: 'var(--muted)', padding: '16px 0' }}>
+          {q ? 'No creators match “' + q + '”.' : liveOnly ? 'Nobody is live right now. Check back soon, or turn off “Live now”.' : 'No creators yet. Go live once and you will be listed here.'}
         </div>
       )}
-
-      {/* Header */}
-      <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>🔭 CREATOR DISCOVERY</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{allCreators.length} creators · {liveCount} live now</div>
-        </div>
-        <SelectSheet
-          label="Sort By"
-          value={sortBy}
-          options={[
-            { value: 'live',      label: 'Sort: LIVE' },
-            { value: 'followers', label: 'Sort: FOLLOWERS' },
-            { value: 'viewers',   label: 'Sort: VIEWERS' },
-          ]}
-          onChange={function(v) { setSortBy(v); }}
-          style={{ minWidth: 120 }}
-        />
-      </div>
-
-      {/* Search */}
-      <input
-        value={search}
-        onChange={function(e) { setSearch(e.target.value); }}
-        placeholder="Search creators..."
-        style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, outline: 'none' }}
-      />
-
-      {/* Category filter + LIVE NOW chip */}
-      <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 2 }}>
-        {/* LIVE NOW filter chip */}
-        <button onClick={function() { setFilterLive(function(v) { return !v; }); }}
-          style={{ background: filterLive ? 'rgba(255,26,60,.18)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (filterLive ? 'rgba(255,26,60,.55)' : 'var(--dim)'), borderRadius: 999, padding: '3px 12px', color: filterLive ? '#FF6B81' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0, letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 4 }}>
-          {filterLive && <span style={liveDotStyle} />}
-          LIVE NOW
-        </button>
-        {CATS.map(function(c) {
-          var active = filter === c;
-          var color  = CAT_COLORS[c] || 'var(--muted)';
+      <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {list.map(function (c) {
           return (
-            <button key={c} onClick={function() { setFilter(c); }}
-              style={{ background: active ? 'color-mix(in srgb,' + color + ' 13%,transparent)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (active ? 'color-mix(in srgb,' + color + ' 40%,transparent)' : 'var(--dim)'), borderRadius: 999, padding: '3px 12px', color: active ? color : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
-              {c.toUpperCase()}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Profile detail panel */}
-      {profile && (
-        <div style={{ background: 'rgba(var(--surf-rgb),.95)', border: '1px solid ' + 'color-mix(in srgb,' + profile.color + ' 27%,transparent)', borderRadius: 12, padding: '14px 16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 52, height: 52, borderRadius: 12, background: 'color-mix(in srgb,' + profile.color + ' 9%,transparent)', border: '2px solid ' + 'color-mix(in srgb,' + profile.color + ' 67%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26 }}>{profile.flag}</div>
-              <div>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 16, color: 'var(--text)' }}>{profile.name}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>@{profile.handle}</div>
-              </div>
-            </div>
-            <button onClick={function() { setProfile(null); }} style={{ background: 'none', border: '1px solid var(--dim)', borderRadius: 6, padding: '3px 8px', color: 'var(--muted)', fontSize: 10, cursor: 'pointer' }}>✕</button>
-          </div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8.5, color: '#B0A0C0', lineHeight: 1.6, marginBottom: 10 , userSelect: 'text' }}>{(CREATOR_BIO[profile.id] || {bio:''}).bio}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
-            {[
-              ['FOLLOWERS', fmtFollowers(profile.followers), profile.color],
-              ['STREAMS', String((CREATOR_BIO[profile.id] || {streams:0}).streams), 'var(--gold)'],
-              ['TOTAL VIEWS', (CREATOR_BIO[profile.id] || {totalViews:'0'}).totalViews, 'var(--gold)'],
-            ].map(function(stat) {
-              return (
-                <div key={stat[0]} style={{ background: 'color-mix(in srgb,' + stat[2] + ' 5%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + stat[2] + ' 15%,transparent)', borderRadius: 8, padding: '8px 6px', textAlign: 'center' }}>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: stat[2], lineHeight: 1 }}>{stat[1]}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)', letterSpacing: 1 }}>{stat[0]}</div>
-                </div>
-              );
-            })}
-          </div>
-          <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-            <button
-              onClick={function() { toggleFollow(profile.id, profile.name); }}
-              style={{ flex: 1, padding: '8px', background: Boolean(following[profile.id]) ? 'color-mix(in srgb,' + profile.color + ' 13%,transparent)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (Boolean(following[profile.id]) ? 'color-mix(in srgb,' + profile.color + ' 40%,transparent)' : 'color-mix(in srgb,var(--gold) 27%,transparent)'), borderRadius: 7, color: Boolean(following[profile.id]) ? profile.color : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
-              {Boolean(following[profile.id]) ? '✓ FOLLOWING' : '+ FOLLOW'}
-            </button>
-            <button
-              onClick={function() {
-                if (socket && roomId) {
-                  socket.emit('collab-request', {
-                    roomId:     roomId,
-                    fromUser:   username || 'Creator',
-                    toCreator:  profile.name,
-                    type:       'LIVE COLLAB',
-                    message:    'Collab request from ' + (username || 'Creator') + ' via Creator Discovery',
-                    split:      '50/50'
-                  });
-                }
-                if (addToast) addToast('🤝 Collab request sent to ' + profile.name, 'success');
-              }}
-              style={{ flex: 1, padding: '8px', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 7, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
-              🤝 COLLAB
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Creator list */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {visible.length === 0 && (
-          <div style={{ padding: '24px 16px', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>No creators found — check back soon.</div>
-        )}
-        {visible.map(function(c) {
-          var isFollowing = Boolean(following[c.id]);
-          var displayViewers = liveViewerCounts[c.id] !== undefined ? liveViewerCounts[c.id] : c.viewers;
-          var avatarBorderColor = c.live
-            ? (livePulse ? 'color-mix(in srgb,' + c.color + ' 100%,transparent)' : 'color-mix(in srgb,' + c.color + ' 40%,transparent)')
-            : 'color-mix(in srgb,' + c.color + ' 20%,transparent)';
-          return (
-            <div key={c.id} onClick={function() { setProfile(profile && profile.id === c.id ? null : c); }} style={{ background: c.live ? 'rgba(var(--surf-rgb),.9)' : 'rgba(var(--bg-rgb),.7)', border: '1px solid ' + (profile && profile.id === c.id ? 'color-mix(in srgb,' + c.color + ' 53%,transparent)' : c.live ? 'color-mix(in srgb,' + c.color + ' 20%,transparent)' : 'var(--dim)'), borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-              {/* Avatar */}
-              <div style={{ flexShrink: 0, filter: c.live && livePulse ? 'drop-shadow(0 0 6px ' + 'color-mix(in srgb,' + c.color + ' 60%,transparent))' : 'none', transition: 'filter .4s' }}>
-                <AvatarPortrait username={c.name} size={44} isLive={c.live} />
-              </div>
-
-              {/* Info */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: c.live ? 'var(--text)' : 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {c.name}
+            <div key={c.id} role="listitem" data-testid="directory-row" style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--card)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 14, padding: 10 }}>
+              <button type="button" data-testid="directory-open" onClick={function () { setOpen(c); }} aria-label={'Preview ' + c.name}
+                style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 'none', padding: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer', fontFamily: FONT, minHeight: 48 }}>
+                <Avatar c={c} />
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><strong style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</strong>{c.live && <LiveBadge />}</span>
+                  <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {c.live ? (c.live.title || 'Live now') + ' · 👀 ' + c.live.hereNow : (c.handle ? '@' + c.handle + ' · ' : '') + (c.lastLiveAt ? 'last live ' + ago(c.lastLiveAt) : '')}
                   </span>
-                  {c.live && (
-                    <span style={{ background: livePulse ? 'rgba(255,26,60,.28)' : 'rgba(255,26,60,.12)', border: '1px solid ' + (livePulse ? 'rgba(255,26,60,.7)' : 'rgba(255,26,60,.35)'), borderRadius: 999, padding: '1px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 3, transition: 'background .4s, border-color .4s' }}>
-                      <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: '50%', background: '#FF1A3C', boxShadow: livePulse ? '0 0 5px 2px rgba(255,26,60,.8)' : 'none', transition: 'box-shadow .4s' }} />
-                      LIVE
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={{ background: 'color-mix(in srgb,' + (CAT_COLORS[c.category] || 'var(--muted)') + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + (CAT_COLORS[c.category] || 'var(--muted)') + ' 27%,transparent)', borderRadius: 999, padding: '1px 7px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 8, color: CAT_COLORS[c.category] || 'var(--muted)' }}>
-                    {c.category}
-                  </span>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>
-                    {fmtFollowers(c.followers)} followers
-                  </span>
-                  {c.live && displayViewers > 0 && (
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)' }}>
-                      👁 {displayViewers.toLocaleString()}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Follow button */}
-              <button
-                onClick={function(e) { e.stopPropagation(); toggleFollow(c.id, c.name); }}
-                style={{ background: isFollowing ? 'color-mix(in srgb,' + c.color + ' 13%,transparent)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (isFollowing ? 'color-mix(in srgb,' + c.color + ' 40%,transparent)' : 'color-mix(in srgb,var(--gold) 27%,transparent)'), borderRadius: 7, padding: '6px 12px', color: isFollowing ? c.color : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0, minWidth: 68, textAlign: 'center' }}>
-                {isFollowing ? '✓ FOLLOWING' : '+ FOLLOW'}
+                </span>
               </button>
+              {c.path && <button type="button" data-testid="directory-copy" onClick={function () { copy(c); }} aria-label={'Copy ' + c.name + ' room link'} title="Copy room link"
+                style={Object.assign({}, btn, { minWidth: 44, padding: 0, width: 44 })}>🔗</button>}
             </div>
           );
         })}
       </div>
+      {open && <PreviewCard c={open} onClose={function () { setOpen(null); }} onCopy={copy} onFollow={follow} following={!!following[open.id]} />}
     </div>
   );
 }

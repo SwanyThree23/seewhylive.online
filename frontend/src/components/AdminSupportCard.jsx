@@ -62,6 +62,20 @@ export default function AdminSupportCard(props) {
   var [status, setStatus] = useState('open');
   var [data, setData] = useState({ tickets: [], counts: {} });
   var [open, setOpen] = useState(null);
+  var threadRef = useRef(null);
+  var openId = open ? open.id : null;
+  var nMsgs = open ? open.messages.length : 0;
+  // Newest at the bottom; scroll there when the thread grows.
+  useEffect(function () { var el = threadRef.current; if (el) el.scrollTop = el.scrollHeight; }, [openId, nMsgs]);
+  // While a conversation is open, pick up their new replies every 20 s.
+  useEffect(function () {
+    if (!openId) return;
+    var i = setInterval(function () {
+      if (document.hidden) return;
+      api('/api/admin/support/' + openId).then(function (t) { setOpen(function (o) { return o && o.id === t.id && t.messages.length !== o.messages.length ? t : o; }); }).catch(function () {});
+    }, 20000);
+    return function () { clearInterval(i); };
+  }, [openId]);
   var [text, setText] = useState('');
   var [err, setErr] = useState('');
   var [inline, setInline] = useState(null); // ticket id being answered from the list
@@ -81,7 +95,8 @@ export default function AdminSupportCard(props) {
   var view = function (id) { api('/api/admin/support/' + id).then(function (t) { setOpen(t); setText(''); setInline(null); ping(); }).catch(function (e) { toast(e.message, 'error'); }); };
   var answer = function (close) {
     api('/api/admin/support/' + open.id + '/reply', { method: 'POST', body: JSON.stringify({ body: text, close: close }) })
-      .then(function () { toast(close ? 'Closed' : 'Reply sent', 'success'); setOpen(null); load(); ping(); })
+      // Stay in the conversation: the reply shows at the bottom (closing goes back to the list).
+      .then(function (j) { toast(close ? 'Closed' : 'Reply sent', 'success'); setText(''); if (close || !j.ticket) setOpen(null); else setOpen(j.ticket); load(); ping(); })
       .catch(function (e) { toast(e.message, 'error'); });
   };
   // Reply straight from the list, without opening the whole conversation.
@@ -135,10 +150,13 @@ export default function AdminSupportCard(props) {
           <button type="button" onClick={function () { setOpen(null); }} style={Object.assign({}, btn, { alignSelf: 'flex-start' })}>← Back</button>
           <div style={{ fontWeight: 700 }}>{open.subject}</div>
           <div style={{ fontSize: 12, color: 'var(--muted)' }}>{open.userName || 'Someone'} · {open.topicLabel}</div>
+          <div ref={threadRef} data-testid="admin-thread" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', padding: '2px 0' }}>
           {open.messages.map(function (m, i) {
-            return <div key={i} style={{ background: m.author === 'team' ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--ink-rgb),.06)', borderRadius: 10, padding: '8px 10px', whiteSpace: 'pre-wrap', fontSize: 14 }}>
-              <div style={{ fontSize: 11, color: 'var(--muted)' }}>{m.author === 'team' ? 'Team' : 'Them'} · {when(m.created_at)}</div>{m.body}</div>;
+var team = m.author === 'team';
+            return <div key={i} data-testid="admin-thread-msg" data-author={m.author} style={{ alignSelf: team ? 'flex-end' : 'flex-start', maxWidth: '88%', background: team ? 'rgba(var(--gold-rgb),.14)' : 'rgba(var(--ink-rgb),.06)', borderRadius: team ? '14px 14px 4px 14px' : '14px 14px 14px 4px', padding: '8px 10px', whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+              <div style={{ fontSize: 11, color: 'var(--muted)' }}>{team ? 'Team' + (m.by ? ' · @' + m.by : '') : (open.userName || 'Them')} · {when(m.created_at)}</div>{m.body}</div>;
           })}
+          </div>
           <QuickReplies text={text} toast={toast} onPick={function (q) { setText(q); }} />
           <textarea data-testid="admin-support-reply" value={text} onChange={function (e) { setText(e.target.value); }} rows={4} maxLength={2000} placeholder="Your reply (they see it on their Support page)"
             style={{ width: '100%', boxSizing: 'border-box', padding: 10, borderRadius: 10, border: '1px solid rgba(var(--ink-rgb),.2)', background: 'var(--bg)', color: 'var(--text)', fontSize: 16, fontFamily: 'inherit' }} />

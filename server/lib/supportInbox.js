@@ -48,11 +48,17 @@ function init(db, opts) {
     // Existing tickets: new for the team only if the person wrote last and it isn't closed.
     db.exec("UPDATE support_tickets SET unread_team = CASE WHEN status != 'closed' AND (SELECT author FROM support_messages m WHERE m.ticket_id = support_tickets.id ORDER BY m.id DESC LIMIT 1) = 'user' THEN 1 ELSE 0 END");
   }
+  // team_name: which team member wrote a team reply (shown to admins only).
+  if (!db.prepare('PRAGMA table_info(support_messages)').all().some(function (c) { return c.name === 'team_name'; })) {
+    db.exec('ALTER TABLE support_messages ADD COLUMN team_name TEXT');
+  }
   var q = {
     open: db.prepare("SELECT COUNT(*) AS n FROM support_tickets WHERE user_id = ? AND status != 'closed'"),
     today: db.prepare("SELECT COUNT(*) AS n FROM support_messages m JOIN support_tickets t ON t.id = m.ticket_id WHERE t.user_id = ? AND m.author = 'user' AND m.created_at > ?"),
     insT: db.prepare('INSERT INTO support_tickets (user_id, user_name, topic, subject, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?)'),
     insM: db.prepare('INSERT INTO support_messages (ticket_id, author, body, created_at) VALUES (?,?,?,?)'),
+    insTeam: db.prepare("INSERT INTO support_messages (ticket_id, author, body, created_at, team_name) VALUES (?,'team',?,?,?)"),
+    msgsTeam: db.prepare('SELECT author, body, created_at, team_name FROM support_messages WHERE ticket_id = ? ORDER BY id ASC'),
     get: db.prepare('SELECT * FROM support_tickets WHERE id = ?'),
     msgs: db.prepare('SELECT author, body, created_at FROM support_messages WHERE ticket_id = ? ORDER BY id ASC'),
     mine: db.prepare('SELECT id, topic, subject, status, created_at, updated_at, unread_user FROM support_tickets WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50'),
@@ -122,14 +128,21 @@ function init(db, opts) {
     });
   }
 
-  function readAny(id) { var t = q.get.get(Number(id)); if (t) q.teamSeen.run(t.id); return t ? Object.assign(view(t), { userName: t.user_name || null }) : null; }
+  // Admin view of a thread: also says which team member wrote each team reply.
+  function readAny(id) {
+    var t = q.get.get(Number(id));
+    if (!t) return null;
+    q.teamSeen.run(t.id);
+    var msgs = q.msgsTeam.all(t.id).map(function (m) { return { author: m.author, body: m.body, created_at: m.created_at, by: m.author === 'team' ? (m.team_name || null) : null }; });
+    return Object.assign(view(t), { userName: t.user_name || null, messages: msgs });
+  }
   function unreadForTeam() { return q.unreadTeam.get().n; }
 
-  function replyAsTeam(id, body, close) {
+  function replyAsTeam(id, body, close, byName) {
     var t = q.get.get(Number(id));
     if (!t) return { ok: false, reason: 'not_found' };
     var text = clean(body, BODY_MAX), n = now();
-    if (text.length >= 2) q.insM.run(t.id, 'team', text, n);
+    if (text.length >= 2) q.insTeam.run(t.id, text, n, byName ? clean(byName, 40) : null);
     else if (!close) return { ok: false, reason: 'body' };
     q.touch.run(close ? 'closed' : 'answered', n, text.length >= 2 ? 1 : t.unread_user, t.id);
     q.teamSeen.run(t.id);

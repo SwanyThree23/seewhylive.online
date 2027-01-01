@@ -49,6 +49,16 @@ export default function SupportTab(props) {
       .catch(function (e) { toast(e.message, 'error'); })
       .finally(function () { setBusy(false); });
   };
+  // While a conversation is open, show the team's new replies without a reload (every 20 s).
+  var openId = open ? open.id : null;
+  useEffect(function () {
+    if (!openId) return;
+    var i = setInterval(function () {
+      if (document.hidden) return;
+      api('/api/support/tickets/' + openId).then(function (t) { setOpen(function (o) { return o && o.id === t.id && t.messages.length !== o.messages.length ? t : o; }); }).catch(function () {});
+    }, 20000);
+    return function () { clearInterval(i); };
+  }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
   var openTicket = function (id) {
     api('/api/support/tickets/' + id).then(function (t) { setOpen(t); setReply(''); load(); }).catch(function (e) { toast(e.message, 'error'); });
   };
