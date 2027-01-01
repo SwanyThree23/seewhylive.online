@@ -5,6 +5,8 @@ import GiftCardsCard from './GiftCardsCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import PayoutDashboard from './PayoutDashboard.jsx';
 import { startSubscribeCheckout } from '../subscribeCheckout.js';
+// The real plans & checkout (prices, limits and the fixed 10% fee come from the server).
+var PlansTab = React.lazy(function() { return import('./growth/PlansTab.jsx'); });
 
 var BG    = 'var(--bg)';
 var SURF  = 'var(--surf)';
@@ -32,12 +34,6 @@ var EARN_STREAMS = [
   { id: 'ppv',          label: 'Pay-Per-View',    icon: '🎲', desc: 'Charge entry to premium events',               color: BURG,     action: 'Set up in room access controls' },
 ];
 
-var SAAS_TIERS = [
-  { id: 'free',    label: 'FREE',    price: 0,    color: MUTED,  panels: 2,  streams: 1, features: ['2 panels', '1 revenue stream', 'Basic analytics', 'Chat + reactions'] },
-  { id: 'creator', label: 'CREATOR', price: 1900, color: AMBER,  panels: 5,  streams: 3, features: ['5 panels', '3 revenue streams', 'Super Chat', 'Polls + VS', 'Download clips'] },
-  { id: 'pro',     label: 'PRO',     price: 4900, color: 'var(--gold-ink)',   panels: 10, streams: 5, features: ['10 panels', 'All revenue streams', 'AURA AI', 'PPV rooms', 'SwanyBot', 'Priority support'] },
-  { id: 'studio',  label: 'STUDIO',  price: 14900,color: 'var(--gold-ink)',panels: 20, streams: 99, features: ['20 panels', 'White-label', 'Custom AURA', 'Watch Party sync', 'Dedicated support', 'API access'] },
-];
 
 var SUB_TIERS = [
   { id: 'fan',         label: 'FAN',         cents: 499,  color: MUTED,  icon: '🥉', perks: ['Fan badge', 'Exclusive emotes', 'Ad-free chat'] },
@@ -65,7 +61,6 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
   var [subTier,     setSubTier]   = useState(null);
   var [tipAmt,      setTipAmt]    = useState(null);
   var [tipMsg,      setTipMsg]    = useState('');
-  var [currentPlan, setPlan]      = useState(function() { return localStorage.getItem('sw_saas_tier') || 'free'; });
   var [goalLabel,   setGoalLabel] = useState(streamGoal ? streamGoal.label : '');
   var [goalAmt,     setGoalAmt]   = useState(streamGoal ? String(Math.floor(streamGoal.goalCents / 100)) : '');
   var [projV,       setProjV]     = useState('500');
@@ -434,49 +429,9 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
 
         {/* ══════════════ TIERS TAB ══════════════ */}
         {tab === 'tiers' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 1.2, marginBottom: 4 }}>CREATOR PLAN TIERS</div>
-            <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginBottom: 8 }}>Platform fee decreases as you upgrade. Billed monthly.</div>
-            {SAAS_TIERS.map(function(plan) {
-              var isCurrent = currentPlan === plan.id;
-              var PLAN_FEE = { free: '10%', creator: '8%', pro: '6%', studio: '5%' };
-              var PLAN_FEATURES = {
-                free:    ['2 panels', '1 stream dest', 'Chat + reactions', 'Basic analytics'],
-                creator: ['5 panels', '3 stream dests', 'Super Chat', 'Clip engine', 'PK Battle', 'Subscriptions'],
-                pro:     ['10 panels', '7 stream dests', 'PPV rooms', 'Full analytics', 'AURA AI', 'SwanyBot'],
-                studio:  ['20 panels', 'Unlimited dests', 'White-label', 'API access', 'Dedicated support', 'Custom AURA'],
-              };
-              var feats = PLAN_FEATURES[plan.id] || [];
-              return (
-                <div key={plan.id} style={{ background: isCurrent ? 'rgba(var(--gold-rgb),.08)' : SURF, border: '1.5px solid ' + (isCurrent ? plan.color : BORDER), borderRadius: 12, padding: '14px 16px', position: 'relative' }}>
-                  {isCurrent && (
-                    <div style={{ position: 'absolute', top: -10, right: 14, background: plan.color, borderRadius: 4, padding: '2px 10px', fontFamily: fM, fontSize: 7, color: 'var(--bg)', letterSpacing: 1.5, fontWeight: 700 }}>CURRENT PLAN</div>
-                  )}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <div style={{ fontFamily: fD, fontSize: 18, color: plan.color, letterSpacing: 1.2 }}>{plan.label}</div>
-                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                      <div style={{ fontFamily: fM, fontSize: 8, color: '#4CAF50' }}>{PLAN_FEE[plan.id]} fee</div>
-                      <div style={{ fontFamily: fD, fontSize: 16, color: plan.color }}>{plan.price === 0 ? 'FREE' : '$' + Math.floor(plan.price / 100) + '/mo'}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 10 }}>
-                    {feats.map(function(f) {
-                      return <span key={f} style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 4, padding: '2px 7px', fontFamily: fU, fontSize: 10, color: MUTED }}>{f}</span>;
-                    })}
-                  </div>
-                  <button
-                    onClick={function() {
-                      if (!isCurrent) {
-                        if (addToast) addToast('Contact support to upgrade your plan', 'info');
-                      }
-                    }}
-                    style={{ width: '100%', padding: '9px', background: isCurrent ? 'rgba(var(--gold-rgb),.1)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (isCurrent ? 'rgba(var(--gold-rgb),.3)' : 'transparent'), borderRadius: 8, color: isCurrent ? plan.color : 'var(--gold)', fontFamily: fD, fontSize: 13, letterSpacing: 1.2, cursor: isCurrent ? 'default' : 'pointer' }}>
-                    {isCurrent ? '✓ CURRENT PLAN' : 'UPGRADE TO ' + plan.label}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <React.Suspense fallback={<div role="status" style={{ padding: 16, color: MUTED }}>Loading plans…</div>}>
+            <div data-testid="monetize-plans"><PlansTab addToast={addToast} /></div>
+          </React.Suspense>
         )}
 
         {/* ════════════════ REWARDS TAB ════════════════ */}
