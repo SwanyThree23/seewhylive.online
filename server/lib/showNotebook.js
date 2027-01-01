@@ -30,7 +30,18 @@ var KINDS = {
   podcast: { label: 'Podcast overview', tokens: 2500,
     prompt: 'Write a lively two-host podcast episode (about 6 minutes read aloud) that walks a listener through what these sources cover together: the big picture, how the shows connect, the best moments and what to watch next. ' +
       'Hosts are "Ava" and "Ben". Output ONLY lines in the form "Ava: ..." or "Ben: ...", one per line, no stage directions.' },
+  // A panel: a moderator and 2 or 3 panelists, each with their own angle. Voiced
+  // and turned into a video by lib/notebookMedia.js (one speaker per line).
+  panel: { label: 'Panel discussion', tokens: 2800, prompt: '' },
 };
+var PANEL_NAMES = ['Host', 'Ana', 'Raj', 'Lea'];
+function panelPrompt(n) {
+  var names = PANEL_NAMES.slice(1, 1 + n);
+  return 'Write a lively panel discussion (about 6 minutes read aloud) about what these sources cover together. "Host" is the moderator: opens with a hook, ' +
+    'asks sharp questions, keeps it moving and closes with a takeaway. Panelists ' + names.join(', ') + ' each have a clear, different angle (for example a fan, ' +
+    'a sceptic, a practical expert); they agree, disagree and build on each other, and say which source a point comes from where it helps. ' +
+    'Output ONLY lines in the form "Name: ..." using the names ' + ['Host'].concat(names).join(', ') + ', one per line, no stage directions. Keep each line under 60 words.';
+}
 
 function create(deps) {
   var db = deps.db;
@@ -78,7 +89,7 @@ function create(deps) {
   function outputView(o) {
     var po = optsOf(o);
     var f = po && showRemixLib.PODCAST.formats[po.format];
-    var label = f ? f.label + ' · ' + po.minutes + ' min' + (po.lang && po.lang !== 'English' ? ' · ' + po.lang : '') : (KINDS[o.kind] || {}).label || o.kind;
+    var label = o.kind === 'panel' ? 'Panel discussion · ' + ((po && po.panelists) || 2) + ' panelists' : f ? f.label + ' · ' + po.minutes + ' min' + (po.lang && po.lang !== 'English' ? ' · ' + po.lang : '') : (KINDS[o.kind] || {}).label || o.kind;
     return { id: o.id, kind: o.kind, label: label, output: o.output, hasAudio: !!o.audio_file, createdAt: o.created_at, options: po };
   }
 
@@ -306,12 +317,12 @@ function create(deps) {
   // opts: for a podcast, the Customise choices (showRemix podcastOpts).
   async function make(userId, id, kind, opts) {
     var k = KINDS[kind];
-    if (!k) throw err(400, 'Pick briefing, faq, timeline, study or podcast.');
+    if (!k) throw err(400, 'Pick briefing, faq, timeline, study, podcast or panel.');
     var nb = own(userId, id);
     checkLimit(userId);
     var text = sourcesText(userId, nb);
-    var po = kind === 'podcast' ? showRemixLib.podcastOpts(opts) : null;
-    var prompt = po ? showRemixLib.podcastPrompt(po, 'what these sources cover together (say which source a point comes from where it helps)') : k.prompt;
+    var po = kind === 'podcast' ? showRemixLib.podcastOpts(opts) : kind === 'panel' ? { panelists: opts && Number(opts.panelists) === 3 ? 3 : 2 } : null;
+    var prompt = kind === 'panel' ? panelPrompt(po.panelists) : po ? showRemixLib.podcastPrompt(po, 'what these sources cover together (say which source a point comes from where it helps)') : k.prompt;
     var tokens = po ? Math.min(4500, 600 + po.minutes * 420) : k.tokens;
     var output = await remix.ask(SYSTEM_NB, prompt + '\n\nNotebook: ' + nb.title + '\n\n' + text, tokens, userId);
     var oid = uuid();
@@ -381,7 +392,8 @@ function create(deps) {
   return { list: list, get: get, create: createNotebook, rename: rename, addShow: addShow, addNote: addNote, removeSource: removeSource, remove: remove,
     make: make, question: question, podcastAudio: podcastAudio, audioPath: audioPath, removeOutput: removeOutput, purgeUser: purgeUser, status: status,
     saveQuestion: saveQuestion, removeQuestion: removeQuestion, shelve: shelve, exportText: exportText,
-    listPastes: listPastes, savePaste: savePaste, removePaste: removePaste, exportTo: exportTo };
+    listPastes: listPastes, savePaste: savePaste, removePaste: removePaste, exportTo: exportTo,
+    ownOutput: ownOutput, outputView: outputView, notebookOf: own };
 }
 
-module.exports = { create: create, KINDS: KINDS, MAX_SOURCES: MAX_SOURCES };
+module.exports = { create: create, KINDS: KINDS, MAX_SOURCES: MAX_SOURCES, PANEL_NAMES: PANEL_NAMES, panelPrompt: panelPrompt };

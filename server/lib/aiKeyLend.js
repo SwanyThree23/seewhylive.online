@@ -20,16 +20,18 @@ var serverKeys = require('./serverKeys');
 var PROVIDERS = {
   openrouter: { env: 'OPENROUTER_API_KEY', label: 'OpenRouter', powers: 'AURA, the AI co-host' },
   openai: { env: 'OPENAI_API_KEY', label: 'OpenAI', powers: 'live captions for OBS feeds' },
-  elevenlabs: { env: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', powers: 'AI voices (where the show uses them)' },
+  elevenlabs: { env: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', powers: 'AI voices, notebook podcasts and panels' },
+  heygen: { env: 'HEYGEN_API_KEY', label: 'HeyGen', powers: 'talking-avatar videos of notebook podcasts and panels' },
 };
 // What each provider's key can power in a show. A lender can limit a loan to
 // some of these (and to a number of uses).
 var FEATURES = {
   openrouter: [{ id: 'aura', label: 'AURA chat replies' }, { id: 'cohost', label: 'AI co-host' }, { id: 'autopilot', label: 'Autopilot messages' }],
   openai: [{ id: 'captions', label: 'Live captions' }],
-  elevenlabs: [{ id: 'voices', label: 'AI voices' }],
+  elevenlabs: [{ id: 'voices', label: 'AI voices' }, { id: 'notebook', label: 'Host\u2019s notebook voices' }],
+  heygen: [{ id: 'avatars', label: 'Host\u2019s avatar videos' }],
 };
-var FEATURE_LABEL = { aura: 'AURA', cohost: 'AI co-host', captions: 'Captions', voices: 'AI voices' };
+var FEATURE_LABEL = { aura: 'AURA', cohost: 'AI co-host', captions: 'Captions', voices: 'AI voices', notebook: 'Notebook voices', avatars: 'Avatar videos' };
 
 // deps: { db, vault, now, hostOf(roomId) -> userId }
 function create(deps) {
@@ -40,7 +42,7 @@ function create(deps) {
   // Checks and seals a pasted key into the lender's own vault. Throws { status, message } on a bad key.
   function seal(lenderId, provider, raw) {
     var p = PROVIDERS[provider];
-    if (!p) { var e = new Error('Pick OpenRouter, OpenAI or ElevenLabs.'); e.status = 400; throw e; }
+    if (!p) { var e = new Error('Pick OpenRouter, OpenAI, ElevenLabs or HeyGen.'); e.status = 400; throw e; }
     var v = serverKeys.check(p.env, raw).value; // same shape checks as the admin key page
     vault.saveKey(lenderId, vaultId(provider), v);
   }

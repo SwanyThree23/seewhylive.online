@@ -837,6 +837,10 @@ var showNotebook = require('./lib/showNotebook').create({ db: db, remix: showRem
 // Story bible (Mini drama / Comic storyboard series): same cast, voices and places every episode.
 var storyBible = require('./lib/storyBible').create({ db: db, remix: showRemix });
 showRemix.setBible(storyBible);
+// Notebook voices and videos (lib/notebookMedia.js): ElevenLabs, HeyGen avatars, and free
+// options (the creator's own open-source voice server, speaker-card videos made with ffmpeg).
+// Keys: the creator's own, or one a crew member lent to a show they're hosting live.
+var notebookMedia = null; // created after aiKeys (below)
 // "Always on for my shows" for the whole-stage AI transcript (Remix Studio setting).
 app.get('/api/me/stage-transcript', requireAuth, function(req, res) {
   res.set('Cache-Control', 'no-store');
@@ -882,7 +886,20 @@ var videoRender = require('./lib/videoRender').create({
   picturesPerDay: function(u) { try { return require('./lib/billing').PLANS[billing.planFor(u).plan].limits.comicsPerDay || 0; } catch (e) { return 0; } },
   songPath: function(u, songId) { try { return showRemix.audioPath(u, songId); } catch (e) { return null; } },
 });
-app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook, bible: storyBible, comic: comicArt, video: videoPlans, render: videoRender }));
+// Notebook media links (lib/notebookMedia.js): unguessable, short-lived. "line" lets HeyGen fetch
+// a line's audio from our voices; "play" is a finished video shown in a room's watch party.
+var _nbmLimit = rateLimit({ windowMs: 60 * 1000, max: 240, standardHeaders: true, legacyHeaders: false });
+app.get('/api/nbmedia/line/:t.mp3', _nbmLimit, function(req, res) {
+  var f = notebookMedia && notebookMedia.lineFile(req.params.t);
+  if (!f) return res.status(404).end();
+  res.set('Cache-Control', 'private, no-store'); res.type('audio/mpeg').sendFile(f);
+});
+app.get('/api/nbmedia/play/:t.mp4', _nbmLimit, function(req, res) {
+  var f = notebookMedia && notebookMedia.shared(req.params.t);
+  if (!f) return res.status(404).end();
+  res.set('Cache-Control', 'private, no-store'); res.set('X-Robots-Tag', 'noindex'); res.type('video/mp4').sendFile(f);
+});
+app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook, bible: storyBible, media: new Proxy({}, { get: function(_, k) { return notebookMedia ? notebookMedia[k] : undefined; } }), comic: comicArt, video: videoPlans, render: videoRender }));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe
 // their feed on the server instead (lib/ingestTranscriber.js), unless the
 // host's browser is already sending lines. Needs OPENAI_API_KEY; set
@@ -904,6 +921,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
   res.on('finish', function() {
     if (res.statusCode !== 200 || !uid || uid === 'anon') return;
     try { storyBible.purgeUser(uid); } catch (e) { logger.warn('[account-delete] story bible: ' + e.message); }
+    try { notebookMedia && notebookMedia.purgeUser(uid); } catch (e) { logger.warn('[account-delete] notebook media: ' + e.message); }
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
     try { videoRender.purgeUser(uid); } catch (e) { logger.warn('[account-delete] video purge: ' + e.message); }
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
@@ -1733,6 +1751,13 @@ function _aiUsed(loanId, ok, status, feature) {
   var r = aiKeys.used(loanId, ok, status, feature);
   if (r && r.ended) { try { _roomCrew(r.roomId).forEach(function(s) { s.emit('aikey:changed', { roomId: r.roomId }); }); } catch (e) { /* next refresh */ } }
 }
+notebookMedia = require('./lib/notebookMedia').create({
+  db: db, notebook: showNotebook, remix: showRemix, aiKeys: aiKeys, vault: vault, logger: logger,
+  dir: path.join(require('path').dirname(DB_PATH), 'notebook-media'),
+  publicBase: process.env.PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? 'https://api.seewhylive.online' : ''),
+  liveRoomsOf: function(u) { var out = []; rooms.forEach(function(r, id) { if (r && String(r.hostUserId || '') === u && r.isLive) out.push(id); }); return out; },
+  resolveHost: function(h) { return require('dns').promises.lookup(h, { all: true }).then(function(a) { return a.map(function(x) { return x.address; }); }); },
+});
 aura.setKeyResolver(function(roomId) { return aiKeys.keyFor(roomId, 'openrouter', 'aura'); }, function(id, ok, status) { _aiUsed(id, ok, status, 'aura'); });
 // AURA as a talking AI co-host: listens through captions, answers when asked.
 var auraCohost = require('./lib/auraCohost').create({
@@ -11383,6 +11408,37 @@ io.on('connection', function(socket) {
       message:  '🎉 ' + hostName + ' started a Watch Party! Sync up and enjoy together.',
       ts:       Math.floor(Date.now() / 1000)
     });
+  });
+
+  // ── 🎬 Play a notebook video in the room (lib/notebookMedia.js share links) ──
+  // Host or co-host only; the link must be one of our own short-lived /api/nbmedia/play/ links.
+  // Everyone's player starts at the same point (startedAt), late joiners ask with panel-video-get.
+  socket.on('panel-video', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || !data) return done({ ok: false });
+    if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return done({ ok: false, error: 'Only the host or a co-host can play a video.' });
+    var room = getRoom(roomId);
+    if (data.action === 'stop') {
+      room.panelVideo = null;
+      io.to(roomId).emit('panel-video', { action: 'stop', by: socket.data.username || 'Host' });
+      return done({ ok: true });
+    }
+    var raw = String(data.url || '').slice(0, 300);
+    var u = null; try { u = new URL(raw, 'https://local.invalid'); } catch (e) { u = null; }
+    var tok = u && /^\/api\/nbmedia\/play\/([0-9a-f]{48})\.mp4$/.exec(u.pathname);
+    if (!tok || !notebookMedia || !notebookMedia.shared(tok[1])) return done({ ok: false, error: 'That video link has ended. Pick it again.' });
+    room.panelVideo = { url: raw, title: String(data.title || 'Notebook video').replace(/[\u0000-\u001f<>]/g, '').slice(0, 100), startedAt: Date.now(), by: socket.data.username || 'Host' };
+    io.to(roomId).emit('panel-video', Object.assign({ action: 'play' }, room.panelVideo));
+    done({ ok: true });
+  });
+  socket.on('panel-video-get', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    var pv = room && room.panelVideo;
+    if (pv && pv.startedAt < Date.now() - 6 * 3600000) { room.panelVideo = null; pv = null; }
+    ack(pv ? Object.assign({ action: 'play' }, pv) : { action: 'stop' });
   });
 
   socket.on('watch-party-url', function(data) {
