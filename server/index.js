@@ -5835,6 +5835,47 @@ app.get('/api/rooms/live', function(req, res) {
   res.json({ ts: Date.now(), rooms: marketing.rankRooms(liveRoomList()) });
 });
 
+// ─── Admin role setup (AdminTeamCard) ──────────────────────────────────────
+// Site operators see the team; only the owner adds or removes admins.
+var staffRoles = require('./lib/staffRoles').create({ db: db, pgQuery: function(sql, params) { return pgDb.query(sql, params); } });
+requireAuth.setRoleCheck(staffRoles.effectiveRole);
+app.locals.staffRoles = staffRoles; // routes.js PATCH /api/admin/users/:id/role
+app.get('/api/admin/team', requireAuth, requireAuth.requireSiteOperator, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  staffRoles.list(req.tenantId).then(function(out) { res.json(Object.assign(out, { canEdit: req.user.role === 'owner' })); })
+    .catch(function(e) { logger.warn('[admin/team] ' + e.message); res.status(500).json({ error: 'Could not load the team' }); });
+});
+app.post('/api/admin/team', requireAuth, requireAuth.requireSiteOperator, followRateLimit, function(req, res) {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Only the owner can add or remove admins.' });
+  var b = req.body || {};
+  staffRoles.setRole({ actorId: req.user.id, tenantId: req.tenantId, handle: b.handle, userId: b.userId, role: b.role })
+    .then(function(out) { logger.info('[admin] team role', { actor: req.user.id, target: out.id, role: out.role }); res.json(out); })
+    .catch(function(e) { if (e.status) return res.status(e.status).json({ error: e.message }); logger.warn('[admin/team POST] ' + e.message); res.status(500).json({ error: 'Could not change the role' }); });
+});
+
+// ─── Creator directory (Creators tab): search, room preview card, room link ──
+// Everyone who has gone live here at least once. Private rooms are never listed
+// with a link or live details. See lib/creatorDirectory.js.
+var creatorDirectory = require('./lib/creatorDirectory').create({
+  db: db,
+  pgQuery: function(sql, params) { return pgDb.query(sql, params); },
+  liveList: liveRoomList,
+  isPrivate: function(roomId) { return roomPrivateMap.has(roomId); }
+});
+var directoryRateLimit = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, validate: { xForwardedForHeader: false }, message: { error: 'Too many searches — please wait a moment.' } });
+function _dirEntry(c) { return Object.assign({}, c, { path: c.roomId ? _roomPath(c.roomId) : null }); }
+app.get('/api/directory', directoryRateLimit, function(req, res) {
+  creatorDirectory.list(req.query.q, { live: req.query.live === '1', limit: req.query.limit, tenantId: req.tenantId })
+    .then(function(out) { res.set('Cache-Control', 'public, max-age=15'); res.json({ creators: out.creators.map(_dirEntry), total: out.total }); })
+    .catch(function(e) { logger.warn('[directory] ' + e.message); res.status(500).json({ error: 'Could not load creators' }); });
+});
+app.get('/api/directory/:id', directoryRateLimit, function(req, res) {
+  var id = String(req.params.id || '').slice(0, 64);
+  creatorDirectory.get(id, req.tenantId)
+    .then(function(c) { if (!c) return res.status(404).json({ error: 'Creator not found' }); res.set('Cache-Control', 'public, max-age=10'); res.json(_dirEntry(c)); })
+    .catch(function(e) { logger.warn('[directory/:id] ' + e.message); res.status(500).json({ error: 'Could not load creator' }); });
+});
+
 // ─── MCP bridge — POST /api/mcp (see server/lib/mcpBridge.js) ─────────────
 // Off unless MCP_BRIDGE_TOKEN is set. Operator credential: reads any room by
 // id and drives on-air overlays / pinned chat, same as a host would.
@@ -7579,9 +7620,14 @@ app.get('/api/admin/support/:id', requireAuth, requireAuth.requireSiteOperator, 
 });
 app.post('/api/admin/support/:id/reply', requireAuth, requireAuth.requireSiteOperator, function(req, res) {
   var b = req.body || {};
-  var r = supportInbox.replyAsTeam(req.params.id, b.body, !!b.close);
-  if (!r.ok) return _supportFail(res, r.reason);
-  res.json({ ok: true });
+  // Which team member answered (admins see it; the person sees "Team").
+  pgDb.query('SELECT username FROM users WHERE id::text = $1 AND deleted_at IS NULL', [String(req.user.id)])
+    .then(function(r) { return r.rows && r.rows[0] ? r.rows[0].username : null; }, function() { return null; })
+    .then(function(name) {
+      var r = supportInbox.replyAsTeam(req.params.id, b.body, !!b.close, name);
+      if (!r.ok) return _supportFail(res, r.reason);
+      res.json({ ok: true, ticket: supportInbox.readAny(req.params.id) }); // the updated thread
+    });
 });
 app.post('/api/legal/accept', requireAuth, function(req, res) {
   var b = req.body || {};

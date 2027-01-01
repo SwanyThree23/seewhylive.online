@@ -686,12 +686,16 @@ router.get('/admin/users', requireAuth, async function(req, res) {
 
 router.patch('/admin/users/:id/role', requireAuth, async function(req, res) {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
-  var VALID_ROLES = ['host', 'cohost', 'guest', 'viewer', 'admin', 'owner', 'standard'];
+  // Nobody can be made 'owner' here (Admin role setup: lib/staffRoles.js).
+  var VALID_ROLES = ['host', 'cohost', 'guest', 'viewer', 'admin', 'standard'];
   var role = String(req.body.role || '');
   if (!VALID_ROLES.includes(role)) return res.status(400).json({ error: 'invalid role' });
   var targetId = String(req.params.id || '');
   if (targetId === req.user.id) return res.status(400).json({ error: 'you cannot change your own role' });
   try {
+    var _old = await db.query('SELECT account_type FROM users WHERE id = $1 AND tenant_id = $2', [targetId, req.tenantId]);
+    var oldRole = _old.rows && _old.rows[0] ? _old.rows[0].account_type : null;
+    if (oldRole === 'owner') return res.status(403).json({ error: "the owner's role can't be changed" });
     // Same tenant only: an admin of one dashboard can't touch another's users.
     var result = await db.query(
       'UPDATE users SET account_type = $1 WHERE id = $2 AND tenant_id = $3 RETURNING id, username, account_type AS role',
@@ -699,6 +703,8 @@ router.patch('/admin/users/:id/role', requireAuth, async function(req, res) {
     );
     if (result.rowCount === 0) return res.status(404).json({ error: 'user not found' });
     logger.info('[admin] role change', { actor: req.user.id, target: targetId, role: role, tenant: req.tenantId });
+    var _sr = req.app && req.app.locals && req.app.locals.staffRoles;
+    if (_sr) _sr.noteRoleChange(targetId, oldRole, role); // a removed admin loses the role at once
     return res.json({ ok: true, user: result.rows[0] });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });

@@ -28,7 +28,7 @@
     @page { margin: 18mm 16mm; }
     body { background: #fff; color: #000; font: 11pt/1.5 Georgia, 'Times New Roman', serif; }
     main { max-width: none; padding: 0; }
-    nav, .tools, .back { display: none !important; }
+    nav, .tools, .back, .no-print { display: none !important; }
     .print-only { display: block; }
     h1 { font-size: 20pt; margin-top: 0; }
     h2 { color: #000; font-size: 15pt; margin-top: 0; padding-top: 0; break-before: page; page-break-before: always; }
@@ -116,6 +116,13 @@
 <h3>Cookies</h3>
 <p>We use cookies and local storage that are needed for sign-in and for the app to work. We don't use cross-site advertising trackers.</p>
 <p>One optional item: if you open a link from a campaign or referral, we can remember which one brought you (a random visitor id on your device, sent to us only). We only do this if you choose <strong>Allow</strong> in the cookie notice. You can change your choice any time from the <strong>Cookies</strong> link at the bottom of the app.</p>
+<div id="cookie-settings" class="no-print" data-testid="legal-cookie-settings" style="border:1px solid #ddd;border-radius:12px;padding:12px;margin:8px 0 16px">
+  <strong>Cookie settings</strong>
+  <p style="margin:6px 0" id="cookie-now">Your choice on this device: <span id="cookie-choice">not chosen yet</span></p>
+  <button type="button" id="cookie-essential" data-testid="legal-cookie-essential" style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #999;background:#fff;font:inherit;cursor:pointer;margin:4px 6px 0 0">Essential only</button>
+  <button type="button" id="cookie-all" data-testid="legal-cookie-all" style="min-height:44px;padding:0 14px;border-radius:10px;border:0;background:#c99a2e;color:#1a1206;font:inherit;font-weight:700;cursor:pointer;margin:4px 0 0">Allow campaign measurement</button>
+</div>
+<script src="/legal-cookies.js" defer></script>
 <h3>Children</h3>
 <p>The Platform is for adults (18+). We don't knowingly collect data from anyone under 18, and we delete it if we find it.</p>
 <h3>Security</h3>

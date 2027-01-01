@@ -127,3 +127,25 @@ test('wiring: the admin unread route is declared before the :id route and is ope
   var u = src.indexOf("app.get('/api/admin/support/unread', requireAuth, requireAuth.requireSiteOperator");
   assert.ok(u > 0 && u < src.indexOf("app.get('/api/admin/support/:id'"));
 });
+
+test('reply threads: admins see which team member answered; the person only sees "team"', function () {
+  var m = mk(), s = support.init(m.db, { now: m.clock.now });
+  var r = s.create({ id: 'u1', name: 'Ana' }, { topic: 'payments', subject: 'Payout question', body: 'When do payouts arrive?' });
+  m.clock.tick(1000); s.replyAsTeam(r.id, 'Within 2 days.', false, 'kim');
+  m.clock.tick(1000); s.replyAsUser('u1', r.id, 'Thanks, and for tips?');
+  m.clock.tick(1000); s.replyAsTeam(r.id, 'Same for tips.', false, null);
+  var team = s.readAny(r.id);
+  assert.deepStrictEqual(team.messages.map(function (x) { return [x.author, x.by]; }), [['user', null], ['team', 'kim'], ['user', null], ['team', null]]);
+  var mine = s.readMine('u1', r.id);
+  assert.deepStrictEqual(mine.messages.map(function (x) { return x.author; }), ['user', 'team', 'user', 'team']);
+  assert.ok(mine.messages.every(function (x) { return !('by' in x) && !('team_name' in x); }), 'the person never sees team member names');
+});
+
+test('an old inbox gets the team_name column without losing messages', function () {
+  var db = new Database(':memory:');
+  db.exec("CREATE TABLE support_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_id INTEGER NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)");
+  db.prepare("INSERT INTO support_messages (ticket_id, author, body, created_at) VALUES (1,'user','old',1)").run();
+  support.init(db, {});
+  assert.ok(db.prepare('PRAGMA table_info(support_messages)').all().some(function (c) { return c.name === 'team_name'; }));
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM support_messages').get().n, 1);
+});
