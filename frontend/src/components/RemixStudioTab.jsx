@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import AddToNotebook from './AddToNotebook.jsx';
 import { StylePicker, CostMeter, ComicPage, renderPage, STYLE_INFO, StyleCard, cardSummary } from './ComicExtras.jsx';
 import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
@@ -415,6 +416,7 @@ function RemixCard(props) {
         <span style={{ fontSize: 11, color: 'var(--muted)' }}>{when(r.createdAt)}</span>
         <button onClick={copy} style={{ marginLeft: 'auto', minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 12, cursor: 'pointer' }}>Copy</button>
       </div>
+      <AddToNotebook payload={{ remixId: r.id }} addToast={props.addToast} testid="remix-to-notebook" compact />
       {r.kind === 'podcast' && (r.hasAudio
         ? <PodcastPlayer remixId={r.id} name="podcast" />
         : <button data-testid="remix-make-audio" disabled={busy || !props.voices} onClick={makeAudio}
@@ -609,6 +611,7 @@ export default function RemixStudioTab(props) {
 
           {show && (
             <>
+              <div><AddToNotebook payload={{ showId: show.id }} addToast={addToast} label="Add this show to a notebook" testid="show-to-notebook" defaultName={show.title} /></div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(230px,1fr))', gap: 8 }}>
                 {KINDS.map(function (k) {
                   var busy = making === k.id;

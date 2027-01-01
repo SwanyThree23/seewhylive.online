@@ -45,6 +45,10 @@ module.exports = function(remix, opts) {
     router.get('/notebooks/:nb', wrap(function(req, res) { res.json(nb.get(uid(req), req.params.nb)); }));
     router.patch('/notebooks/:nb', wrap(function(req, res) { res.json(nb.rename(uid(req), req.params.nb, req.body && req.body.title)); }));
     router.delete('/notebooks/:nb', wrap(function(req, res) { nb.remove(uid(req), req.params.nb); res.json({ ok: true }); }));
+    router.get('/pastes', wrap(function(req, res) { res.set('Cache-Control', 'private, no-store'); res.json({ pastes: nb.listPastes(uid(req)) }); }));
+    router.post('/pastes', wrap(function(req, res) { res.json(nb.savePaste(uid(req), req.body || {})); }));
+    router.delete('/pastes/:pid', wrap(function(req, res) { nb.removePaste(uid(req), req.params.pid); res.json({ ok: true }); }));
+    router.post('/to-notebook', wrap(function(req, res) { res.json(nb.exportTo(uid(req), req.body || {})); }));
     router.put('/notebooks/:nb/shelf', wrap(function(req, res) { res.json(nb.shelve(uid(req), req.params.nb, !!(req.body && req.body.on))); }));
     router.get('/notebooks/:nb/export', wrap(function(req, res) { res.set('Cache-Control', 'private, no-store'); res.json(nb.exportText(uid(req), req.params.nb)); }));
     router.post('/notebooks/:nb/questions', wrap(function(req, res) { res.json(nb.saveQuestion(uid(req), req.params.nb, req.body && req.body.question)); }));
