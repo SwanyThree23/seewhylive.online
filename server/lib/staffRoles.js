@@ -30,7 +30,7 @@ function create(deps) {
   }
 
   async function list(tenantId) {
-    var r = await deps.pgQuery("SELECT id::text AS id, username, display_name, account_type FROM users WHERE tenant_id = $1 AND account_type IN ('admin', 'owner') AND deleted_at IS NULL ORDER BY account_type DESC, username", [tenantId]);
+    var r = await deps.pgQuery("SELECT id::text AS id, username, display_name, account_type FROM users WHERE (tenant_id = $1::uuid OR (tenant_id IS NULL AND $1::uuid = '00000000-0000-0000-0000-000000000001'::uuid)) AND account_type IN ('admin', 'owner') AND deleted_at IS NULL ORDER BY account_type DESC, username", [tenantId]);
     var log = db.prepare('SELECT target_handle, role, at FROM staff_role_log WHERE tenant_id = ? ORDER BY at DESC LIMIT 20').all(tenantId || '');
     return {
       team: (r.rows || []).map(function (u) { return { id: u.id, handle: u.username || '', name: u.display_name || u.username || 'Account', role: u.account_type }; }),
@@ -44,7 +44,7 @@ function create(deps) {
     var handle = String(o.handle || '').trim().replace(/^@/, '').slice(0, 40);
     if (!handle && !o.userId) throw err(400, 'Type their @handle.');
     var r = await deps.pgQuery(
-      'SELECT id::text AS id, username, account_type FROM users WHERE tenant_id = $1 AND deleted_at IS NULL AND ' + (o.userId ? 'id::text = $2' : 'lower(username) = lower($2)') + ' LIMIT 1',
+      'SELECT id::text AS id, username, account_type FROM users WHERE (tenant_id = $1::uuid OR (tenant_id IS NULL AND $1::uuid = \'00000000-0000-0000-0000-000000000001\'::uuid)) AND deleted_at IS NULL AND ' + (o.userId ? 'id::text = $2' : 'lower(username) = lower($2)') + ' LIMIT 1',
       [o.tenantId, o.userId ? String(o.userId) : handle]);
     var u = r.rows && r.rows[0];
     if (!u) throw err(404, 'No account with that @handle here.');
@@ -52,7 +52,7 @@ function create(deps) {
     if (u.account_type === 'owner') throw err(403, "The owner's role can't be changed.");
     if (u.account_type === role) return { id: u.id, handle: u.username, role: role, changed: false };
     var oldRole = u.account_type;
-    await deps.pgQuery('UPDATE users SET account_type = $1 WHERE id::text = $2 AND tenant_id = $3', [role, u.id, o.tenantId]);
+    await deps.pgQuery('UPDATE users SET account_type = $1 WHERE id::text = $2 AND (tenant_id = $3::uuid OR (tenant_id IS NULL AND $3::uuid = \'00000000-0000-0000-0000-000000000001\'::uuid))', [role, u.id, o.tenantId]);
     if (role === 'admin') { db.prepare('DELETE FROM staff_role_revocations WHERE user_id = ?').run(u.id); revoked.delete(u.id); }
     if (oldRole === 'admin' && role !== 'admin') {
       var t = now();
