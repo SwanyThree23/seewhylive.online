@@ -56,6 +56,7 @@ import { bgById, styleFor as bgStyleFor } from '../backgrounds.js';
 import ScenesBar, { SceneEditor } from './ScenesBar.jsx';
 import { loadScenes, saveScenes, sceneChanges, captureScene, MAX_SCENES } from '../scenes.js';
 import CaptionsPanel from './CaptionsPanel.jsx';
+import RoomPasteSheet from './RoomPasteSheet.jsx';
 import { loadLang as loadCaptionLang, saveLang as saveCaptionLang, mergeLines as mergeCaptionLines, attachTranslation, loadTr as loadCaptionTr, saveTr as saveCaptionTr } from '../captions.js';
 import MusicBedPanel from './MusicBedPanel.jsx';
 import SoundPadPanel from './SoundPadPanel.jsx';
@@ -1007,6 +1008,7 @@ export default function LiveRoomPage({
   // whether the captions show on the video for me.
   var [ccLang,     setCcLang]     = useState(loadCaptionLang);
   var [ccLog,      setCcLog]      = useState([]);
+  var [showPaste,  setShowPaste]  = useState(false); // Paste from room → pastes / notebook
   var [ccShow,     setCcShow]     = useState(function() { try { return localStorage.getItem('sw_cc_show') !== '0'; } catch (e) { return true; } });
   var [showCaptions, setShowCaptions] = useState(false);
   // My caption translation language ('' = off) and whether the server can.
@@ -7801,6 +7803,7 @@ export default function LiveRoomPage({
             { icon: '🎯', label: 'Stream goal', on: go(function() { setShowGoalSet(true); }) },
             { icon: '📈', label: 'Show summary', on: go(function() { setShowSessionSummary(true); }) },
             { icon: '📝', label: 'Captions', on: go(openCaptions) },
+            { icon: '📋', label: 'Paste to notebook', on: go(function() { setShowPaste(true); }) },
           ] },
           { title: 'You', items: [
             { icon: '✨', label: 'Camera look', on: go(function() { setShowLook(true); }) },
@@ -9644,6 +9647,7 @@ export default function LiveRoomPage({
       {/* ════════════════ SHARE SHEET ════════════════ */}
       {showSoundboard && <SoundPadPanel music={music} notify={function(msg, kind) { if (addToastRef.current) addToastRef.current(msg, kind); }} onClose={function() { setShowSoundboard(false); }} />}
       {showMusic && <MusicBedPanel music={music} onClose={function() { setShowMusic(false); }} />}
+      {showPaste && <RoomPasteSheet socket={socket} roomId={roomId} chat={chat} title={activeStreamTitle || liveTitle || ''} addToast={addToastRef.current} onClose={function() { setShowPaste(false); }} />}
       {showCaptions && (
         <CaptionsPanel
           canCaption={role === 'host'}

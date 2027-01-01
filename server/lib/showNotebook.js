@@ -15,6 +15,7 @@ var MAX_NOTE_CHARS = 20000;
 var MAX_NOTEBOOKS = 50;
 var MAX_QUESTIONS = 50; // per notebook
 var MAX_SHELF = 12;
+var MAX_PASTES = 200; // per host; the oldest goes when full
 var INPUT_BUDGET = 60000; // characters of sources given to the AI, shared across sources
 
 var KINDS = {
@@ -50,6 +51,9 @@ function create(deps) {
   );
   try { db.exec('ALTER TABLE notebook_outputs ADD COLUMN opts TEXT'); } catch (e) { /* already there */ }
   try { db.exec('ALTER TABLE show_notebooks ADD COLUMN shelved_at INTEGER'); } catch (e) { /* already there */ }
+  // Pastes: everything the host pastes or sends from a room is kept, to reuse in any notebook.
+  db.exec('CREATE TABLE IF NOT EXISTS notebook_pastes (id TEXT PRIMARY KEY, host_user_id TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, source TEXT NOT NULL, room_id TEXT, created_at INTEGER NOT NULL);' +
+    'CREATE INDEX IF NOT EXISTS idx_notebook_pastes_host ON notebook_pastes(host_user_id, created_at);');
   // A notebook's question list: saved for later, or asked (with the answer kept).
   db.exec('CREATE TABLE IF NOT EXISTS notebook_questions (id TEXT PRIMARY KEY, notebook_id TEXT NOT NULL, host_user_id TEXT NOT NULL, question TEXT NOT NULL, answer TEXT, created_at INTEGER NOT NULL, answered_at INTEGER);' +
     'CREATE INDEX IF NOT EXISTS idx_notebook_questions_nb ON notebook_questions(notebook_id, created_at);');
@@ -182,12 +186,69 @@ function create(deps) {
     return get(userId, id);
   }
 
+  var SOURCES = { paste: 'Pasted', room: 'From a room', remix: 'From Remix Studio' };
+  function pasteView(p) {
+    return { id: p.id, title: p.title, source: p.source, sourceLabel: SOURCES[p.source] || p.source, roomId: p.room_id || null, createdAt: p.created_at,
+      words: p.body.split(/\s+/).filter(Boolean).length, preview: p.body.length > 200 ? p.body.slice(0, 197) + '…' : p.body };
+  }
+  function listPastes(userId) {
+    return db.prepare('SELECT * FROM notebook_pastes WHERE host_user_id = ? ORDER BY created_at DESC LIMIT ' + MAX_PASTES).all(String(userId)).map(pasteView);
+  }
+  // Keep a paste. The same text twice is kept once (the newest title wins).
+  function savePaste(userId, o) {
+    userId = String(userId);
+    var body = clean(o && o.body, MAX_NOTE_CHARS);
+    if (body.split(/\s+/).filter(Boolean).length < 3) throw err(400, 'Paste at least a few words.');
+    var source = SOURCES[o && o.source] ? o.source : 'paste';
+    var title = clean(o && o.title, 80) || (source === 'room' ? 'From my room' : 'My paste');
+    var dup = db.prepare('SELECT * FROM notebook_pastes WHERE host_user_id = ? AND body = ?').get(userId, body);
+    if (dup) { db.prepare('UPDATE notebook_pastes SET title = ?, created_at = ? WHERE id = ?').run(title, now(), dup.id); return pasteView(db.prepare('SELECT * FROM notebook_pastes WHERE id = ?').get(dup.id)); }
+    // Full: the oldest goes.
+    var n = db.prepare('SELECT COUNT(*) AS n FROM notebook_pastes WHERE host_user_id = ?').get(userId).n;
+    if (n >= MAX_PASTES) db.prepare('DELETE FROM notebook_pastes WHERE id IN (SELECT id FROM notebook_pastes WHERE host_user_id = ? ORDER BY created_at ASC LIMIT ?)').run(userId, n - MAX_PASTES + 1);
+    var id = uuid();
+    var roomId = o && o.roomId ? String(o.roomId).slice(0, 128) : null;
+    db.prepare('INSERT INTO notebook_pastes (id, host_user_id, title, body, source, room_id, created_at) VALUES (?,?,?,?,?,?,?)').run(id, userId, title, body, source, roomId, now());
+    return pasteView(db.prepare('SELECT * FROM notebook_pastes WHERE id = ?').get(id));
+  }
+  function ownPaste(userId, pid) {
+    var p = db.prepare('SELECT * FROM notebook_pastes WHERE id = ? AND host_user_id = ?').get(String(pid), String(userId));
+    if (!p) throw err(404, 'Paste not found.');
+    return p;
+  }
+  function removePaste(userId, pid) { var p = ownPaste(userId, pid); db.prepare('DELETE FROM notebook_pastes WHERE id = ?').run(p.id); }
+
+  // Export to a notebook: a show, something made in Remix Studio, or a kept paste,
+  // into an existing notebook or a new one.
+  function exportTo(userId, o) {
+    o = o || {};
+    var nbId = o.notebookId ? String(o.notebookId) : null, created = false;
+    if (!nbId) {
+      var title = clean(o.newTitle, 80);
+      if (!title) throw err(400, 'Pick a notebook or name a new one.');
+      nbId = createNotebook(userId, { title: title }).id; created = true;
+    } else own(userId, nbId);
+    var out;
+    if (o.showId) out = addShow(userId, nbId, String(o.showId));
+    else if (o.remixId) {
+      var r = remix.ownRemix(userId, o.remixId);
+      var show = db.prepare('SELECT title FROM show_transcripts WHERE id = ?').get(r.transcript_id);
+      var label = (showRemixLib.KINDS[r.kind] || {}).label || r.kind;
+      out = addNote(userId, nbId, { title: (label + ' · ' + ((show && show.title) || 'Untitled show')).slice(0, 80), body: r.output, keep: false });
+    } else if (o.pasteId) {
+      var p = ownPaste(userId, o.pasteId);
+      out = addNote(userId, nbId, { title: p.title, body: p.body, keep: false });
+    } else throw err(400, 'Nothing to add.');
+    return { notebook: out, created: created };
+  }
+
   function addNote(userId, id, o) {
     var nb = own(userId, id);
     var body = clean(o && o.body, MAX_NOTE_CHARS);
     if (body.split(/\s+/).filter(Boolean).length < 5) throw err(400, 'Paste at least a few sentences.');
     if (countSources(nb.id) >= MAX_SOURCES) throw err(400, 'A notebook holds up to ' + MAX_SOURCES + ' sources.');
     db.prepare("INSERT INTO notebook_sources (id, notebook_id, kind, title, body, added_at) VALUES (?,?,'note',?,?,?)").run(uuid(), nb.id, clean(o && o.title, 80) || 'My notes', body, now());
+    if (!o || o.keep !== false) { try { savePaste(userId, { title: clean(o && o.title, 80) || 'My notes', body: body, source: 'paste' }); } catch (e) { /* too short to keep */ } }
     touch(nb.id);
     return get(userId, id);
   }
@@ -216,6 +277,7 @@ function create(deps) {
     db.prepare('SELECT id FROM show_notebooks WHERE host_user_id = ?').all(String(userId)).forEach(function(r) { remove(userId, r.id); });
     db.prepare('DELETE FROM notebook_asks WHERE host_user_id = ?').run(String(userId));
     db.prepare('DELETE FROM notebook_questions WHERE host_user_id = ?').run(String(userId));
+    db.prepare('DELETE FROM notebook_pastes WHERE host_user_id = ?').run(String(userId));
   }
 
   // All sources as one text, each labelled [S1], [S2]..., sharing the input budget.
@@ -318,7 +380,8 @@ function create(deps) {
 
   return { list: list, get: get, create: createNotebook, rename: rename, addShow: addShow, addNote: addNote, removeSource: removeSource, remove: remove,
     make: make, question: question, podcastAudio: podcastAudio, audioPath: audioPath, removeOutput: removeOutput, purgeUser: purgeUser, status: status,
-    saveQuestion: saveQuestion, removeQuestion: removeQuestion, shelve: shelve, exportText: exportText };
+    saveQuestion: saveQuestion, removeQuestion: removeQuestion, shelve: shelve, exportText: exportText,
+    listPastes: listPastes, savePaste: savePaste, removePaste: removePaste, exportTo: exportTo };
 }
 
 module.exports = { create: create, KINDS: KINDS, MAX_SOURCES: MAX_SOURCES };

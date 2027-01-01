@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CustomisePodcastSheet from './CustomisePodcastSheet.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
+import AddToNotebook from './AddToNotebook.jsx';
 
 // Show notebooks: several of your shows and your own notes as the sources of
 // one notebook. Ask questions across all of them, or make a briefing, FAQ,
@@ -77,6 +78,40 @@ function OutputCard(props) {
   );
 }
 
+// Keep pastes: everything pasted here or sent from a room, newest first. Only the host sees them.
+function PastesBox(props) {
+  var [open, setOpen] = useState(false);
+  var list = props.pastes || [];
+  var del = function (p) {
+    api('/pastes/' + p.id, { method: 'DELETE' }).then(props.reload).catch(function (e) { props.addToast(e.message, 'error'); });
+  };
+  return (
+    <div data-testid="nb-pastes" style={{ background: 'var(--card)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <button type="button" data-testid="nb-pastes-toggle" aria-expanded={open} onClick={function () { setOpen(!open); }}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, minHeight: 40, color: 'var(--text)', fontSize: 15, fontWeight: 700, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
+        📋 My pastes <span style={{ fontWeight: 400, color: 'var(--muted)', fontSize: 13 }}>({list.length})</span><span aria-hidden="true" style={{ marginLeft: 'auto', color: 'var(--muted)' }}>{open ? '▾' : '▸'}</span>
+      </button>
+      {open && list.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)' }}>Notes you paste into a notebook, and anything you keep from a room (More → Paste to notebook), are saved here to reuse.</div>}
+      {open && list.map(function (p) {
+        return (
+          <div key={p.id} data-testid="nb-paste" style={{ borderTop: '1px solid rgba(var(--ink-rgb),.08)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: 14 }}>{p.title}</strong>
+              <span style={{ fontSize: 12, color: 'var(--muted)' }}>{p.sourceLabel} · {p.words.toLocaleString()} words · {new Date(p.createdAt).toLocaleDateString()}</span>
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--muted)', whiteSpace: 'pre-wrap', maxHeight: 60, overflow: 'hidden' }}>{p.preview}</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+              <AddToNotebook payload={{ pasteId: p.id }} addToast={props.addToast} testid="nb-paste-add" defaultName={p.title} onDone={props.reload} />
+              <button type="button" data-testid="nb-paste-delete" onClick={function () { del(p); }} aria-label={'Delete paste ' + p.title}
+                style={{ minHeight: 36, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(255,26,60,.35)', background: 'transparent', color: '#FF1A3C', fontSize: 13, cursor: 'pointer' }}>Delete</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ShowNotebook(props) {
   var addToast = props.addToast || function () {};
   var shows = props.shows || [];
@@ -98,6 +133,9 @@ export default function ShowNotebook(props) {
   var openRef = useRef(null);
   var [openQ, setOpenQ] = useState(null); // question whose answer is shown
   var [exporting, setExporting] = useState(false);
+  var [pastes, setPastes] = useState([]);
+  var loadPastes = function () { api('/pastes').then(function (j) { setPastes(j.pastes || []); }).catch(function () {}); };
+  useEffect(loadPastes, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   var load = function () { api('/notebooks').then(setList).catch(function (e) { addToast(e.message, 'error'); }); };
   useEffect(load, []);
@@ -115,7 +153,7 @@ export default function ShowNotebook(props) {
   var addShow = function (id) { if (id) api('/notebooks/' + nb.id + '/shows', { method: 'POST', body: { showId: id } }).then(setNb).catch(fail); };
   var addNote = function () {
     api('/notebooks/' + nb.id + '/notes', { method: 'POST', body: { title: noteTitle, body: noteBody } })
-      .then(function (j) { setNb(j); setNoteOpen(false); setNoteTitle(''); setNoteBody(''); }).catch(fail);
+      .then(function (j) { setNb(j); setNoteOpen(false); setNoteTitle(''); setNoteBody(''); loadPastes(); }).catch(fail);
   };
   var removeSource = function (sid) { api('/notebooks/' + nb.id + '/sources/' + sid, { method: 'DELETE' }).then(setNb).catch(fail); };
   var make = function (kind, podcast) {
@@ -232,6 +270,7 @@ export default function ShowNotebook(props) {
             </button>
           );
         })}
+        <PastesBox pastes={pastes} addToast={addToast} reload={function () { loadPastes(); load(); }} />
       </div>
     );
   }
@@ -270,6 +309,13 @@ export default function ShowNotebook(props) {
                   </select>
                 )}
                 <button data-testid="nb-add-note" style={btn} onClick={function () { setNoteOpen(!noteOpen); }}>+ Paste notes</button>
+                {pastes.length > 0 && (
+                  <select data-testid="nb-add-paste" value="" aria-label="Add one of my pastes" style={Object.assign({}, field, { flex: '1 1 180px' })}
+                    onChange={function (e) { var pid = e.target.value; if (!pid) return; api('/to-notebook', { method: 'POST', body: { notebookId: nb.id, pasteId: pid } }).then(function (j) { setNb(j.notebook); addToast('Paste added', 'success'); }).catch(function (er) { addToast(er.message, 'error'); }); }}>
+                    <option value="">+ Add one of my pastes…</option>
+                    {pastes.map(function (p) { return <option key={p.id} value={p.id}>{p.title}</option>; })}
+                  </select>
+                )}
               </div>
             )}
             {noteOpen && (
