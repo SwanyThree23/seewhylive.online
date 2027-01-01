@@ -17,9 +17,11 @@ export function api(path, opts) {
   var tok = '';
   try { tok = localStorage.getItem('sw_token') || ''; } catch (e) { tok = ''; }
   var headers = { Authorization: 'Bearer ' + tok };
-  if (o.body) headers['Content-Type'] = 'application/json';
-  return fetch('/api/remix' + path, { method: o.method || 'GET', headers: headers, body: o.body ? JSON.stringify(o.body) : undefined }).then(function (r) {
-    if (o.blob) return r.ok ? r.blob() : Promise.reject(new Error('Could not load the file.'));
+  if (o.file) headers['Content-Type'] = o.file.type || 'application/octet-stream';
+  else if (o.body) headers['Content-Type'] = 'application/json';
+  return fetch('/api/remix' + path, { method: o.method || 'GET', headers: headers, body: o.file ? o.file : o.body ? JSON.stringify(o.body) : undefined }).then(function (r) {
+    if (o.blob && r.ok) return r.blob();
+    if (o.blob) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || 'Could not load the file.'); });
     return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; });
   });
 }
@@ -49,19 +51,147 @@ function Option(props) {
   );
 }
 
+// A safe file name from the notebook's label, e.g. "Season one - Panel discussion.mp4".
+export function fileName(label, video) {
+  var base = String(label || 'notebook').replace(/[\u00b7]/g, '-').replace(/[^\w .()-]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'notebook';
+  return base + (video ? '.mp4' : '.mp3');
+}
+
 function FilePlayer(props) {
   var [src, setSrc] = useState('');
+  var [blob, setBlob] = useState(null);
   useEffect(function () {
     var url = '', off = false;
-    api('/media/' + props.id + '/file', { blob: true }).then(function (b) { if (off) return; url = URL.createObjectURL(b); setSrc(url); }).catch(function () {});
+    api('/media/' + props.id + '/file', { blob: true }).then(function (b) { if (off) return; url = URL.createObjectURL(b); setBlob(b); setSrc(url); }).catch(function () {});
     return function () { off = true; if (url) URL.revokeObjectURL(url); };
   }, [props.id]);
   if (!src) return <div style={{ fontSize: 12, color: 'var(--muted)' }}>Loading…</div>;
+  var name = fileName(props.label, props.video);
+  // Phones: the share sheet has "Save video" (iPhone) or "Save to Files / Photos" (Android).
+  // Elsewhere, a normal download.
+  var save = function () {
+    var type = props.video ? 'video/mp4' : 'audio/mpeg';
+    var file = null;
+    try { file = new File([blob], name, { type: type }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).catch(function (e) { if (e && e.name !== 'AbortError' && props.onError) props.onError('Couldn\u2019t open the share sheet. Use Download instead.'); });
+      return;
+    }
+    var a = document.createElement('a'); a.href = src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       {props.video ? <video controls playsInline src={src} data-testid="nbm-video" style={{ width: '100%', borderRadius: 10, background: '#000' }} />
         : <audio controls src={src} data-testid="nbm-audio" style={{ width: '100%' }} />}
-      <a href={src} download={'notebook-' + props.id.slice(0, 8) + (props.video ? '.mp4' : '.mp3')} style={{ fontSize: 13, color: 'var(--gold-ink)' }}>Download</a>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <button type="button" data-testid="nbm-save" onClick={save} style={Object.assign({}, primary, { minHeight: 40 })}>{props.video ? '💾 Save video' : '💾 Save audio'}</button>
+        <a href={src} download={name} data-testid="nbm-download" style={{ fontSize: 13, color: 'var(--gold-ink)' }}>Download</a>
+      </div>
+      <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>On a phone, Save opens the share sheet: pick <strong>Save Video</strong> (iPhone) or <strong>Save to Photos / Files</strong> (Android). It also stays here until you delete it.</div>
+    </div>
+  );
+}
+
+// One picture from the creator's own stills (server-cropped to a square).
+function StillThumb(props) {
+  var [src, setSrc] = useState('');
+  useEffect(function () {
+    var url = '', off = false;
+    api('/media/stills/' + props.id, { blob: true }).then(function (b) { if (off) return; url = URL.createObjectURL(b); setSrc(url); }).catch(function () {});
+    return function () { off = true; if (url) URL.revokeObjectURL(url); };
+  }, [props.id]);
+  return src ? <img src={src} alt={props.alt || ''} width={props.size || 44} height={props.size || 44} style={{ borderRadius: 10, objectFit: 'cover', display: 'block' }} />
+    : <div style={{ width: props.size || 44, height: props.size || 44, borderRadius: 10, background: 'rgba(var(--gold-rgb),.15)' }} />;
+}
+
+// Pick a still picture for one speaker's card: one you've added, a new one
+// from the phone, or none (a coloured square with their initial).
+function StillPicker(props) {
+  var [open, setOpen] = useState(false);
+  var [busy, setBusy] = useState(false);
+  var inputRef = useRef(null);
+  var pick = function (id) { props.onPick(id); setOpen(false); };
+  var upload = function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (f.size > 10 * 1024 * 1024) { props.addToast('Pictures can be up to 10 MB.', 'error'); return; }
+    setBusy(true);
+    api('/media/stills', { method: 'POST', file: f })
+      .then(function (st) { props.onAdded(st); pick(st.id); })
+      .catch(function (err) { props.addToast(err.message, 'error'); }).then(function () { setBusy(false); });
+  };
+  var remove = function (id) {
+    api('/media/stills/' + id, { method: 'DELETE' }).then(function () { props.onRemoved(id); }).catch(function (err) { props.addToast(err.message, 'error'); });
+  };
+  return (
+    <div style={{ position: 'relative' }}>
+      <button type="button" data-testid="nbm-still-pick" aria-label={'Picture for ' + props.speaker} onClick={function () { setOpen(!open); }}
+        style={Object.assign({}, btn, { minHeight: 44, padding: props.value ? 0 : '0 10px', overflow: 'hidden', fontSize: 13 })}>
+        {props.value ? <StillThumb id={props.value} alt={props.speaker} /> : '🖼 Pick a still'}
+      </button>
+      {open && (
+        <div data-testid="nbm-still-menu" style={{ marginTop: 6, background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 220 }}>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>A still picture on {props.speaker}\u2019s cards. Use your own photo or one you have the rights to.</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {props.stills.map(function (st) {
+              return (
+                <div key={st.id} style={{ position: 'relative' }}>
+                  <button type="button" data-testid="nbm-still-option" aria-pressed={props.value === st.id} onClick={function () { pick(st.id); }}
+                    style={{ padding: 0, border: '2px solid ' + (props.value === st.id ? 'var(--gold)' : 'transparent'), borderRadius: 12, background: 'none', cursor: 'pointer' }}>
+                    <StillThumb id={st.id} size={52} />
+                  </button>
+                  <button type="button" aria-label="Remove picture" onClick={function () { remove(st.id); }}
+                    style={{ position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, border: 'none', background: '#FF1A3C', color: '#fff', fontSize: 12, cursor: 'pointer' }}>✕</button>
+                </div>
+              );
+            })}
+          </div>
+          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" data-testid="nbm-still-file" onChange={upload} style={{ display: 'none' }} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" data-testid="nbm-still-upload" disabled={busy} onClick={function () { inputRef.current && inputRef.current.click(); }} style={Object.assign({}, primary, { minHeight: 40 })}>{busy ? 'Adding…' : '📷 From my phone'}</button>
+            {props.value && <button type="button" data-testid="nbm-still-none" onClick={function () { pick(''); }} style={Object.assign({}, btn, { minHeight: 40 })}>No picture</button>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Free voice server, step by step (open-source Kokoro voices + a free tunnel).
+var SETUP_STEPS = [
+  ['You need a computer', 'A Windows, Mac or Linux computer that stays on while you make audio. Your phone can\u2019t run it. Voices are made on that computer, so your script never leaves it (apart from the trip to our server).'],
+  ['Install Docker Desktop (free)', 'Download it from docker.com, install it, open it and wait until it says it\u2019s running.'],
+  ['Start the open-source voices', 'Open Terminal (Mac/Linux) or PowerShell (Windows) and paste this. The first start downloads a few gigabytes and takes a few minutes.', 'docker run -d --name voices --restart unless-stopped -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest'],
+  ['Give it a public https address', 'Install cloudflared (free, from Cloudflare\u2019s website; no account needed for this), then paste this. It prints an address ending in trycloudflare.com: copy it.', 'cloudflared tunnel --url http://localhost:8880'],
+  ['Fill in the form below', 'Address: the trycloudflare.com address. Model: kokoro. Voices: af_bella, am_adam, bf_emma, bm_george (more are listed in the Kokoro project). Key: leave empty. Then Save and tap Test.'],
+  ['Each time you use it', 'Start Docker and the tunnel again. The quick tunnel gets a new address every time it starts, so paste the new one here. For an address that stays the same, set up a named Cloudflare tunnel (free account).'],
+];
+function SetupSteps() {
+  var [open, setOpen] = useState(false);
+  var copy = function (t) { try { navigator.clipboard.writeText(t); } catch (e) { /* none */ } };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <button type="button" data-testid="nbm-setup-toggle" aria-expanded={open} onClick={function () { setOpen(!open); }} style={Object.assign({}, btn, { alignSelf: 'flex-start', minHeight: 40 })}>
+        {open ? '▾' : '▸'} How to set it up (free, about 15 minutes)
+      </button>
+      {open && (
+        <ol data-testid="nbm-setup-steps" style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, lineHeight: 1.5 }}>
+          {SETUP_STEPS.map(function (st) {
+            return (
+              <li key={st[0]}>
+                <strong>{st[0]}.</strong> {st[1]}
+                {st[2] && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', marginTop: 6 }}>
+                    <code style={{ flex: 1, display: 'block', fontSize: 12, background: 'var(--bg)', borderRadius: 8, padding: 8, wordBreak: 'break-all' }}>{st[2]}</code>
+                    <button type="button" aria-label="Copy command" onClick={function () { copy(st[2]); }} style={Object.assign({}, btn, { minHeight: 36, padding: '0 10px', fontSize: 12 })}>Copy</button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 }
@@ -79,20 +209,36 @@ function VoiceServerForm(props) {
       .then(function () { setKey(''); props.addToast('Voice server saved', 'success'); props.onSaved(); })
       .catch(function (e) { props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
   };
+  var [testing, setTesting] = useState(false);
+  var [testMsg, setTestMsg] = useState(null); // { ok, text }
+  var test = function () {
+    setTesting(true); setTestMsg(null);
+    api('/media/voice-server/test', { method: 'POST', body: { voice: (vs.voices || [])[0] }, blob: true })
+      .then(function (b) {
+        var u = URL.createObjectURL(b); var au = new Audio(u);
+        au.onended = function () { URL.revokeObjectURL(u); };
+        au.play().catch(function () { /* autoplay blocked: the message still says it worked */ });
+        setTestMsg({ ok: true, text: 'It works: you should hear a short sample.' });
+      })
+      .catch(function (e) { setTestMsg({ ok: false, text: e.message }); }).then(function () { setTesting(false); });
+  };
   return (
     <div data-testid="nbm-voice-server" style={{ background: 'var(--card)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ fontSize: 13, lineHeight: 1.5 }}>
         <strong>Free and open source.</strong> Run an open-source voice engine (for example Kokoro or Piper) with a server that speaks the common
         <code> /v1/audio/speech</code> format, on your own computer or server, at a public <strong>https</strong> address. Your script goes only there.
       </div>
+      <SetupSteps />
       <input data-testid="nbm-vs-url" value={url} onChange={function (e) { setUrl(e.target.value); }} placeholder="https://voices.example.com" aria-label="Voice server address" style={field} />
       <input value={model} onChange={function (e) { setModel(e.target.value); }} placeholder="Model name (optional), e.g. kokoro" aria-label="Model name" style={field} />
       <input data-testid="nbm-vs-voices" value={voices} onChange={function (e) { setVoices(e.target.value); }} placeholder="Voice names, comma separated, e.g. af_bella, am_adam" aria-label="Voice names" style={field} />
       <input type="password" autoComplete="off" value={key} onChange={function (e) { setKey(e.target.value); }} placeholder={vs.hasKey ? 'Key saved (type to replace)' : 'Key (optional, if your server asks for one)'} aria-label="Voice server key" style={field} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" data-testid="nbm-vs-save" onClick={save} disabled={busy || !url.trim()} style={primary}>{busy ? 'Saving…' : 'Save voice server'}</button>
+        {vs.url && <button type="button" data-testid="nbm-vs-test" onClick={test} disabled={testing} style={btn}>{testing ? 'Testing…' : '▶ Test'}</button>}
         {vs.url && <button type="button" onClick={function () { api('/media/voice-server', { method: 'DELETE' }).then(props.onSaved); }} style={btn}>Remove</button>}
       </div>
+      {testMsg && <div role={testMsg.ok ? 'status' : 'alert'} data-testid="nbm-vs-test-msg" style={{ fontSize: 13, color: testMsg.ok ? '#0f7a4a' : '#FF1A3C' }}>{testMsg.ok ? '✅ ' : ''}{testMsg.text}</div>}
     </div>
   );
 }
@@ -113,11 +259,12 @@ export default function NotebookMediaSheet(props) {
   var [busy, setBusy] = useState(false);
   var [speaking, setSpeaking] = useState(false);
   var [deviceVoices, setDeviceVoices] = useState([]);
+  var [stills, setStills] = useState([]);
   var stopRef = useRef(false);
 
   var loadEngines = function () { return api('/media/engines').then(setEng).catch(function (e) { toast(e.message, 'error'); }); };
   var loadJobs = function () { return api('/notebook-outputs/' + o.id + '/media').then(function (j) { setJobs(j.jobs || []); }).catch(function () {}); };
-  useEffect(function () { loadEngines(); loadJobs(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(function () { loadEngines(); loadJobs(); api('/media/stills').then(function (j) { setStills(j.stills || []); }).catch(function () {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   var working = jobs.some(function (j) { return j.status === 'queued' || j.status === 'running' || j.status === 'processing'; });
   useEffect(function () {
     if (!working) return undefined;
@@ -276,6 +423,11 @@ export default function NotebookMediaSheet(props) {
                       {voiceList().map(function (v) { return <option key={v.id} value={v.id}>{v.name}</option>; })}
                     </select>
                   )}
+                  {what === 'video' && video === 'cards' && (
+                    <StillPicker speaker={s} value={c.still || ''} stills={stills} addToast={toast} onPick={function (id) { setPart(s, 'still', id); }}
+                      onAdded={function (st) { setStills(function (x) { return [st].concat(x); }); }}
+                      onRemoved={function (id) { setStills(function (x) { return x.filter(function (y) { return y.id !== id; }); }); setCast(function (cc) { var n = Object.assign({}, cc); Object.keys(n).forEach(function (k) { if (n[k] && n[k].still === id) n[k] = Object.assign({}, n[k], { still: '' }); }); return n; }); }} />
+                  )}
                   {what === 'video' && video === 'heygen' && (
                     <select data-testid="nbm-cast-avatar" value={c.avatar || ''} onChange={function (e) { setPart(s, 'avatar', e.target.value); }} aria-label={s + ' avatar'} style={Object.assign({}, field, { flex: '1 1 150px', width: 'auto' })}>
                       {avatars.length === 0 && <option value="">No avatars found</option>}
@@ -311,7 +463,7 @@ export default function NotebookMediaSheet(props) {
                   </div>
                   {j.status === 'failed' && <div role="alert" style={{ fontSize: 13, color: '#FF1A3C' }}>{j.error}</div>}
                   {(j.status === 'queued' || j.status === 'running' || j.status === 'processing') && <div role="status" style={{ fontSize: 13, color: 'var(--muted)' }}>⏳ {j.step || 'Working…'}</div>}
-                  {j.ready && <FilePlayer id={j.id} video={j.what === 'video'} />}
+                  {j.ready && <FilePlayer id={j.id} video={j.what === 'video'} label={o.label} onError={function (m) { toast(m, 'error'); }} />}
                   {j.ready && j.what === 'video' && <div style={{ fontSize: 12, color: 'var(--muted)' }}>To show it to your viewers: in your live room, More → 🎬 Play a notebook video.</div>}
                 </div>
               );

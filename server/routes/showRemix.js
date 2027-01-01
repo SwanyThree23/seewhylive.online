@@ -84,6 +84,35 @@ module.exports = function(remix, opts) {
       }));
       router.put('/media/voice-server', wrap(function(req, res) { res.json({ voiceServer: media.setVoiceServer(uid(req), req.body || {}) }); }));
       router.delete('/media/voice-server', wrap(function(req, res) { media.setVoiceServer(uid(req), { remove: true }); res.json({ ok: true }); }));
+      router.post('/media/voice-server/test', aiLimit, wrap(async function(req, res) {
+        var buf = await media.testVoiceServer(uid(req), req.body && req.body.voice);
+        nocache(res); res.type('audio/mpeg').send(buf);
+      }));
+      // The creator's own pictures for speaker cards. The body is the raw image.
+      router.get('/media/stills', wrap(function(req, res) { nocache(res); res.json({ stills: media.stills(uid(req)) }); }));
+      router.post('/media/stills', aiLimit, function(req, res) {
+        var info;
+        try { info = media.stillCheck(uid(req), req.headers['content-type'], parseInt(req.headers['content-length'], 10) || 0); }
+        catch (e) { req.resume(); return res.status(e.status || 500).json({ error: e.status ? e.message : 'Upload failed.' }); }
+        var fs = require('fs');
+        var tmp = require('path').join(require('os').tmpdir(), 'nbs-' + require('crypto').randomUUID());
+        var out = fs.createWriteStream(tmp), bytes = 0, done = false;
+        var fail = function(status, msg) { if (done) return; done = true; out.destroy(); fs.rm(tmp, { force: true }, function() {}); req.unpipe(out); req.resume(); res.status(status).json({ error: msg }); };
+        req.on('data', function(c) { bytes += c.length; if (bytes > info.max) fail(413, 'Pictures can be up to 10 MB.'); });
+        req.on('aborted', function() { fail(400, 'The upload stopped. Try again.'); });
+        out.on('error', function() { fail(500, 'Upload failed.'); });
+        out.on('finish', function() {
+          if (done) return; done = true;
+          if (!bytes) { fs.rm(tmp, { force: true }, function() {}); return res.status(400).json({ error: 'The file was empty.' }); }
+          media.stillAdd(uid(req), tmp).then(function(m) { res.json(m); }, function(e) { fs.rm(tmp, { force: true }, function() {}); res.status(e.status || 500).json({ error: e.status ? e.message : 'Upload failed.' }); });
+        });
+        req.pipe(out);
+      });
+      router.get('/media/stills/:sid', wrap(function(req, res) {
+        var f = media.stillFile(uid(req), req.params.sid);
+        res.set('Cache-Control', 'private, max-age=3600'); res.type('image/jpeg').sendFile(f);
+      }));
+      router.delete('/media/stills/:sid', wrap(function(req, res) { media.stillRemove(uid(req), req.params.sid); res.json({ ok: true }); }));
       router.get('/media/videos', wrap(function(req, res) { nocache(res); res.json({ videos: media.videos(uid(req)) }); }));
       router.get('/notebook-outputs/:oid/media', wrap(function(req, res) { nocache(res); res.json({ jobs: media.list(uid(req), req.params.oid) }); }));
       router.post('/notebook-outputs/:oid/media', planGate, aiLimit, wrap(function(req, res) { res.json(media.start(uid(req), req.params.oid, req.body || {})); }));

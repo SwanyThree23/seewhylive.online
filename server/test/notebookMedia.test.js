@@ -239,3 +239,54 @@ test('daily cap, delete, account deletion; routes mounted; keys listed for lendi
   assert.match(idx, /notebookMedia\.purgeUser\(uid\)/);
   assert.match(idx, /app\.get\('\/api\/nbmedia\/play\/:t\.mp4'/);
 });
+
+test('voice server test: a short sample from the creator\'s own server; clear errors', async () => {
+  const s = setup();
+  await assert.rejects(s.media.testVoiceServer(HOST), /Add your voice server first/);
+  s.media.setVoiceServer(HOST, { url: 'https://voice.example.org', model: 'kokoro', voices: 'af_bella, am_adam' });
+  const buf = await s.media.testVoiceServer(HOST, 'am_adam');
+  assert.match(buf.toString(), /^SH:am_adam:Hi! This is am_adam/);
+  await s.media.testVoiceServer(HOST, 'not-a-listed-voice');
+  assert.strictEqual(s.calls[s.calls.length - 1].body.voice, 'af_bella', 'unknown names fall back to the first voice');
+  const p = setup({ dns: { 'voice.example.org': ['192.168.1.9'] } });
+  p.media.setVoiceServer(HOST, { url: 'https://voice.example.org', voices: 'a' });
+  await assert.rejects(p.media.testVoiceServer(HOST), /private network/);
+});
+
+test('still pictures: own JPG/PNG/WebP only, squared, used on that speaker\'s cards; private per creator', { skip: !HAS_FFMPEG && 'no ffmpeg' }, async () => {
+  const s = setup();
+  assert.throws(() => s.media.stillCheck(HOST, 'image/gif', 10), /JPG, PNG or WebP/);
+  assert.throws(() => s.media.stillCheck(HOST, 'image/png', 11 * 1024 * 1024), /10 MB/);
+  const bad = path.join(s.dataDir, 'bad.png'); fs.writeFileSync(bad, 'not a picture at all');
+  await assert.rejects(s.media.stillAdd(HOST, bad), /isn.t a JPG/);
+  const src = path.join(s.dataDir, 'src.png');
+  execSync('ffmpeg -hide_banner -loglevel error -y -f lavfi -i color=c=red:s=640x360 -frames:v 1 ' + src);
+  const st = await s.media.stillAdd(HOST, src);
+  s.media.setVoiceServer(HOST, { url: 'https://voice.example.org', voices: 'a' });
+  s.media.setVoiceServer(HOST, { remove: true });
+  assert.strictEqual(s.media.stills(HOST).length, 1, 'removing the voice server keeps the pictures');
+  assert.ok(!fs.existsSync(src), 'the upload is removed');
+  const f = s.media.stillFile(HOST, st.id);
+  const dims = execSync('ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 ' + f).toString().trim();
+  assert.strictEqual(dims, '480,480');
+  assert.deepStrictEqual(s.media.stills(HOST).map((x) => x.id), [st.id]);
+  assert.throws(() => s.media.stillFile(OTHER, st.id), /not found/);
+  assert.throws(() => s.media.stillRemove(OTHER, st.id), /not found/);
+  // used on Ana's cards; someone else's picture id is dropped
+  const out = await s.panel();
+  const j = s.media.start(HOST, out.id, { what: 'video', video: 'cards', voice: 'none', cast: { Ana: { still: st.id }, Raj: { still: '11111111-1111-4111-8111-111111111111' } } });
+  const row = s.db.prepare('SELECT cast_json FROM notebook_media_jobs WHERE id = ?').get(j.id);
+  const cast = JSON.parse(row.cast_json);
+  assert.strictEqual(cast.Ana.still, st.id); assert.strictEqual(cast.Raj.still, undefined);
+  await s.media.idle();
+  const done = s.media.get(HOST, j.id);
+  assert.strictEqual(done.status, 'done', done.error);
+  // Ana's card (line 2) shows red in the picture square; the Host's (line 1) doesn't
+  const frame = (n) => execSync('ffmpeg -hide_banner -loglevel error -i ' + path.join(s.dataDir, 'nbm-' + j.id, 's-' + n + '.mp4') + ' -frames:v 1 -vf crop=10:10:195:205 -f rawvideo -pix_fmt rgb24 -').subarray(0, 3);
+  const ana = frame(1), host = frame(0);
+  assert.ok(ana[0] > 200 && ana[1] < 60, 'Ana\'s square is her picture: ' + [...ana]);
+  assert.ok(!(host[0] > 200 && host[1] < 60), 'the Host keeps the coloured square');
+  s.media.purgeUser(HOST);
+  assert.deepStrictEqual(s.media.stills(HOST), []);
+  assert.ok(!fs.existsSync(f));
+});
