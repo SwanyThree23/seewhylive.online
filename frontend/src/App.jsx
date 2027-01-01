@@ -104,7 +104,7 @@ var UploadTab           = React.lazy(function() { return import('./components/Up
 var OverlayTab          = React.lazy(function() { return import('./components/OverlayTab.jsx'); });
 var PortalTab           = React.lazy(function() { return import('./components/PortalTab.jsx'); });
 var CollabTab           = React.lazy(function() { return import('./components/CollabTab.jsx'); });
-var N8nTab              = React.lazy(function() { return import('./components/N8nTab.jsx'); });
+var AutomationsTab      = React.lazy(function() { return import('./components/AutomationsTab.jsx'); });
 var MerchTab            = React.lazy(function() { return import('./components/MerchTab.jsx'); });
 var ReplayTab           = React.lazy(function() { return import('./components/ReplayTab.jsx'); });
 var MCPTab              = React.lazy(function() { return import('./components/MCPTab.jsx'); });
@@ -2925,7 +2925,7 @@ export default function App() {
           <CreatorDiscoveryTab addToast={addToast} isLive={isLive} socket={socketRef.current} roomId={APP_ID} username={username} />
         )}
         {activeTab === 'n8n' && (
-          <N8nTab addToast={addToast} isLive={isLive} />
+          <AutomationsTab addToast={addToast} />
         )}
         {activeTab === 'merch' && (
           <MerchTab addToast={addToast} isLive={isLive} socket={socketRef.current} roomId={APP_ID} username={username} />

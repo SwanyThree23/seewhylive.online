@@ -35,11 +35,10 @@ var testLimit = rateLimit({
   message: { error: 'Too many webhook test requests.' },
 });
 
+// Any signed-in creator account (account roles are viewer/standard/admin;
+// "host" is only a role inside a room). Guest links and visitors can't.
 function requireHost(req, res, next) {
-  var role = req.user && req.user.role;
-  if (role !== 'host' && role !== 'owner' && role !== 'admin') {
-    return res.status(403).json({ error: 'Host access required' });
-  }
+  if (!requireAuth.isAccount(req)) return res.status(403).json({ error: 'Sign in to set up automations.' });
   next();
 }
 
@@ -78,7 +77,7 @@ router.get('/', requireAuth, requireHost, function(req, res) {
     res.json({ webhooks: rows.map(function(r) {
       var evs;
       try { evs = JSON.parse(r.events); } catch (_) { evs = []; }
-      return { id: r.id, url: r.url, events: evs, active: r.active === 1, created_at: r.created_at };
+      return { id: r.id, url: r.url, events: evs, active: r.active === 1, created_at: r.created_at, last_status: r.last_status || null, last_at: r.last_at || null };
     })});
   } catch (e) {
     logger.error('[outbound-webhooks] GET error: ' + e.message);
@@ -154,8 +153,11 @@ router.post('/:id/test', requireAuth, requireHost, testLimit, function(req, res)
   try {
     var row = wh.getOne(id, userId(req), tenantId(req));
     if (!row) return res.status(404).json({ error: 'Webhook not found' });
-    wh.fireWebhooks(userId(req), tenantId(req), 'room.started', { roomId: 'test-room', test: true });
-    res.json({ ok: true, url: row.url });
+    // Only this link, with a sample event; answers with how it went.
+    var full = wh.getFull(id, userId(req), tenantId(req));
+    wh.fireOne(full, 'test', { test: true, message: 'Test from SeeWhy LIVE. Your automation is connected.' }, function(status) {
+      res.json({ ok: /^ok /.test(status), status: status });
+    });
   } catch (e) {
     logger.error('[outbound-webhooks] test error: ' + e.message);
     res.status(500).json({ error: 'DB error' });
