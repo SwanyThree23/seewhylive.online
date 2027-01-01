@@ -15,3 +15,18 @@ test('health memory counts reclaimable cache as available; app memory is reporte
   assert.match(idx, /var memFree {3}= _memAvailable\(\) \|\| os\.freemem\(\);/);
   assert.match(idx, /appRssMb: Math\.floor\(appMem\.rss/);
 });
+
+test('top memory users: biggest first, same names added together, names only', () => {
+  const ps = ' 5000000  80.0 clickhouse\n  120000  2.5 node\n  300000  1.0 postgres\n  300000  1.0 postgres\n      10  0.0 we$ird;name\n';
+  const out = mem.topProcesses(ps, 3);
+  const lines = out.split('\n');
+  assert.strictEqual(lines[0], 'MEMORY    CPU   PROGRAM');
+  assert.match(lines[1], /^4883 MB +80% +clickhouse$/);
+  assert.match(lines[2], /^586 MB +2% +postgres \(x2\)$/);
+  assert.match(lines[3], /node$/);
+  assert.strictEqual(lines.length, 4);
+  assert.match(mem.topProcesses(ps, 10), /we\?ird\?name/);
+  assert.strictEqual(mem.topProcesses(''), 'No programs listed.');
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(idx, /topmem: +\{ cmd: 'ps', +args: \['-eo', 'rss=,pcpu=,comm=', '--sort=-rss'\]/);
+});

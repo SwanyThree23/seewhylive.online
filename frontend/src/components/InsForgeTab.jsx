@@ -1,27 +1,44 @@
 import React, { useState, useEffect, useRef } from 'react';
 
+// Every value here comes from /api/health; until it answers, nothing is claimed.
 var INITIAL_SERVICES = [
-  { id: 'db',     name: 'SQLite / WAL',       val: 'WAL mode',   icon: '🗄',  status: 'healthy' },
-  { id: 'rtmp',   name: 'RTMP Ingest',        val: '6420 kbps',  icon: '📡',  status: 'healthy' },
-  { id: 'webrtc', name: 'mediasoup SFU',       val: '2 workers',  icon: '🌐',  status: 'healthy' },
-  { id: 'stripe', name: 'Stripe Connect',      val: '99.9%',      icon: '💳',  status: 'healthy' },
-  { id: 'vault',  name: 'Vault AES-256-GCM',   val: 'encrypted',  icon: '🔐',  status: 'healthy' },
-  { id: 'ai',     name: 'Claude AI Bridge',    val: 'sonnet-4',   icon: '🤖',  status: 'healthy' },
-  { id: 'turn',   name: 'coturn TURN',         val: '3478/5349',  icon: '🔄',  status: 'healthy' },
-  { id: 'nginx',  name: 'nginx reverse proxy', val: '443→3001',   icon: '⚡',  status: 'healthy' },
-  { id: 'pm2',    name: 'PM2 Process Manager', val: 'online',     icon: '💻',  status: 'healthy' },
-  { id: 'ssl',    name: "Let's Encrypt SSL",   val: 'valid ~79d', icon: '🔒',  status: 'healthy' },
+  { id: 'app',    name: 'App server',             val: '—', icon: '💻', status: 'unknown' },
+  { id: 'db',     name: 'Databases',              val: '—', icon: '🗄', status: 'unknown' },
+  { id: 'webrtc', name: 'Live video (mediasoup)', val: '—', icon: '🌐', status: 'unknown' },
+  { id: 'rtmp',   name: 'OBS / RTMP ingest',      val: '—', icon: '📡', status: 'unknown' },
+  { id: 'turn',   name: 'TURN relay (coturn)',    val: '—', icon: '🔄', status: 'unknown' },
+  { id: 'host',   name: 'Server upkeep',          val: '—', icon: '🛡', status: 'unknown' },
 ];
 
-var VPS_IP  = '2.24.194.112';
-var APP_ID  = '6990f5f2-4823-453e-a1fc-dc9d00000000';
+// One service row from the health answer.
+export function servicesFromHealth(d) {
+  d = d || {};
+  var db = d.db || {};
+  var up = d.uptimeSec || 0;
+  var upTxt = up >= 86400 ? Math.floor(up / 86400) + 'd' : up >= 3600 ? Math.floor(up / 3600) + 'h' : Math.floor(up / 60) + 'm';
+  return [
+    { id: 'app', name: 'App server', icon: '💻', status: d.shuttingDown ? 'warning' : 'healthy',
+      val: (d.commit ? 'version ' + String(d.commit).slice(0, 7) + ' · ' : '') + 'up ' + upTxt + (d.appRssMb ? ' · ' + d.appRssMb + ' MB' : '') },
+    { id: 'db', name: 'Databases', icon: '🗄', status: db.sqlite && db.postgres ? 'healthy' : 'error',
+      val: 'local ' + (db.sqlite ? 'ok' : 'DOWN') + ' · main ' + (db.postgres ? 'ok' : 'DOWN') },
+    { id: 'webrtc', name: 'Live video (mediasoup)', icon: '🌐', status: d.mediasoupWorkers > 0 ? 'healthy' : 'error',
+      val: (d.mediasoupWorkers || 0) + ' workers · ' + (d.rooms || 0) + ' rooms · ' + (d.viewers || 0) + ' viewers' },
+    { id: 'rtmp', name: 'OBS / RTMP ingest', icon: '📡', status: d.ingestSetup === 'ok' ? 'healthy' : d.ingestSetup ? 'warning' : 'unknown',
+      val: 'setup: ' + (d.ingestSetup || 'not reported') },
+    { id: 'turn', name: 'TURN relay (coturn)', icon: '🔄', status: d.turn && d.turnSetup === 'ok' ? 'healthy' : d.turn ? 'warning' : 'error',
+      val: (d.turn ? 'configured' : 'not configured') + ' · setup: ' + (d.turnSetup || 'not reported') },
+    { id: 'host', name: 'Server upkeep', icon: '🛡', status: d.hostGuard === 'ok' ? 'healthy' : d.hostGuard ? 'warning' : 'unknown',
+      val: 'swap & logs: ' + (d.hostGuard || 'not reported') + (d.diskFreePct != null ? ' · disk ' + d.diskFreePct + '% free' : '') },
+  ];
+}
+
 var AUTO_REFRESH_SEC = 30;
 
 var SYSTEM_STATS = [
   { label: 'CPU USAGE',  val: '—', bar: 0, color: 'var(--gold-ink)' },
   { label: 'MEMORY',     val: '—', bar: 0, color: 'var(--gold-ink)' },
   { label: 'DISK USED',  val: '—', bar: 0, color: 'var(--gold-ink)' },
-  { label: 'NETWORK RX', val: '—', bar: 0, color: 'var(--gold-ink)' },
+  { label: 'PEOPLE',     val: '—', bar: 0, color: 'var(--gold-ink)' },
   { label: 'UPTIME',     val: '—', bar: 0, color: 'var(--gold-ink)' },
 ];
 
@@ -35,12 +52,11 @@ var PORT_MAP = [
 ];
 
 var VPS_INFO = [
-  ['IP ADDRESS', VPS_IP],
   ['DOMAIN',     'seewhylive.online'],
-  ['STACK',      'Node 20 · Express · Socket.io · mediasoup'],
-  ['DATABASE',   'better-sqlite3 WAL · /opt/seewhy/data/seewhy.db'],
-  ['VAULT',      'AES-256-GCM · server-side decrypt only'],
-  ['PM2 NAME',   'seewhylive-backend · id 0'],
+  ['API',        'api.seewhylive.online'],
+  ['STACK',      'Node · Express · Socket.IO · mediasoup'],
+  ['DATABASES',  'Postgres (main) · SQLite (local)'],
+  ['PM2 NAME',   'seewhy-server'],
 ];
 
 function fmtTs(ts) {
@@ -143,19 +159,7 @@ export default function InsForgeTab({ addToast, isLive }) {
     fetch('/api/health')
       .then(function(r) { return r.json(); })
       .then(function(data) {
-        setServices(function(prev) {
-          return prev.map(function(s) {
-            if (s.id === 'webrtc') return Object.assign({}, s, {
-              val:    (data.mediasoupWorkers || 0) + ' workers',
-              status: data.mediasoupWorkers > 0 ? 'healthy' : 'warning',
-            });
-            if (s.id === 'db') return Object.assign({}, s, { status: data.db ? 'healthy' : 'error' });
-            if (s.id === 'rtmp') return Object.assign({}, s, {
-              val: data.rtmpBitrate ? data.rtmpBitrate + ' kbps' : s.val,
-            });
-            return s;
-          });
-        });
+        setServices(servicesFromHealth(data));
         var memUsedMb  = data.memUsedMb  || 0;
         var memTotalMb = data.memTotalMb || 0;
         var memUsedGb  = (memUsedMb  / 1024).toFixed(1);
@@ -166,8 +170,8 @@ export default function InsForgeTab({ addToast, isLive }) {
         setSystemStats([
           { label: 'CPU USAGE',  val: (data.cpuPct || 0) + '%',                             bar: data.cpuPct  || 0, color: 'var(--gold-ink)' },
           { label: 'MEMORY',     val: memUsedGb + ' / ' + memTotalGb + ' GB',               bar: data.memPct  || 0, color: 'var(--gold-ink)' },
-          { label: 'DISK USED',  val: '—',                                                   bar: 0,                 color: 'var(--gold-ink)' },
-          { label: 'NETWORK RX', val: (data.guests || 0) + ' guests · ' + (data.rooms || 0) + ' rooms', bar: 0, color: 'var(--gold-ink)' },
+          { label: 'DISK USED',  val: data.diskFreePct != null ? (100 - data.diskFreePct) + '%' : '—', bar: data.diskFreePct != null ? 100 - data.diskFreePct : 0, color: 'var(--gold-ink)' },
+          { label: 'PEOPLE',     val: (data.guests || 0) + ' guests · ' + (data.viewers || 0) + ' viewers · ' + (data.rooms || 0) + ' rooms', bar: 0, color: 'var(--gold-ink)' },
           { label: 'UPTIME',     val: uh + 'h ' + String(um).padStart(2, '0') + 'm',        bar: 0,                 color: 'var(--gold-ink)' },
         ]);
         setLastRefresh(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
@@ -175,6 +179,7 @@ export default function InsForgeTab({ addToast, isLive }) {
         if (addToast) addToast('Status refreshed', 'success');
       })
       .catch(function() {
+        setServices(INITIAL_SERVICES.map(function(s) { return Object.assign({}, s, { status: 'error', val: 'no answer from the server' }); }));
         setRefreshing(false);
         if (addToast) addToast('Refresh failed', 'error');
       });
@@ -201,13 +206,13 @@ export default function InsForgeTab({ addToast, isLive }) {
   var warning = services.filter(function(s) { return s.status === 'warning' || s.status === 'warn'; }).length;
   var errors  = services.filter(function(s) { return s.status === 'error'; }).length;
 
-  var statusColors = { healthy: 'var(--gold)', warning: 'var(--gold)', warn: 'var(--gold)', error: '#FF1A3C' };
+  var statusColors = { healthy: '#12897C', warning: 'var(--gold)', warn: 'var(--gold)', error: '#FF1A3C', unknown: 'var(--muted)' };
   var levelColors  = { INFO: 'var(--gold)',    WARN: 'var(--gold)',    ERROR: '#FF1A3C' };
 
   var ITABS = [['status', '⚙ STATUS'], ['logs', '📋 LOGS'], ['system', '💻 SYSTEM'], ['actions', '⚡ ACTIONS']];
 
   var VPS_ACTIONS = [
-    { id: 'pm2restart',  label: 'RESTART PM2',     icon: '🔄', cmd: 'pm2 restart seewhylive-backend',  color: 'var(--gold-ink)' },
+    { id: 'pm2restart',  label: 'RESTART PM2',     icon: '🔄', cmd: 'pm2 restart seewhy-server',  color: 'var(--gold-ink)' },
     { id: 'pm2logs',     label: 'TAIL PM2 LOGS',   icon: '📋', cmd: 'pm2 logs --lines 50',              color: 'var(--gold-ink)' },
     { id: 'nginxtest',   label: 'TEST NGINX CFG',  icon: '⚡', cmd: 'nginx -t',                         color: 'var(--gold-ink)' },
     { id: 'nginxreload', label: 'RELOAD NGINX',    icon: '🔃', cmd: 'nginx -s reload',                  color: 'var(--gold-ink)' },
@@ -215,6 +220,7 @@ export default function InsForgeTab({ addToast, isLive }) {
     { id: 'memcheck',    label: 'MEMORY',          icon: '🧠', cmd: 'free -h',                          color: '#12897C' },
     { id: 'dbbackup',    label: 'BACKUP DB',       icon: '🗄', cmd: 'cp seewhy.db seewhy.db.bak',        color: '#FF1A3C' },
     { id: 'sslcheck',    label: 'SSL STATUS',      icon: '🔒', cmd: 'certbot certificates',             color: 'var(--gold-ink)' },
+    { id: 'topmem',      label: 'TOP MEMORY USERS', icon: '📊', cmd: 'ps (names only)',                 color: '#12897C' },
   ];
 
   return (
@@ -240,7 +246,7 @@ export default function InsForgeTab({ addToast, isLive }) {
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>AUTO {countdown}s</span>
           </div>
         </div>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 8 }}>VPS: {VPS_IP} · App: {APP_ID.substring(0, 12)}...</div>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 8 }}>api.seewhylive.online · live from /api/health</div>
         <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
           {[[healthy, 'HEALTHY', 'var(--gold)'], [warning, 'WARN', 'var(--gold)'], [errors, 'ERROR', '#FF1A3C']].map(function(s) {
             return (
@@ -296,7 +302,7 @@ export default function InsForgeTab({ addToast, isLive }) {
           <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
             <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 6 }}>RTMP INGEST</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', wordBreak: 'break-all' }}>rtmp://ingest.seewhylive.online/live</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 4 }}>seewhylive.online · Port 443 nginx TLS</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 4 }}>OBS: paste this as the Server, your stream key as the Stream Key · port 1935</div>
           </div>
         </div>
       )}
@@ -406,7 +412,7 @@ export default function InsForgeTab({ addToast, isLive }) {
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: entry.status === 'done' ? 'var(--gold)' : 'var(--gold)' }}>{entry.status === 'done' ? 'DONE' : 'RUNNING...'}</span>
                     </div>
                     {entry.output && (
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', wordBreak: 'break-word', lineHeight: 1.5 }}>{entry.output}</div>
+                      <div data-testid="forge-action-output" style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', wordBreak: 'break-word', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{entry.output}</div>
                     )}
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', marginTop: 2 }}>{fmtTs(entry.ts)}</div>
                   </div>
