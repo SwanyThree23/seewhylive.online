@@ -57,6 +57,7 @@ import ScenesBar, { SceneEditor } from './ScenesBar.jsx';
 import { loadScenes, saveScenes, sceneChanges, captureScene, MAX_SCENES } from '../scenes.js';
 import CaptionsPanel from './CaptionsPanel.jsx';
 import RoomPasteSheet from './RoomPasteSheet.jsx';
+import { PanelVideoSheet, PanelVideoPlayer } from './PanelVideo.jsx';
 import { loadLang as loadCaptionLang, saveLang as saveCaptionLang, mergeLines as mergeCaptionLines, attachTranslation, loadTr as loadCaptionTr, saveTr as saveCaptionTr } from '../captions.js';
 import MusicBedPanel from './MusicBedPanel.jsx';
 import SoundPadPanel from './SoundPadPanel.jsx';
@@ -1009,6 +1010,7 @@ export default function LiveRoomPage({
   var [ccLang,     setCcLang]     = useState(loadCaptionLang);
   var [ccLog,      setCcLog]      = useState([]);
   var [showPaste,  setShowPaste]  = useState(false); // Paste from room → pastes / notebook
+  var [showPanelVideo, setShowPanelVideo] = useState(false); // 🎬 play a notebook video to the room
   var [ccShow,     setCcShow]     = useState(function() { try { return localStorage.getItem('sw_cc_show') !== '0'; } catch (e) { return true; } });
   var [showCaptions, setShowCaptions] = useState(false);
   // My caption translation language ('' = off) and whether the server can.
@@ -7795,6 +7797,7 @@ export default function LiveRoomPage({
             canModChat && { icon: '🛍', label: 'Live shopping', on: go(function() { setShowShop(true); }) },
             (role === 'host' || role === 'cohost') && { icon: '🤖', label: 'Autopilot', on: go(function() { setShowAutopilot(true); }) },
             (role === 'host' || role === 'cohost') && { icon: '➡️', label: 'Send everyone to another room', on: go(function() { setShowRoomSend(true); }) },
+            (role === 'host' || role === 'cohost') && { icon: '🎬', label: 'Play a notebook video', on: go(function() { setShowPanelVideo(true); }) },
           ] },
           { title: 'Stage', items: [
             { icon: '⚙', label: 'Room settings', on: go(function() { setRoomSettingsOpen(true); }) },
@@ -9648,6 +9651,8 @@ export default function LiveRoomPage({
       {/* ════════════════ SHARE SHEET ════════════════ */}
       {showSoundboard && <SoundPadPanel music={music} notify={function(msg, kind) { if (addToastRef.current) addToastRef.current(msg, kind); }} onClose={function() { setShowSoundboard(false); }} />}
       {showMusic && <MusicBedPanel music={music} onClose={function() { setShowMusic(false); }} />}
+      {showPanelVideo && <PanelVideoSheet socket={socket} addToast={addToastRef.current} onClose={function() { setShowPanelVideo(false); }} />}
+      {socket && <PanelVideoPlayer socket={socket} canControl={role === 'host' || role === 'cohost'} />}
       {showPaste && <RoomPasteSheet socket={socket} roomId={roomId} chat={chat} title={activeStreamTitle || liveTitle || ''} addToast={addToastRef.current} onClose={function() { setShowPaste(false); }} />}
       {showCaptions && (
         <CaptionsPanel

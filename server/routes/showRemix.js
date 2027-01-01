@@ -56,11 +56,35 @@ module.exports = function(remix, opts) {
     router.post('/notebooks/:nb/shows', wrap(function(req, res) { res.json(nb.addShow(uid(req), req.params.nb, String((req.body && req.body.showId) || ''))); }));
     router.post('/notebooks/:nb/notes', wrap(function(req, res) { res.json(nb.addNote(uid(req), req.params.nb, req.body || {})); }));
     router.delete('/notebooks/:nb/sources/:sid', wrap(function(req, res) { res.json(nb.removeSource(uid(req), req.params.nb, req.params.sid)); }));
-    router.post('/notebooks/:nb/make', planGate, aiLimit, wrap(async function(req, res) { res.json(await nb.make(uid(req), req.params.nb, String((req.body && req.body.kind) || ''), req.body && req.body.podcast)); }));
+    router.post('/notebooks/:nb/make', planGate, aiLimit, wrap(async function(req, res) { var k = String((req.body && req.body.kind) || ''); res.json(await nb.make(uid(req), req.params.nb, k, req.body && (k === 'panel' ? req.body.panel : req.body.podcast))); }));
     router.post('/notebooks/:nb/ask', planGate, aiLimit, wrap(async function(req, res) { res.json({ answer: await nb.question(uid(req), req.params.nb, req.body && req.body.question) }); }));
     router.post('/notebook-outputs/:oid/audio', planGate, aiLimit, wrap(async function(req, res) { res.json(await nb.podcastAudio(uid(req), req.params.oid)); }));
     router.get('/notebook-outputs/:oid/audio', wrap(function(req, res) { res.type('audio/mpeg').sendFile(nb.audioPath(uid(req), req.params.oid)); }));
     router.delete('/notebook-outputs/:oid', wrap(function(req, res) { nb.removeOutput(uid(req), req.params.oid); res.json({ ok: true }); }));
+    // Voices and videos of a Podcast overview / Panel discussion (lib/notebookMedia.js).
+    var media = o.media;
+    if (media) {
+      var nocache = function(res) { res.set('Cache-Control', 'private, no-store'); };
+      router.get('/media/engines', wrap(function(req, res) { nocache(res); res.json(media.engines(uid(req))); }));
+      router.get('/media/catalog/:provider', aiLimit, wrap(async function(req, res) {
+        var p = String(req.params.provider);
+        if (p !== 'heygen' && p !== 'elevenlabs') return res.status(404).json({ error: 'Not found.' });
+        nocache(res); res.json(await media.catalog(uid(req), p));
+      }));
+      router.put('/media/voice-server', wrap(function(req, res) { res.json({ voiceServer: media.setVoiceServer(uid(req), req.body || {}) }); }));
+      router.delete('/media/voice-server', wrap(function(req, res) { media.setVoiceServer(uid(req), { remove: true }); res.json({ ok: true }); }));
+      router.get('/media/videos', wrap(function(req, res) { nocache(res); res.json({ videos: media.videos(uid(req)) }); }));
+      router.get('/notebook-outputs/:oid/media', wrap(function(req, res) { nocache(res); res.json({ jobs: media.list(uid(req), req.params.oid) }); }));
+      router.post('/notebook-outputs/:oid/media', planGate, aiLimit, wrap(function(req, res) { res.json(media.start(uid(req), req.params.oid, req.body || {})); }));
+      router.get('/media/:jid', wrap(function(req, res) { nocache(res); res.json(media.get(uid(req), req.params.jid)); }));
+      router.get('/media/:jid/file', wrap(function(req, res) {
+        var f = media.filePath(uid(req), req.params.jid);
+        nocache(res); res.type(/\.mp4$/.test(f) ? 'video/mp4' : 'audio/mpeg').sendFile(f);
+      }));
+      router.post('/media/:jid/share', wrap(function(req, res) { res.json(media.share(uid(req), req.params.jid)); }));
+      router.delete('/media/:jid/share', wrap(function(req, res) { media.unshare(uid(req), req.params.jid); res.json({ ok: true }); }));
+      router.delete('/media/:jid', wrap(function(req, res) { media.remove(uid(req), req.params.jid); res.json({ ok: true }); }));
+    }
   }
 
   // Music Studio songs (no show needed). Listed before '/:id' so 'studio' isn't read as a show id.

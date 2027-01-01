@@ -10,7 +10,8 @@ import { cleanKey } from '../clipboard';
 var INFO = {
   openrouter: { icon: '🧠', powers: 'AURA in your shows, Remix Studio, notebooks', where: 'openrouter.ai → Keys', ph: 'sk-or-…' },
   openai: { icon: '🎙', powers: 'live captions when you stream from OBS', where: 'platform.openai.com → API keys', ph: 'sk-…' },
-  elevenlabs: { icon: '🔊', powers: 'AI voices', where: 'elevenlabs.io → Developers → API keys', ph: 'API key' }
+  elevenlabs: { icon: '🔊', powers: 'AI voices, notebook podcasts and panels', where: 'elevenlabs.io → Developers → API keys', ph: 'API key' },
+  heygen: { icon: '🧑‍💼', powers: 'talking-avatar videos of notebook podcasts and panels', where: 'app.heygen.com → Settings → API', ph: 'API key' }
 };
 
 function auth(extra) {

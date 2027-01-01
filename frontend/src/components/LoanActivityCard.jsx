@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 // prompt or reply is ever kept. Open loans can be taken back from here.
 
 var PLATFORM = { youtube: 'YouTube', twitch: 'Twitch', kick: 'Kick', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', custom: 'Custom RTMP',
-  openrouter: 'OpenRouter key', openai: 'OpenAI key', elevenlabs: 'ElevenLabs key' };
+  openrouter: 'OpenRouter key', openai: 'OpenAI key', elevenlabs: 'ElevenLabs key', heygen: 'HeyGen key' };
 var WORDS = {
   offered: 'Offered to', lent: 'Lent to', approved: 'Approved in', declined: 'Declined in', 'removed by host': 'Removed by the host of',
   sending: 'Started sending', 'taken back': 'You took it back from', 'key deleted': 'Key deleted: loan ended in', failed: 'Stopped working in',

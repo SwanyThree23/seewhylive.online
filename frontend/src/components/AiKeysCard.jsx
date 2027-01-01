@@ -11,13 +11,15 @@ import { cleanKey } from '../clipboard';
 var PROVIDERS = [
   { id: 'openrouter', label: 'OpenRouter', icon: '🧠', powers: 'AURA, the AI co-host', hint: 'openrouter.ai → Keys (starts with sk-or-)' },
   { id: 'openai', label: 'OpenAI', icon: '🎙', powers: 'live captions for OBS feeds', hint: 'platform.openai.com → API keys (starts with sk-)' },
-  { id: 'elevenlabs', label: 'ElevenLabs', icon: '🔊', powers: 'AI voices', hint: 'elevenlabs.io → Developers → API keys' }
+  { id: 'elevenlabs', label: 'ElevenLabs', icon: '🔊', powers: 'AI voices, the host\u2019s notebook podcasts and panels', hint: 'elevenlabs.io → Developers → API keys' },
+  { id: 'heygen', label: 'HeyGen', icon: '🧑‍💼', powers: 'talking-avatar videos of the host\u2019s notebook podcasts and panels', hint: 'app.heygen.com → Settings → API' }
 ];
 // What each key can power (the server sends its own list in aikey:list).
 var FEATURES = {
   openrouter: [{ id: 'aura', label: 'AURA chat replies' }, { id: 'cohost', label: 'AI co-host' }],
   openai: [{ id: 'captions', label: 'Live captions' }],
-  elevenlabs: [{ id: 'voices', label: 'AI voices' }]
+  elevenlabs: [{ id: 'voices', label: 'AI voices' }, { id: 'notebook', label: 'Host\u2019s notebook voices' }],
+  heygen: [{ id: 'avatars', label: 'Host\u2019s avatar videos' }]
 };
 var LIMITS = [null, 50, 200, 1000];
 var limitLabel = function(n) { return n ? 'Up to ' + n : 'No limit'; };

@@ -19,7 +19,8 @@ var path = require('path');
 var KEYS = [
   { group: 'AI', name: 'OPENROUTER_API_KEY', label: 'OpenRouter', what: 'AURA, Remix Studio, help assistant, notebooks', where: 'openrouter.ai → Keys', re: /^sk-or-[A-Za-z0-9_-]{20,200}$/, example: 'sk-or-…' },
   { group: 'AI', name: 'OPENAI_API_KEY', label: 'OpenAI', what: 'voice typing, read-aloud voices, replay transcripts', where: 'platform.openai.com → API keys', re: /^sk-[A-Za-z0-9_-]{20,300}$/, example: 'sk-…' },
-  { group: 'AI', name: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', what: 'song audio in Remix Studio', where: 'elevenlabs.io → Developers → API keys', re: /^(sk_)?[A-Za-z0-9]{20,100}$/, example: 'sk_…' },
+  { group: 'AI', name: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', what: 'song audio in Remix Studio, notebook voices', where: 'elevenlabs.io → Developers → API keys', re: /^(sk_)?[A-Za-z0-9]{20,100}$/, example: 'sk_…' },
+  { group: 'AI', name: 'HEYGEN_API_KEY', label: 'HeyGen', what: 'talking-avatar videos of notebook podcasts and panels', where: 'app.heygen.com \u2192 Settings \u2192 API', re: /^[A-Za-z0-9_=+\/-]{20,200}$/, example: 'a long string of letters and numbers' },
   { group: 'Email', name: 'RESEND_API_KEY', label: 'Resend', what: 'emails: sign-in codes, invites, receipts', where: 'resend.com → API Keys', re: /^re_[A-Za-z0-9_]{10,200}$/, example: 're_…' },
   // Payments: all three from the same Stripe mode. The publishable key isn't
   // secret (browsers get it from GET /api/stripe/config), but it lives here so

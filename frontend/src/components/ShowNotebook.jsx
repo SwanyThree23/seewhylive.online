@@ -1,3 +1,4 @@
+import NotebookMediaSheet from './NotebookMediaSheet.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import CustomisePodcastSheet from './CustomisePodcastSheet.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
@@ -15,6 +16,8 @@ var KINDS = [
   { id: 'timeline', icon: '🕰', label: 'Timeline', blurb: 'What happened when, and who came up.' },
   { id: 'study', icon: '📒', label: 'Study guide', blurb: 'Key ideas, a quiz and words to know.' },
   { id: 'podcast', icon: '🎧', label: 'Podcast overview', blurb: 'Two AI hosts walk through all your sources.' },
+  { id: 'panel', icon: '🎤', label: 'Panel discussion', blurb: 'A host and 2 panelists with different views. Voice it or make an avatar video.' },
+  { id: 'panel3', icon: '🎤', label: 'Bigger panel', blurb: 'A host and 3 panelists.' },
 ];
 
 // One tap adds these to a notebook's question list (asking uses the AI; saving doesn't).
@@ -57,6 +60,7 @@ function Player(props) {
 function OutputCard(props) {
   var o = props.output;
   var [busy, setBusy] = useState(false);
+  var [media, setMedia] = useState(false);
   var audio = function () {
     setBusy(true);
     api('/notebook-outputs/' + o.id + '/audio', { method: 'POST' }).then(props.onUpdate).catch(function (e) { props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
@@ -73,6 +77,11 @@ function OutputCard(props) {
         <button data-testid="nb-make-audio" style={Object.assign({}, primary, { alignSelf: 'flex-start', opacity: busy || !props.voices ? .5 : 1 })} disabled={busy || !props.voices} onClick={audio}>
           {busy ? 'Making the audio… (a minute or two)' : props.voices ? '🎧 Make the audio' : 'Voices are not switched on yet'}</button>
       ))}
+      {(o.kind === 'podcast' || o.kind === 'panel') && (
+        <button type="button" data-testid="nb-voices-video" onClick={function () { setMedia(true); }} style={Object.assign({}, btn, { alignSelf: 'flex-start' })}>
+          🎙 Voices & video: ElevenLabs, HeyGen avatars or free options</button>
+      )}
+      {media && <NotebookMediaSheet output={o} addToast={props.addToast} onClose={function () { setMedia(false); }} />}
       <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.55, maxHeight: 420, overflow: 'auto' }}>{o.output}</div>
     </div>
   );
@@ -159,7 +168,8 @@ export default function ShowNotebook(props) {
   var make = function (kind, podcast) {
     if (making) return;
     setMaking(kind);
-    api('/notebooks/' + nb.id + '/make', { method: 'POST', body: podcast ? { kind: kind, podcast: podcast } : { kind: kind } })
+    var body = kind === 'panel3' ? { kind: 'panel', panel: { panelists: 3 } } : kind === 'panel' ? { kind: 'panel', panel: { panelists: 2 } } : podcast ? { kind: kind, podcast: podcast } : { kind: kind };
+    api('/notebooks/' + nb.id + '/make', { method: 'POST', body: body })
       .then(function (o) { setCustomise(false); setNb(function (n) { return n && Object.assign({}, n, { outputs: [o].concat(n.outputs) }); }); if (props.onUsed) props.onUsed(); })
       .catch(fail).then(function () { setMaking(''); });
   };
