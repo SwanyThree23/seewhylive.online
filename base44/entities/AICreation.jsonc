@@ -1,0 +1,111 @@
+{
+  "name": "AICreation",
+  "type": "object",
+  "properties": {
+    "host_id": {
+      "type": "string",
+      "description": "Host who owns this creation"
+    },
+    "room_id": {
+      "type": "string",
+      "description": "Room the source transcript came from"
+    },
+    "transcript_id": {
+      "type": "string",
+      "description": "RoomTranscript this was generated from"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "podcast",
+        "song",
+        "drama",
+        "notes"
+      ],
+      "enumColors": [
+        "purple",
+        "pink",
+        "yellow",
+        "blue"
+      ],
+      "default": "podcast",
+      "description": "What was generated from the room audio"
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string",
+      "description": "One or two sentence pitch"
+    },
+    "body": {
+      "type": "string",
+      "description": "The full generated script, lyrics or briefing"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "draft"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "ready"
+    }
+  },
+  "required": [
+    "host_id",
+    "kind",
+    "title",
+    "body"
+  ],
+  "rls": {
+    "create": {
+      "data.host_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.host_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.host_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.host_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

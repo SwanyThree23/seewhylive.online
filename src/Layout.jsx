@@ -80,6 +80,7 @@ var DRAWER_CREATE = [
   { name: 'Dashboard',         icon: LayoutDashboard, href: createPageUrl('CreatorDashboard') },
   { name: 'Creator Analytics', icon: LayoutDashboard, href: createPageUrl('CreatorAnalytics') },
   { name: 'Clip Revenue',      icon: Video,           href: createPageUrl('ClipRevenue') },
+  { name: 'Studio Forge',      icon: Sparkles,        href: createPageUrl('StudioForge') },
   { name: 'AI Hub',            icon: Sparkles,        href: createPageUrl('AIHub') },
   { name: 'INS Forge',         icon: Sparkles,        href: createPageUrl('INSForge') },
   { name: 'INS Forge Studio',  icon: Sparkles,        href: createPageUrl('INSForgeStudio') },

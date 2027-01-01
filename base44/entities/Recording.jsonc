@@ -46,6 +46,36 @@
     },
     "thumbnail_url": {
       "type": "string"
+    },
+    "for_sale": {
+      "type": "boolean",
+      "default": false,
+      "description": "Replay is listed for sale. Only the publishReplaySale server function can turn this on, and only when everyone in the room opted in to selling."
+    },
+    "price_cents": {
+      "type": "number",
+      "default": 0,
+      "description": "Replay price in cents"
+    },
+    "creator_cents": {
+      "type": "number",
+      "default": 0,
+      "description": "Creator's 90% share of the replay price"
+    },
+    "platform_cents": {
+      "type": "number",
+      "default": 0,
+      "description": "Platform's 10% share of the replay price"
+    },
+    "sale_consent_verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the server last verified every participant's selling consent"
+    },
+    "sale_consent_count": {
+      "type": "number",
+      "default": 0,
+      "description": "How many people in the room agreed to selling when it was verified"
     }
   },
   "required": [

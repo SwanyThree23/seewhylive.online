@@ -1,0 +1,108 @@
+{
+  "name": "RoomTranscript",
+  "type": "object",
+  "properties": {
+    "room_id": {
+      "type": "string",
+      "description": "Room this transcript came from"
+    },
+    "host_id": {
+      "type": "string",
+      "description": "Host who owns this transcript"
+    },
+    "room_title": {
+      "type": "string",
+      "description": "Room name snapshot so the studio reads well later"
+    },
+    "text": {
+      "type": "string",
+      "description": "Full spoken transcript of the session"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "live",
+        "upload",
+        "manual"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "gray"
+      ],
+      "default": "live",
+      "description": "How the transcript was captured"
+    },
+    "language": {
+      "type": "string",
+      "default": "en",
+      "description": "Spoken language code"
+    },
+    "word_count": {
+      "type": "number",
+      "default": 0
+    },
+    "duration_seconds": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "processing"
+      ],
+      "enumColors": [
+        "green",
+        "yellow"
+      ],
+      "default": "ready"
+    }
+  },
+  "required": [
+    "room_id",
+    "host_id",
+    "text"
+  ],
+  "rls": {
+    "create": {
+      "data.host_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.host_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.host_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.host_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

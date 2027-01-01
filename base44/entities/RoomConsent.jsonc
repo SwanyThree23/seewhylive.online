@@ -1,0 +1,84 @@
+{
+  "name": "RoomConsent",
+  "type": "object",
+  "properties": {
+    "room_id": {
+      "type": "string",
+      "description": "Room this consent applies to"
+    },
+    "host_id": {
+      "type": "string",
+      "description": "Host of the room, so the host can read who has agreed"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Person giving (or refusing) consent"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Display name snapshot"
+    },
+    "allow_recording": {
+      "type": "boolean",
+      "default": true,
+      "description": "Agreed to be recorded"
+    },
+    "allow_selling": {
+      "type": "boolean",
+      "default": false,
+      "description": "Opted in to selling the replay. Off unless the person turns it on; the server refuses to list a replay for sale unless every person in the room has it on."
+    },
+    "consented_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "room_id",
+    "user_id"
+  ],
+  "rls": {
+    "create": {
+      "data.user_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "data.host_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

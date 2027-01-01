@@ -25,6 +25,7 @@ var MomentDetail  = lazy(function() { return import('@/pages/MomentDetail'); });
 var SwanyBotPro   = lazy(function() { return import('@/pages/SwanyBotPro'); });
 var MyDashboard   = lazy(function() { return import('@/pages/MyDashboard'); });
 var RecordingsLibrary = lazy(function() { return import('@/pages/RecordingsLibrary'); });
+var StudioForge   = lazy(function() { return import('@/pages/StudioForge'); });
 var LinkInBio     = lazy(function() { return import('@/pages/LinkInBio'); });
 var PublicStreamViewer = lazy(function() { return import('@/pages/PublicStreamViewer'); });
 
@@ -129,6 +130,7 @@ function AuthenticatedApp() {
         <Route path="/MyDashboard" element={<LayoutWrapper currentPageName="MyDashboard"><MyDashboard /></LayoutWrapper>} />
         <Route path="/SwanyBotPro" element={<LayoutWrapper currentPageName="SwanyBotPro"><SwanyBotPro /></LayoutWrapper>} />
         <Route path="/RecordingsLibrary" element={<LayoutWrapper currentPageName="RecordingsLibrary"><RecordingsLibrary /></LayoutWrapper>} />
+        <Route path="/StudioForge" element={<LayoutWrapper currentPageName="StudioForge"><StudioForge /></LayoutWrapper>} />
         <Route path="/link-in-bio" element={<LinkInBio />} />
         <Route path="/link-in-bio/:userId" element={<LinkInBio />} />
         <Route path="*"            element={<PageNotFound />} />

@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Radio, Users, MessageSquare, Hand, Settings, Mic, MicOff, Video, VideoOff, PhoneOff,
-  Share2, DollarSign, TrendingUp, Circle, StopCircle
+  Share2, DollarSign, TrendingUp, Circle, StopCircle, Sparkles
 } from 'lucide-react';
 import StageView from '../components/rooms/StageView';
 import ChatPanel from '../components/rooms/ChatPanel';
 import ParticipantsList from '../components/rooms/ParticipantsList';
+import RoomPresenceStrip from '../components/live/RoomPresenceStrip';
 import RaisedHandsPanel from '../components/rooms/RaisedHandsPanel';
 import StageOrderPanel from '../components/rooms/StageOrderPanel';
 import ShareRoomLinkButton from '../components/rooms/ShareRoomLinkButton';
@@ -604,7 +605,7 @@ function RoomInner() {
           </button>
           <h1 className="flex-1 font-black text-white text-sm leading-none truncate"
             style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>
-            {room.title}
+            {(room && room.title) || ((hostParticipant && hostParticipant.user_name) ? hostParticipant.user_name + "'s room" : 'Live Room')}
           </h1>
           {room.status === 'live' && (
             <span className="shrink-0 px-2 py-0.5 rounded-md text-white font-black text-[11px] uppercase animate-pulse"
@@ -635,6 +636,11 @@ function RoomInner() {
           </button>
           {isHost && (
             <>
+              <Link to={'/StudioForge?room=' + roomId} title="Studio Forge — transcribe this room and build a podcast, song or drama from it"
+                className="w-8 h-8 rounded-xl flex items-center justify-center"
+                style={{ background: 'rgba(139,92,246,0.16)', border: '1px solid rgba(139,92,246,0.35)', color: '#A78BFA' }}>
+                <Sparkles className="w-4 h-4" />
+              </Link>
               <GreenroomWaitlistPanel roomId={roomId} currentUser={user} />
               <RaidPanelButton room={room} currentUser={user} isHost={isHost} />
               <AIHostSuite
@@ -691,6 +697,8 @@ function RoomInner() {
           <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)' }}>
             <Users className="w-3 h-3 inline mr-0.5" />{participants.length}
           </span>
+          {/* Live roster: everyone in this room right now, from any device */}
+          {roomId && <RoomPresenceStrip roomId={roomId} user={user} />}
           {speakerName && (
             <span className="text-[10px] ml-auto" style={{ color: 'rgba(255,255,255,0.35)', fontFamily: 'Barlow Condensed, sans-serif' }}>
               🎙 {speakerName} is speaking

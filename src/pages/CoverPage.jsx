@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Radio, Play, Bell, Plus, Sparkles, Music, Share2, Captions, ShieldCheck, Bot, ShoppingBag, Mail, Film, Mic } from 'lucide-react';
+import { Radio, Play, Bell, Plus, Sparkles, Music, Share2, Captions, ShieldCheck, Bot, ShoppingBag, Mail, Film, Mic, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
 import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 import SpotlightBanner from '../components/community/SpotlightBanner';
@@ -23,16 +23,17 @@ function getToken() {
 // What the platform does today: each line matches a shipped feature.
 var FEATURES = [
   { icon: Radio, title: 'Go live, everywhere', body: 'Bring guests on stage and stream to YouTube, Twitch, TikTok, Facebook and more at once. Guests can carry the show to their own channels too.' },
-  { icon: Sparkles, title: 'Remix Studio', body: 'Every show is transcribed and saved for you alone, then turned into a podcast, song, mini drama or posts automatically if you like. Add shows and notes to a notebook and ask it questions with sources.' },
+  { icon: Users, title: 'The room, live', body: 'Tap any live room and you are in it. Everyone joining from any phone, tablet or computer appears in the room in real time, and the room\u2019s name is always on screen.' },
+  { icon: Sparkles, title: 'Studio Forge', body: 'Your room audio is transcribed as you talk, then turned into a podcast episode, a song, a mini drama or NotebookLM-style briefing notes \u2014 saved to your own studio library.' },
   { icon: Mic, title: 'Voice typing', body: 'Tap the mic and talk: your words are typed into newsletters, show descriptions and questions, with the ums and repeats taken out.' },
   { icon: Music, title: 'Songs from your show', body: 'Lyrics and a style from your show\u2019s best moments, made into a track you can play, or sent to Suno in one tap.' },
   { icon: ShoppingBag, title: 'Sell your music', body: 'Sell songs from your shows as MP3s with a 30-second preview, and show them on a music shelf on your profile. You keep 90% of every sale.' },
-  { icon: Film, title: 'Sell your replays', body: 'Record the full show and sell the replay with a 1-minute preview. Guests decide: it only goes on sale when everyone on stage taps Allow selling.' },
+  { icon: Film, title: 'Sell your replays', body: 'Record the full show and sell the replay with a 1-minute preview. Agreeing to be recorded is not agreeing to be sold: selling is its own opt-in, off by default, and our server refuses to list a replay until everyone in the room has turned it on.' },
   { icon: Mail, title: 'Your own newsletter', body: 'Fans sign up in your room and you send them updates. You never see their addresses, and every email has an unsubscribe link.' },
   { icon: Bot, title: 'AI co-host', body: 'AURA greets viewers, thanks supporters and recaps the show while you\u2019re live, in the mood you pick.' },
   { icon: Captions, title: 'Captions in 34 languages', body: 'Live captions so more people can follow along, with translation for viewers where it\u2019s switched on.' },
   { icon: Share2, title: 'Post when you go live', body: 'Link Bluesky and your room link goes out the moment you start. Add pictures, schedule posts and see each post\u2019s reach.' },
-  { icon: ShieldCheck, title: 'Safe by design', body: '18+ rooms, clear REC, REPLAY and TRANSCRIBED notices, nothing sold without guests’ OK, reports and moderation, and stream keys that are encrypted and never shown again.' },
+  { icon: ShieldCheck, title: 'Safe by design', body: '18+ rooms, clear REC, REPLAY and TRANSCRIBED notices, two separate consents (record me, and allow selling), transcripts and content private to the host, reports and moderation, and stream keys that are encrypted and never shown again.' },
 ];
 
 export default function CoverPage() {
@@ -164,7 +165,7 @@ export default function CoverPage() {
 
           {/* CTAs */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-            <Link to="/LiveRoom">
+            <Link to="/GoLive">
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}

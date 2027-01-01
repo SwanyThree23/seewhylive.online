@@ -61,7 +61,18 @@ export default function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold mb-2">6. Your Rights</h2>
+            <h2 className="text-xl font-semibold mb-2">6. Recording, Transcription &amp; Selling</h2>
+            <p>Rooms are recorded and the room's audio is transcribed. Before you enter a room you are asked two separate questions, and they are never bundled:</p>
+            <ul className="list-disc pl-6 space-y-1 mt-2">
+              <li><strong>Record me</strong> — covers being recorded and transcribed, and the host using that transcript to create a podcast, song, mini drama or briefing notes for themselves.</li>
+              <li><strong>Allow selling the replay</strong> — a separate opt-in, <strong>off by default</strong>. Agreeing to be recorded is not agreeing to be sold.</li>
+            </ul>
+            <p className="mt-2">A replay can only be listed for sale when every person in the room has turned on "Allow selling". Our server checks this each time a replay is listed and refuses the listing if even one person has not agreed. You can change or withdraw either answer at any time from the room's Studio Forge page, and a withdrawn answer blocks any further sale.</p>
+            <p className="mt-2">Transcripts and the content generated from them are private to the host who recorded them. Recordings, transcripts and generated content are never used to train third-party models and are never sold as data.</p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold mb-2">7. Your Rights</h2>
             <p>Depending on your location, you may have the right to:</p>
             <ul className="list-disc pl-6 space-y-1 mt-2">
               <li>Access and download your personal data (via Data Export)</li>
@@ -74,22 +85,22 @@ export default function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold mb-2">7. Children's Privacy</h2>
+            <h2 className="text-xl font-semibold mb-2">8. Children's Privacy</h2>
             <p>SeeWhy LIVE is not directed to children under 13. We do not knowingly collect personal information from children under 13. If we discover such data has been collected, we will delete it immediately.</p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold mb-2">8. Security</h2>
+            <h2 className="text-xl font-semibold mb-2">9. Security</h2>
             <p>We implement industry-standard security measures including encryption in transit (TLS), access controls, and regular security audits. No system is 100% secure — we cannot guarantee absolute security of your data.</p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold mb-2">9. Changes to This Policy</h2>
+            <h2 className="text-xl font-semibold mb-2">10. Changes to This Policy</h2>
             <p>We will notify users of material changes to this Privacy Policy via email or in-app notification at least 14 days before changes take effect.</p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold mb-2">10. Contact</h2>
+            <h2 className="text-xl font-semibold mb-2">11. Contact</h2>
             <p>For privacy inquiries: <a href="mailto:privacy@seewhylive.online" className="text-[#5B7FA6] underline">privacy@seewhylive.online</a></p>
           </section>
         </div>

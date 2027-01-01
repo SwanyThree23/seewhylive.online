@@ -61,11 +61,22 @@ export default function RoomLobby() {
   var [busy, setBusy] = useState(null);
   var [error, setError] = useState('');
   var [copied, setCopied] = useState(false);
+  // Consent — being recorded, and (separately, opt-in) selling the replay.
+  var [consentRecord, setConsentRecord] = useState(true);
+  var [consentSell, setConsentSell] = useState(false);
   var previewRef = useRef(null);
   var streamRef = useRef(null);
 
   useEffect(function() {
     if (!roomId) return;
+    // Someone who already picked how they join goes straight into the room —
+    // clicking a live room opens the live room, not a lobby every time.
+    var saved = null;
+    try { saved = localStorage.getItem('swl_lobby_mode'); } catch (e) {}
+    if (saved === 'audience' || saved === 'panel') {
+      navigate(createPageUrl('Room') + '?id=' + encodeURIComponent(roomId) + '&join=' + saved, { replace: true });
+      return;
+    }
     base44.entities.Room.get(roomId).then(setRoom).catch(function() {});
   }, [roomId]);
 
@@ -119,8 +130,40 @@ export default function RoomLobby() {
     setStep('choice');
   }
 
-  function enterRoom(mode) {
+  // Record this person's consent for the room before they go in. Being recorded
+  // and selling the replay are two separate answers, and selling is off unless
+  // they turn it on. The server refuses to list a replay unless everyone agreed.
+  async function saveConsent() {
+    try {
+      var me = await base44.auth.me();
+      if (!me || !me.id || !roomId) return;
+      var existing = await base44.entities.RoomConsent.filter({ room_id: roomId, user_id: me.id });
+      var row = (Array.isArray(existing) ? existing : (existing && existing.items) || [])[0];
+      // The host needs to see this answer, so stamp the room's host on it.
+      var hostId = (room && room.host_id) || '';
+      if (!hostId) {
+        try { var fresh = await base44.entities.Room.get(roomId); hostId = (fresh && fresh.host_id) || ''; } catch (e) {}
+      }
+      var data = {
+        room_id: roomId,
+        host_id: hostId,
+        user_id: me.id,
+        user_name: me.full_name || me.email || 'Guest',
+        allow_recording: consentRecord,
+        allow_selling: !!(consentRecord && consentSell),
+        consented_at: new Date().toISOString(),
+      };
+      if (row) await base44.entities.RoomConsent.update(row.id, data);
+      else await base44.entities.RoomConsent.create(data);
+    } catch (e) {
+      // A consent record that fails to save must not trap someone outside the room.
+    }
+  }
+
+  async function enterRoom(mode) {
     stopStream();
+    try { localStorage.setItem('swl_lobby_mode', mode); } catch (e) {}
+    await saveConsent();
     navigate(createPageUrl('Room') + '?id=' + encodeURIComponent(roomId) + '&join=' + mode);
   }
 
@@ -292,6 +335,40 @@ export default function RoomLobby() {
                     ? 'Your microphone is ready. Camera turns on when you join the panel.'
                     : 'Your camera and microphone are ready.'}
               </p>
+
+              {roomId && (
+                <div className="rounded-xl px-3 py-2.5 mb-4" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <p className="text-[12px] uppercase tracking-widest mb-2" style={{ ...T, color: 'rgba(255,184,0,0.6)' }}>
+                    Your consent
+                  </p>
+                  <button type="button" onClick={function() { setConsentRecord(function(v) { return !v; }); }}
+                    className="w-full flex items-start gap-2.5 py-2 text-left" style={{ minHeight: 44 }}>
+                    <span className="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center shrink-0"
+                      style={{ background: consentRecord ? GOLD : 'transparent', border: '1px solid ' + (consentRecord ? GOLD : 'rgba(255,255,255,0.3)'), color: '#0B0B12' }}>
+                      {consentRecord && <Check style={{ width: 13, height: 13 }} />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-bold" style={{ ...T, color: '#fff' }}>Record me</span>
+                      <span className="block text-[13px]" style={{ ...T, color: 'rgba(255,255,255,0.45)' }}>
+                        This room is recorded and transcribed for the host's recap.
+                      </span>
+                    </span>
+                  </button>
+                  <button type="button" disabled={!consentRecord} onClick={function() { setConsentSell(function(v) { return !v; }); }}
+                    className="w-full flex items-start gap-2.5 py-2 text-left disabled:opacity-40" style={{ minHeight: 44 }}>
+                    <span className="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center shrink-0"
+                      style={{ background: consentSell && consentRecord ? GOLD : 'transparent', border: '1px solid ' + (consentSell && consentRecord ? GOLD : 'rgba(255,255,255,0.3)'), color: '#0B0B12' }}>
+                      {consentSell && consentRecord && <Check style={{ width: 13, height: 13 }} />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-bold" style={{ ...T, color: '#fff' }}>Allow selling the replay</span>
+                      <span className="block text-[13px]" style={{ ...T, color: 'rgba(255,255,255,0.45)' }}>
+                        Off by default. Only on if you turn it on here.
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              )}
 
               <div className="space-y-2.5">
                 {roomId && (
