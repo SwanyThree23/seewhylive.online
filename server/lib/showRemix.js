@@ -111,7 +111,7 @@ function mmss(ms) {
 // small numbers as seconds. Never later than the first line (no negative times).
 function startMs(row, lines) {
   var s = Number(row.started_at) || 0;
-  if (s > 0 && s < 1e11) s *= 1000;
+  if (s >= 1.2e9 && s < 1e11) s *= 1000; // Unix seconds (2008..5138); real ms values are far larger
   var first = lines && lines[0] && lines[0].ts;
   if (!s || (first && s > first)) s = first || s;
   return s || 0;

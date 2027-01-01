@@ -92,3 +92,14 @@ test('wiring: server records + serves history; host sends the language', () => {
   assert.match(room, /socket\.emit\('caption-history'/);
   assert.match(room, /\{ emoji: '📝', label: 'CC',\s+active: ccEnabled, onTap: openCaptions \}/);
 });
+
+test('a show start in Unix seconds (how rooms report it) gives the same times as in ms', async () => {
+  const c = await load();
+  const T = 1798700000000;
+  const lines = [{ ts: T + 5000, text: 'hello everyone' }, { ts: T + 65000, text: 'now the drop hits' }];
+  assert.strictEqual(c.baseMs(Math.floor(T / 1000)), T);
+  assert.strictEqual(c.baseMs(T), T);
+  assert.strictEqual(c.baseMs(100000), 100000, 'small ms values stay as they are');
+  assert.strictEqual(c.toVtt(lines, Math.floor(T / 1000)), c.toVtt(lines, T));
+  assert.match(c.toTxt(lines, Math.floor(T / 1000)), /\[1:0\d\] now the drop hits/);
+});

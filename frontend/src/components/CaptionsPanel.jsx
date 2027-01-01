@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LANGS, langLabel, isRtl, cues, clockTime, toTxt, toVtt, fileName, TR_LANGS, trLabel, linesIn } from '../captions.js';
+import { LANGS, langLabel, isRtl, cues, clockTime, toTxt, toVtt, fileName, TR_LANGS, trLabel, linesIn, baseMs } from '../captions.js';
 import SwSelect from './SwSelect.jsx';
 
 // Captions sheet. props: canCaption (host), ccEnabled, onToggleCc, lang,
@@ -36,7 +36,7 @@ export default function CaptionsPanel(props) {
   var [dlTr, setDlTr] = useState(false);
   var out = linesIn(lines, dlTr && hasTr);
   var lang = lines.length ? lines[lines.length - 1].lang : props.lang;
-  var meta = { title: props.title || 'Live captions', lang: lang, when: new Date(props.base || (lines[0] && lines[0].ts) || Date.now()).toLocaleString() };
+  var meta = { title: props.title || 'Live captions', lang: lang, when: new Date(baseMs(props.base) || (lines[0] && lines[0].ts) || Date.now()).toLocaleString() };
 
   useEffect(function () {
     var el = listRef.current;

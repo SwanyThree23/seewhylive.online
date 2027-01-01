@@ -122,7 +122,7 @@ function restore(snap, deps) {
     var room = deps.getRoom(r.id);
     room.hostUserId = r.hostUserId || room.hostUserId || null;
     room.isLive = !!r.isLive;
-    if (r.isLive) { room.showEnded = false; room.liveStartedAt = r.liveStartedAt || Date.now(); room.streamTitle = String(r.streamTitle || '').slice(0, 80); }
+    if (r.isLive) { room.showEnded = false; room.liveStartedAt = r.liveStartedAt || Math.floor(Date.now() / 1000) /* seconds, like go-live */; room.streamTitle = String(r.streamTitle || '').slice(0, 80); }
     room.stageLocked = !!r.stageLocked;
     if (r.panel && typeof r.panel === 'object') room.panel = { on: !!r.panel.on, seats: r.panel.seats, askSeconds: r.panel.askSeconds, asker: null, prevLocked: !!r.panel.prevLocked }; // the question timer doesn't survive: the seat is free again
     if (r.cohostIds && r.cohostIds.length) room.cohostIds = new Set(r.cohostIds);

@@ -7800,6 +7800,7 @@ export default function LiveRoomPage({
             { icon: '🔇', label: 'Mute everyone', on: go(function() { if (socket) socket.emit('mute-all', { roomId: roomId }); if (addToast) addToast('🔇 All participants muted', 'info'); }) },
             { icon: '🎯', label: 'Stream goal', on: go(function() { setShowGoalSet(true); }) },
             { icon: '📈', label: 'Show summary', on: go(function() { setShowSessionSummary(true); }) },
+            { icon: '📝', label: 'Captions', on: go(openCaptions) },
           ] },
           { title: 'You', items: [
             { icon: '✨', label: 'Camera look', on: go(function() { setShowLook(true); }) },
