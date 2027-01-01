@@ -31,6 +31,30 @@ function create(deps) {
       ).all();
     } catch (e) { return []; }
   }
+  // Shows recorded in the main database (streams): public ones only. Older shows and
+  // shows from another server live only here.
+  async function pgHosts(tenantId) {
+    if (!deps.pgQuery) return [];
+    try {
+      var r = await deps.pgQuery(
+        "SELECT creator_id::text AS host_id, COUNT(*)::int AS shows, (EXTRACT(EPOCH FROM MAX(COALESCE(started_at, created_at))) * 1000)::bigint AS last_at FROM streams " +
+        "WHERE creator_id IS NOT NULL AND COALESCE(privacy, 'public') = 'public'" + (tenantId ? ' AND (tenant_id = $1::uuid OR (tenant_id IS NULL AND $1::uuid = ' + DEFAULT_TENANT + '::uuid))' : '') +
+        ' GROUP BY creator_id ORDER BY last_at DESC NULLS LAST LIMIT ' + MAX_CREATORS, tenantId ? [tenantId] : []);
+      return (r.rows || []).map(function (x) { return { host_id: x.host_id, shows: Number(x.shows) || 0, last_at: Number(x.last_at) || null }; });
+    } catch (e) { return []; }
+  }
+  // Both sources, one row per creator (the larger count, the latest time).
+  async function allHosts(tenantId) {
+    var by = new Map();
+    hosts().concat(await pgHosts(tenantId)).forEach(function (h) {
+      var id = String(h.host_id);
+      var t = h.last_at ? (h.last_at < 1e11 ? h.last_at * 1000 : h.last_at) : null;
+      var cur = by.get(id);
+      if (!cur) by.set(id, { host_id: id, shows: h.shows, last_at: t });
+      else { cur.shows = Math.max(cur.shows, h.shows); cur.last_at = Math.max(cur.last_at || 0, t || 0) || null; }
+    });
+    return Array.from(by.values()).sort(function (a, b) { return (b.last_at || 0) - (a.last_at || 0); }).slice(0, MAX_CREATORS);
+  }
   function latestRoom(hostId) {
     try { var r = db.prepare('SELECT room_id FROM broadcasts WHERE host_id = ? ORDER BY started_at DESC LIMIT 1').get(hostId); return r ? r.room_id : null; }
     catch (e) { return null; }
@@ -66,7 +90,7 @@ function create(deps) {
   async function build(tenantId) {
     var c = cache.get(tenantId || '');
     if (c && now() - c.at < CACHE_MS) return c.rows;
-    var hs = hosts();
+    var hs = await allHosts(tenantId);
     var ids = hs.map(function (h) { return String(h.host_id); });
     var local = localProfiles(ids);
     var pg = await pgProfiles(ids, tenantId);
@@ -88,7 +112,7 @@ function create(deps) {
         avatarEmoji: clean(l.avatar_emoji, 8) || '🎙️',
         bio: clean((p && p.bio) || l.bio, 200),
         followers: Math.max(0, Number((p && p.follower_count) || l.follower_count || 0) | 0),
-        shows: h.shows, lastLiveAt: h.last_at ? (h.last_at < 1e11 ? h.last_at * 1000 : h.last_at) : null,
+        shows: h.shows, lastLiveAt: h.last_at || null,
         roomId: priv ? null : roomId,
       });
     });
