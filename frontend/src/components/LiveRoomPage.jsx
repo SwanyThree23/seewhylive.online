@@ -3823,7 +3823,8 @@ export default function LiveRoomPage({
   var downloadChat = function() {
     if (!chat || chat.length === 0) { if (addToastRef.current) addToastRef.current('No chat to export', 'info'); return; }
     var lines = chat.map(function(m) {
-      var ts = m.ts ? new Date(m.ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '';
+      // Chat times are in seconds (like the chat on screen, which multiplies by 1000).
+      var ts = m.ts ? new Date(m.ts < 1e11 ? m.ts * 1000 : m.ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '';
       return '[' + ts + '] ' + (m.username || 'Guest') + ': ' + (m.message || '');
     });
     var blob = new Blob([lines.join('\n')], { type: 'text/plain' });

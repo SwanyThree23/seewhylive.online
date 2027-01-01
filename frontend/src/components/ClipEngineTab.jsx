@@ -109,12 +109,14 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
       .then(function(data) {
         if (!data || !data.clips) return;
         setClips(data.clips.map(function(c) {
+          // Markers are saved with a time in seconds; this page works in ms.
+          var tsMs = c.ts && c.ts < 1e11 ? c.ts * 1000 : c.ts;
           return {
             id: c.id,
-            title: c.label || ('Clip at ' + new Date(c.ts).toLocaleTimeString()),
+            title: c.label || ('Clip at ' + new Date(tsMs).toLocaleTimeString()),
             duration: 0,
             size: '—',
-            ts: c.ts,
+            ts: tsMs,
             thumbnail: '📍',
             isMarker: true,
             markedBy: c.marked_by || '',
