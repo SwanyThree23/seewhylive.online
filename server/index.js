@@ -834,6 +834,9 @@ var showRemix = require('./lib/showRemix').create({
 });
 // Show notebooks: several shows and notes as one notebook (lib/showNotebook.js).
 var showNotebook = require('./lib/showNotebook').create({ db: db, remix: showRemix, logger: logger });
+// Story bible (Mini drama / Comic storyboard series): same cast, voices and places every episode.
+var storyBible = require('./lib/storyBible').create({ db: db, remix: showRemix });
+showRemix.setBible(storyBible);
 // "Always on for my shows" for the whole-stage AI transcript (Remix Studio setting).
 app.get('/api/me/stage-transcript', requireAuth, function(req, res) {
   res.set('Cache-Control', 'no-store');
@@ -861,7 +864,7 @@ function _comicDraw(prompt) {
   });
 }
 var comicArt = require('./lib/comicArt').create({
-  db: db, remix: showRemix, logger: logger, dir: path.join(require('path').dirname(DB_PATH), 'comic-art'),
+  db: db, remix: showRemix, bible: storyBible, logger: logger, dir: path.join(require('path').dirname(DB_PATH), 'comic-art'),
   get draw() { return process.env.OPENAI_API_KEY ? _comicDraw : null; },
   // Always the real plan (pictures cost money), even with plan enforcement off.
   // An admin can give an account Pro or Studio from the admin plans page.
@@ -879,7 +882,7 @@ var videoRender = require('./lib/videoRender').create({
   picturesPerDay: function(u) { try { return require('./lib/billing').PLANS[billing.planFor(u).plan].limits.comicsPerDay || 0; } catch (e) { return 0; } },
   songPath: function(u, songId) { try { return showRemix.audioPath(u, songId); } catch (e) { return null; } },
 });
-app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook, comic: comicArt, video: videoPlans, render: videoRender }));
+app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook, bible: storyBible, comic: comicArt, video: videoPlans, render: videoRender }));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe
 // their feed on the server instead (lib/ingestTranscriber.js), unless the
 // host's browser is already sending lines. Needs OPENAI_API_KEY; set
@@ -900,6 +903,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
   var uid = String((req.user && (req.user.userId || req.user.id)) || '');
   res.on('finish', function() {
     if (res.statusCode !== 200 || !uid || uid === 'anon') return;
+    try { storyBible.purgeUser(uid); } catch (e) { logger.warn('[account-delete] story bible: ' + e.message); }
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
     try { videoRender.purgeUser(uid); } catch (e) { logger.warn('[account-delete] video purge: ' + e.message); }
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }

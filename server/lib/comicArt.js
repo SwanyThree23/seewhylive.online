@@ -175,12 +175,17 @@ function create(deps) {
     return per;
   }
   // Draws the given panel numbers (0-based) into files; returns how many were refused.
+  // A storyboard made in a story bible series: every panel repeats the cast's looks.
+  function seriesLooks(r) {
+    if (!deps.bible || !r || !r.opts) return '';
+    try { var o = JSON.parse(r.opts); return o && o.bibleId ? deps.bible.looks(o.bibleId) : ''; } catch (e) { return ''; }
+  }
   async function drawPanels(r, prompts, which, style, files, stamp, extra, card) {
     fs.mkdirSync(dir, { recursive: true });
     var refused = 0;
     for (var i = 0; i < which.length; i += 3) {
       await Promise.all(which.slice(i, i + 3).map(function(n) {
-        return draw()(promptFor(style, prompts[n] + (extra || ''), card)).then(function(png) {
+        return draw()(promptFor(style, prompts[n] + (extra || '') + seriesLooks(r), card)).then(function(png) {
           var file = 'comic-' + r.id + '-' + style + '-' + stamp + '-' + (n + 1) + '.png';
           fs.writeFileSync(path.join(dir, file), png);
           files[n] = file;

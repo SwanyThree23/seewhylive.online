@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import AddToNotebook from './AddToNotebook.jsx';
+import AddToNotebook, { remixApi } from './AddToNotebook.jsx';
+import StoryBibleStudio from './StoryBibleStudio.jsx';
 import { StylePicker, CostMeter, ComicPage, renderPage, STYLE_INFO, StyleCard, cardSummary } from './ComicExtras.jsx';
 import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
@@ -485,7 +486,11 @@ export default function RemixStudioTab(props) {
   var [showText, setShowText] = useState(false);
   var [auto, setAuto] = useState(function () { try { return localStorage.getItem('sw_auto_transcribe') !== '0'; } catch (e) { return true; } });
   var openRef = useRef(null);
-  var [view, setView] = useState('shows'); // shows | notebooks
+  var [view, setView] = useState('shows'); // shows | notebooks | series
+  var [bibles, setBibles] = useState([]);   // story bible series, for the "make as an episode" picker
+  var [series, setSeries] = useState('');   // '' = a one-off
+  var loadBibles = function () { remixApi('/bibles').then(function (j) { setBibles(j.bibles || []); }).catch(function () {}); };
+  useEffect(loadBibles, []); // eslint-disable-line react-hooks/exhaustive-deps
   var [customise, setCustomise] = useState(false); // the Customise podcast sheet
 
   var load = function () {
@@ -517,8 +522,9 @@ export default function RemixStudioTab(props) {
   var make = function (kind, podcast) {
     if (making || !show) return;
     setMaking(kind);
-    api('/' + show.id + '/make', { method: 'POST', body: podcast ? { kind: kind, podcast: podcast } : { kind: kind } })
-      .then(function (r) { setCustomise(false); setShow(function (s) { return s && Object.assign({}, s, { remixes: [r].concat(s.remixes) }); }); load(); })
+    var inSeries = series && (kind === 'drama' || kind === 'storyboard');
+    api('/' + show.id + '/make', { method: 'POST', body: podcast ? { kind: kind, podcast: podcast } : inSeries ? { kind: kind, bibleId: series } : { kind: kind } })
+      .then(function (r) { setCustomise(false); setShow(function (s) { return s && Object.assign({}, s, { remixes: [r].concat(s.remixes) }); }); load(); if (inSeries) loadBibles(); })
       .catch(function (e) { addToast(e.message, 'error'); })
       .then(function () { setMaking(''); });
   };
@@ -566,7 +572,7 @@ export default function RemixStudioTab(props) {
 
       {!openId && (
         <div role="tablist" aria-label="Remix Studio" style={{ display: 'flex', gap: 6 }}>
-          {[['shows', '🎙 Shows'], ['notebooks', '📚 Notebooks']].map(function (v) {
+          {[['shows', '🎙 Shows'], ['notebooks', '📚 Notebooks'], ['series', '📖 Series']].map(function (v) {
             var on = view === v[0];
             return <button key={v[0]} role="tab" aria-selected={on} data-testid={'remix-view-' + v[0]} onClick={function () { setView(v[0]); }}
               style={{ minHeight: 40, padding: '0 14px', borderRadius: 999, cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: 600, border: '1px solid ' + (on ? 'var(--gold)' : 'rgba(var(--gold-rgb),.3)'), background: on ? 'rgba(var(--gold-rgb),.16)' : 'transparent', color: on ? 'var(--gold-ink)' : 'var(--text)' }}>{v[1]}</button>;
@@ -574,6 +580,8 @@ export default function RemixStudioTab(props) {
         </div>
       )}
       {!openId && view === 'notebooks' && info && <ShowNotebook shows={info.shows} ai={info.ai} voices={info.voices} podcast={info.podcast} usedToday={info.usedToday} dailyLimit={info.dailyLimit} onUsed={load} addToast={addToast} />}
+
+      {!openId && view === 'series' && info && <StoryBibleStudio shows={info.shows} ai={info.ai} addToast={addToast} onUsed={load} onChange={loadBibles} />}
 
       {info && !info.ai && (
         <div role="status" style={{ fontSize: 13, color: 'var(--gold-ink)' }}>AI remixes are not switched on for this server yet. Transcripts are still saved.</div>
@@ -612,6 +620,16 @@ export default function RemixStudioTab(props) {
           {show && (
             <>
               <div><AddToNotebook payload={{ showId: show.id }} addToast={addToast} label="Add this show to a notebook" testid="show-to-notebook" defaultName={show.title} /></div>
+              {bibles.length > 0 && (
+                <label data-testid="remix-series" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+                  📖 Mini drama and Comic storyboard: make them in a series (same cast, voices and places)
+                  <select data-testid="remix-series-pick" value={series} onChange={function (e) { setSeries(e.target.value); }}
+                    style={{ minHeight: 44, borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--bg)', color: 'var(--text)', padding: '0 10px', fontSize: 16, fontFamily: FONT }}>
+                    <option value="">No series: a one-off</option>
+                    {bibles.map(function (b) { return <option key={b.id} value={b.id}>{b.title} · next is episode {b.episodes + 1}</option>; })}
+                  </select>
+                </label>
+              )}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(230px,1fr))', gap: 8 }}>
                 {KINDS.map(function (k) {
                   var busy = making === k.id;
