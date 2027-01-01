@@ -425,28 +425,6 @@ export default function MusicStudioTab(props) {
   var [creatorLoading, setCreatorLoading] = useState(false);
   var [copiedCreator,  setCopiedCreator]  = useState(false);
 
-  // ── Live waveform ──
-  var [waveform, setWaveform] = useState([]);
-
-  useEffect(function() { gridRef.current = grid; }, [grid]);
-  useEffect(function() { padVolumesRef.current = padVolumes; }, [padVolumes]);
-
-  useEffect(function() {
-    return function() {
-      if (_beatCtx && _beatCtx.state !== 'closed') {
-        _beatCtx.close().catch(function() {});
-        _beatCtx = null;
-      }
-    };
-  }, []);
-
-  useEffect(function() {
-    if (!isLive) { setWaveform([]); return; }
-    var gen = function() { var b = []; for (var i = 0; i < 20; i++) b.push(10 + Math.floor(Math.random() * 91)); return b; }
-    setWaveform(gen());
-    var id = setInterval(function() { setWaveform(gen()); }, 130);
-    return function() { clearInterval(id); };
-  }, [isLive]);
 
   useEffect(function() {
     try { localStorage.setItem('sw_my_tracks', JSON.stringify(myTracks)); } catch(e) {}
@@ -835,15 +813,10 @@ export default function MusicStudioTab(props) {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: BG, fontFamily: "'Barlow Condensed',sans-serif" }}>
       <style dangerouslySetInnerHTML={{ __html: ANIM }} />
 
-      {/* Live waveform banner */}
-      {isLive && waveform.length > 0 && (
-        <div style={{ background: 'rgba(var(--bg-rgb),.7)', borderBottom: '1px solid rgba(var(--gold-rgb),.15)', padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1.2, flexShrink: 0 }}>● LIVE</div>
-          <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: 26, flex: 1, overflow: 'hidden' }}>
-            {waveform.map(function(h, wi) {
-              return <div key={wi} style={{ flex: 1, height: Math.floor(h * .26) + 'px', background: 'rgba(var(--gold-rgb),' + (0.4 + h * .005) + ')', borderRadius: 2, transition: 'height 120ms', minWidth: 0 }} />;
-            })}
-          </div>
+      {/* On-air line. No level meter: the studio doesn't measure your mic. */}
+      {isLive && (
+        <div data-testid="music-onair" role="status" style={{ background: 'rgba(var(--bg-rgb),.7)', borderBottom: '1px solid rgba(var(--gold-rgb),.15)', padding: '6px 16px', fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1, flexShrink: 0 }}>
+          ● LIVE · you're on air
         </div>
       )}
 
