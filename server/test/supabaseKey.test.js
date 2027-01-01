@@ -23,18 +23,14 @@ test('health reports the Supabase API state; the admin page and status panel sho
 });
 
 test('public replays: falls back to the database, public rows of this workspace only, no storage paths', async () => {
-  const dbMod = require('../db');
-  const orig = dbMod.query;
   let seen;
-  dbMod.query = async (sql, params) => { seen = [sql, params]; return { rows: [{ id: 'v1', title: 'Show' }] }; };
-  try {
-    const rows = await require('../routes/vod')._publicFromDb('00000000-0000-0000-0000-000000000001', 10);
-    assert.deepStrictEqual(rows, [{ id: 'v1', title: 'Show' }]);
-    assert.match(seen[0], /is_public = true/);
-    assert.match(seen[0], /tenant_id IS NULL AND \$1::uuid/);
-    assert.ok(!/storage_path|encryption_key_id|\*/.test(seen[0].split('FROM')[0]), 'no private columns');
-    assert.deepStrictEqual(seen[1], ['00000000-0000-0000-0000-000000000001', 10]);
-  } finally { dbMod.query = orig; }
+  const pg = { query: async (sql, params) => { seen = [sql, params]; return { rows: [{ id: 'v1', title: 'Show' }] }; } };
+  const rows = await require('../lib/vodPublic').fromDb(pg, '00000000-0000-0000-0000-000000000001', 10);
+  assert.deepStrictEqual(rows, [{ id: 'v1', title: 'Show' }]);
+  assert.match(seen[0], /is_public = true/);
+  assert.match(seen[0], /tenant_id IS NULL AND \$1::uuid/);
+  assert.ok(!/storage_path|encryption_key_id|\*/.test(seen[0].split('FROM')[0]), 'no private columns');
+  assert.deepStrictEqual(seen[1], ['00000000-0000-0000-0000-000000000001', 10]);
   const src = fs.readFileSync(path.join(__dirname, '..', 'routes', 'vod.js'), 'utf8');
   ['/public', '/list'].forEach((r) => {
     const body = src.split("router.get('" + r + "'")[1].split('router.')[0];

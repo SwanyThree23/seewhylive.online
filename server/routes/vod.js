@@ -268,14 +268,9 @@ router.get('/public', function(req, res) {
   });
 });
 
-// Public replays of this workspace (rows from before workspaces count as the default one).
-var PUBLIC_COLS = 'id, stream_id, creator_id, title, playback_url, thumbnail_url, duration_seconds, view_count, is_public, created_at, tenant_id';
-function publicFromDb(tenantId, limit) {
-  var pg = require('../db');
-  return pg.query('SELECT ' + PUBLIC_COLS + " FROM vods WHERE is_public = true AND (tenant_id = $1::uuid OR (tenant_id IS NULL AND $1::uuid = '00000000-0000-0000-0000-000000000001'::uuid)) ORDER BY created_at DESC LIMIT $2", [tenantId, limit])
-    .then(function(r) { return (r && r.rows) || []; });
-}
-router._publicFromDb = publicFromDb;
+var vodPublic = require('../lib/vodPublic');
+var PUBLIC_COLS = vodPublic.PUBLIC_COLS;
+function publicFromDb(tenantId, limit) { return vodPublic.fromDb(require('../db'), tenantId, limit); }
 
 router.get('/mine', requireAuth, function(req, res) {
   var limit = Math.min(parseInt(req.query.limit, 10) || 50, 100);
