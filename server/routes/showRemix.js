@@ -37,6 +37,17 @@ module.exports = function(remix, opts) {
   router.get('/auto', wrap(function(req, res) { res.json(remix.getAuto(uid(req))); }));
   router.put('/auto', planGate, wrap(function(req, res) { res.json(remix.setAuto(uid(req), req.body || {})); }));
 
+  // Story bible series (lib/storyBible.js): cast, voices and places kept the same every episode.
+  var bible = o.bible;
+  if (bible) {
+    router.get('/bibles', wrap(function(req, res) { res.set('Cache-Control', 'private, no-store'); res.json({ bibles: bible.list(uid(req)), voices: bible.VOICES.map(function(v) { return { id: v, label: bible.VOICE_LABELS[v] }; }) }); }));
+    router.post('/bibles', wrap(function(req, res) { res.json(bible.save(uid(req), req.body || {})); }));
+    router.post('/bibles/suggest', planGate, aiLimit, wrap(async function(req, res) { res.json(await bible.suggest(uid(req), String((req.body && req.body.showId) || ''))); }));
+    router.get('/bibles/:bid', wrap(function(req, res) { res.json(bible.get(uid(req), req.params.bid)); }));
+    router.put('/bibles/:bid', wrap(function(req, res) { res.json(bible.save(uid(req), req.body || {}, req.params.bid)); }));
+    router.delete('/bibles/:bid', wrap(function(req, res) { bible.remove(uid(req), req.params.bid); res.json({ ok: true }); }));
+  }
+
   // Show notebooks (lib/showNotebook.js): several shows and notes as one set of sources.
   var nb = o.notebook;
   if (nb) {
@@ -191,7 +202,7 @@ module.exports = function(remix, opts) {
   router.get('/:id', wrap(function(req, res) { res.json(remix.get(uid(req), req.params.id)); }));
   router.delete('/:id', wrap(function(req, res) { remix.remove(uid(req), req.params.id); res.json({ ok: true }); }));
   router.post('/:id/make', planGate, aiLimit, wrap(async function(req, res) {
-    res.json(await remix.remix(uid(req), req.params.id, String((req.body && req.body.kind) || ''), req.body && req.body.podcast));
+    res.json(await remix.remix(uid(req), req.params.id, String((req.body && req.body.kind) || ''), req.body && req.body.podcast, { bibleId: req.body && req.body.bibleId ? String(req.body.bibleId) : null }));
   }));
   router.post('/:id/ask', planGate, aiLimit, wrap(async function(req, res) {
     res.json({ answer: await remix.question(uid(req), req.params.id, req.body && req.body.question) });
