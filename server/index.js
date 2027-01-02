@@ -2559,6 +2559,8 @@ app.get('/api/health', function(req, res) {
     memTotalMb: Math.floor(memTotal / 1024 / 1024),
     // This app's own share (to tell a leak here from something else on the server).
     appRssMb: Math.floor(appMem.rss / 1024 / 1024),
+    pm2Looping: (_checkPm2(), _pm2.apps ? _pm2.looping.length : null),
+    pm2Mb: _pm2.daemonMb,
     appHeapMb: Math.floor(appMem.heapUsed / 1024 / 1024),
     timestamp: Date.now()
   });
@@ -2585,6 +2587,35 @@ function _checkSupabaseApi() {
     .then(function() { _sbApi.busy = false; });
 }
 app.locals.checkSupabaseApi = _checkSupabaseApi;
+
+// PM2 apps on this server (lib/pm2Watch.js): a crash loop or a swollen PM2
+// manager is logged and shown in the admin Server status panel.
+var _pm2 = { at: 0, busy: false, apps: null, looping: [], daemonMb: null, warned: {} };
+function _checkPm2() {
+  if (_pm2.busy || Date.now() - _pm2.at < 5 * 60 * 1000 || process.env.NODE_ENV === 'test') return;
+  _pm2.at = Date.now(); _pm2.busy = true;
+  var pw = require('./lib/pm2Watch');
+  var cp = require('child_process');
+  cp.execFile('pm2', ['jlist'], { timeout: 15000, maxBuffer: 32 * 1024 * 1024 }, function(err, out) {
+    var apps = err ? null : pw.summarize(out);
+    out = null; // full settings (secrets) dropped here
+    if (apps) {
+      _pm2.looping = _pm2.apps ? pw.looping(_pm2.apps, apps) : apps.filter(function(a) { return a.status === 'errored'; }).map(function(a) { return a.name; });
+      _pm2.apps = apps;
+      _pm2.looping.forEach(function(n) {
+        if (!_pm2.warned[n] || Date.now() - _pm2.warned[n] > 3600000) { _pm2.warned[n] = Date.now(); logger.warn('[health] PM2 app "' + n + '" keeps crashing and restarting. Check it with "pm2 logs ' + n + ' --lines 30 --nostream", or stop it with "pm2 stop ' + n + '" then "pm2 save".'); }
+      });
+    }
+    cp.execFile('ps', ['-eo', 'rss=,args='], { timeout: 10000, maxBuffer: 2 * 1024 * 1024 }, function(e2, ps) {
+      _pm2.daemonMb = e2 ? null : pw.daemonMb(ps);
+      if (_pm2.daemonMb > pw.DAEMON_WARN_MB && (!_pm2.warned.daemon || Date.now() - _pm2.warned.daemon > 3600000)) {
+        _pm2.warned.daemon = Date.now();
+        logger.warn('[health] PM2\'s manager uses ' + _pm2.daemonMb + ' MB. Run "pm2 save" then "pm2 update" to free it.');
+      }
+      _pm2.busy = false;
+    });
+  });
+}
 
 // GET /api/mcp/stats  — per-path call counts (auth required)
 app.get('/api/mcp/stats', requireAuth, function(req, res) {
@@ -4916,6 +4947,7 @@ var VPS_ACTION_MAP = {
   dbbackup:    { cmd: 'cp',        args: [process.env.DB_PATH || '/opt/seewhy/data/seewhy.db', (process.env.DB_PATH || '/opt/seewhy/data/seewhy.db') + '.bak'] },
   sslcheck:    { cmd: 'certbot',   args: ['certificates'] },
   // Program names only (no command lines, which can hold secrets).
+  pm2apps:     { cmd: 'pm2',       args: ['jlist'], maxBuffer: 32 * 1024 * 1024, format: require('./lib/pm2Watch').formatList },
   topmem:      { cmd: 'ps',        args: ['-eo', 'rss=,pcpu=,comm=', '--sort=-rss'], maxBuffer: 512 * 1024, format: require('./lib/memInfo').topProcesses },
 };
 // GET /api/admin/ingest/paths — what MediaMTX is serving (admin only). Its
