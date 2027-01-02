@@ -7797,7 +7797,7 @@ export default function LiveRoomPage({
             canModChat && { icon: '🛍', label: 'Live shopping', on: go(function() { setShowShop(true); }) },
             (role === 'host' || role === 'cohost') && { icon: '🤖', label: 'Autopilot', on: go(function() { setShowAutopilot(true); }) },
             (role === 'host' || role === 'cohost') && { icon: '➡️', label: 'Send everyone to another room', on: go(function() { setShowRoomSend(true); }) },
-            (role === 'host' || role === 'cohost') && { icon: '🎬', label: 'Play a notebook video', on: go(function() { setShowPanelVideo(true); }) },
+            (role === 'host' || role === 'cohost') && { icon: '🎬', label: 'Play a notebook video or audio', on: go(function() { setShowPanelVideo(true); }) },
           ] },
           { title: 'Stage', items: [
             { icon: '⚙', label: 'Room settings', on: go(function() { setRoomSettingsOpen(true); }) },

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from './NotebookMediaSheet.jsx';
 
-// 🎬 Play a notebook video in the room (panel or any live show).
+// 🎬 Play a notebook video or 🎧 audio in the room (panel or any live show).
 // PanelVideoSheet: the host / a co-host picks one of their finished notebook
-// videos; the server checks it's one of our short-lived links and tells the
+// videos or audio files; the server checks it's one of our short-lived links and tells the
 // room. PanelVideoPlayer: everyone's player, in step (joins at the same point).
 
 var FONT = "Inter,'DM Sans',system-ui,sans-serif";
@@ -25,21 +25,21 @@ export function PanelVideoSheet(props) {
     }).catch(function (e) { setBusy(''); toast(e.message, 'error'); });
   };
   return (
-    <div role="dialog" aria-modal="true" aria-label="Play a notebook video" data-testid="panel-video-sheet" onClick={function (e) { if (e.target === e.currentTarget) props.onClose(); }}
+    <div role="dialog" aria-modal="true" aria-label="Play a notebook video or audio" data-testid="panel-video-sheet" onClick={function (e) { if (e.target === e.currentTarget) props.onClose(); }}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 9000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div style={{ background: 'var(--bg)', color: 'var(--text)', width: '100%', maxWidth: 520, maxHeight: '80vh', overflow: 'auto', borderRadius: '18px 18px 0 0', padding: 16, boxSizing: 'border-box', fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <strong style={{ flex: 1, fontSize: 18 }}>🎬 Play a notebook video</strong>
+          <strong style={{ flex: 1, fontSize: 18 }}>🎬 Play a notebook video or audio</strong>
           <button type="button" aria-label="Close" onClick={props.onClose} style={Object.assign({}, btn, { minWidth: 44, padding: 0 })}>✕</button>
         </div>
         <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.45 }}>Everyone in the room watches it together. Make videos in Remix Studio → 📚 Notebooks → a Podcast overview or Panel discussion → 🎙 Voices & video.</div>
-        {videos && videos.length === 0 && <div data-testid="panel-video-empty" style={{ fontSize: 14 }}>No finished notebook videos yet.</div>}
+        {videos && videos.length === 0 && <div data-testid="panel-video-empty" style={{ fontSize: 14 }}>No finished notebook videos or audio yet.</div>}
         {(videos || []).map(function (v) {
           return (
             <button key={v.id} type="button" data-testid="panel-video-pick" disabled={!!busy} onClick={function () { play(v); }}
               style={Object.assign({}, btn, { textAlign: 'left', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', minHeight: 56, background: 'var(--card)' })}>
-              <strong>{busy === v.id ? 'Starting…' : '▶ ' + v.title}</strong>
-              <span style={{ fontSize: 12, color: 'var(--muted)' }}>{v.video === 'heygen' ? 'HeyGen avatars' : 'Speaker cards'} · {new Date(v.createdAt).toLocaleDateString()}</span>
+              <strong>{busy === v.id ? 'Starting…' : (v.what === 'video' ? '🎬 ' : '🎧 ') + v.title}</strong>
+              <span style={{ fontSize: 12, color: 'var(--muted)' }}>{v.what !== 'video' ? 'Audio' : v.video === 'heygen' ? 'HeyGen avatars' : 'Speaker cards'} · {new Date(v.createdAt).toLocaleDateString()}</span>
             </button>
           );
         })}
@@ -78,13 +78,15 @@ export function PanelVideoPlayer(props) {
   return (
     <div data-testid="panel-video-player" style={{ position: 'fixed', left: 12, right: 12, bottom: 'calc(86px + env(safe-area-inset-bottom))', zIndex: 8500, maxWidth: 560, margin: '0 auto', background: '#000', borderRadius: 14, overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,.45)', fontFamily: FONT }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', background: 'rgba(20,20,28,.95)', color: '#fff' }}>
-        <span style={{ flex: 1, fontSize: 13, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>🎬 {pv.title}</span>
+        <span style={{ flex: 1, fontSize: 13, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pv.audio ? '🎧 ' : '🎬 '}{pv.title}</span>
         {muted && <button type="button" data-testid="panel-video-sound" onClick={function () { if (ref.current) { ref.current.muted = false; setMuted(false); } }} style={Object.assign({}, btn, { minHeight: 32, color: '#fff', fontSize: 12 })}>🔊 Tap for sound</button>}
         {props.canControl
           ? <button type="button" data-testid="panel-video-stop" onClick={stop} style={Object.assign({}, btn, { minHeight: 32, color: '#fff', fontSize: 12 })}>■ Stop for everyone</button>
-          : <button type="button" aria-label="Hide video" onClick={function () { setPv(null); }} style={Object.assign({}, btn, { minHeight: 32, minWidth: 32, padding: 0, color: '#fff' })}>✕</button>}
+          : <button type="button" aria-label={pv.audio ? 'Stop listening' : 'Hide video'} onClick={function () { setPv(null); }} style={Object.assign({}, btn, { minHeight: 32, minWidth: 32, padding: 0, color: '#fff' })}>✕</button>}
       </div>
-      <video ref={ref} src={pv.url} playsInline controls={false} onEnded={function () { setPv(null); }} style={{ width: '100%', display: 'block', maxHeight: '40vh' }} />
+      {pv.audio
+        ? <audio ref={ref} src={pv.url} data-testid="panel-audio" onEnded={function () { setPv(null); }} />
+        : <video ref={ref} src={pv.url} playsInline controls={false} onEnded={function () { setPv(null); }} style={{ width: '100%', display: 'block', maxHeight: '40vh' }} />}
     </div>
   );
 }
