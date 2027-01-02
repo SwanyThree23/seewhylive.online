@@ -34,14 +34,29 @@ function create(deps) {
   async function start(email) {
     email = cleanEmail(email);
     if (!EMAIL_RE.test(email)) return { status: 400, error: 'Enter a valid email address' };
-    try {
-      var r = await deps.auth().auth.signInWithOtp({ email: email, options: { shouldCreateUser: true, emailRedirectTo: deps.redirectTo } });
+    var send = function() { return deps.auth().auth.signInWithOtp({ email: email, options: { shouldCreateUser: true, emailRedirectTo: deps.redirectTo } }); };
+    var r;
+    try { r = await send(); } catch (e) { r = { error: { message: 'network', status: 0 } }; }
+    // Our key refused (old SUPABASE_ANON_KEY): switch to the fallback key and
+    // try once more, so the person still gets their email.
+    if (r && r.error && (r.error.status === 401 || r.error.status === 403) && deps.keyRefused && deps.keyRefused()) {
+      try { r = await send(); } catch (e) { r = { error: { message: 'network', status: 0 } }; }
+    }
+    if (r && r.error) {
+      var msg = String(r.error.message || '');
       // Supabase says the same for new and existing emails; so do we. A
       // rate-limit answer is worth passing on.
-      if (r && r.error && /rate|seconds|too many/i.test(String(r.error.message || ''))) {
+      if (/rate|seconds|too many/i.test(msg) || r.error.status === 429) {
         return { status: 429, error: 'Please wait a minute before asking for another link.' };
       }
-    } catch (e) { /* same answer either way: don't reveal whether the email exists */ }
+      // "Signups not allowed" comes only for an email with no account, so
+      // reporting it would tell anyone whether an address is registered.
+      if (/sign ?ups? not allowed|not allowed for otp/i.test(msg)) return { status: 200, ok: true };
+      // Anything else (a refused key, Supabase down, no network) means no
+      // email went out for anyone. Say so, and log why, without the address.
+      if (deps.log) deps.log.warn('[login/email] Supabase did not send the sign-in email: ' + (r.error.status || '') + ' ' + msg.slice(0, 120));
+      return { status: 503, error: 'We couldn\u2019t send the email just now. Try again in a few minutes, or sign in with your password.' };
+    }
     return { status: 200, ok: true };
   }
 
