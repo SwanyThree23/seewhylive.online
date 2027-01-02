@@ -8,6 +8,7 @@ var INITIAL_SERVICES = [
   { id: 'rtmp',   name: 'OBS / RTMP ingest',      val: '—', icon: '📡', status: 'unknown' },
   { id: 'turn',   name: 'TURN relay (coturn)',    val: '—', icon: '🔄', status: 'unknown' },
   { id: 'sbapi',  name: 'Supabase API (replays, sounds)', val: '—', icon: '🔑', status: 'unknown' },
+  { id: 'sbauth', name: 'Supabase sign-in (email links)', val: '—', icon: '✉️', status: 'unknown' },
   { id: 'pm2',    name: 'Apps on this server (PM2)', val: '—', icon: '🔁', status: 'unknown' },
   { id: 'host',   name: 'Server upkeep',          val: '—', icon: '🛡', status: 'unknown' },
 ];
@@ -31,6 +32,9 @@ export function servicesFromHealth(d) {
       val: (d.turn ? 'configured' : 'not configured') + ' · setup: ' + (d.turnSetup || 'not reported') },
     { id: 'sbapi', name: 'Supabase API (replays, sounds)', icon: '🔑', status: d.supabaseApi === 'ok' ? 'healthy' : d.supabaseApi ? 'error' : 'unknown',
       val: { ok: 'key accepted', refused: 'key refused: fix SUPABASE_SERVICE_ROLE_KEY in server/.env', missing: 'no key: add SUPABASE_SERVICE_ROLE_KEY to server/.env', error: 'couldn\u2019t reach Supabase' }[d.supabaseApi] || 'checking\u2026' },
+    { id: 'sbauth', name: 'Supabase sign-in (email links)', icon: '✉️',
+      status: d.supabaseAuth === 'ok' ? 'healthy' : d.supabaseAuth === 'fallback' ? 'warning' : d.supabaseAuth ? 'error' : 'unknown',
+      val: { ok: 'key accepted', fallback: 'working on the backup key: fix SUPABASE_ANON_KEY in server/.env', refused: 'key refused: sign-in emails can\u2019t be sent. Fix SUPABASE_ANON_KEY in server/.env', missing: 'no key: add SUPABASE_ANON_KEY to server/.env' }[d.supabaseAuth] || 'checking\u2026' },
     { id: 'pm2', name: 'Apps on this server (PM2)', icon: '🔁',
       status: d.pm2Looping == null ? 'unknown' : d.pm2Looping > 0 ? 'error' : d.pm2Mb > 1024 ? 'warning' : 'healthy',
       val: d.pm2Looping == null ? 'checking\u2026' : d.pm2Looping > 0 ? d.pm2Looping + (d.pm2Looping === 1 ? ' app keeps' : ' apps keep') + ' crashing: tap Actions \u2192 PM2 APPS'

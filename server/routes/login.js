@@ -11,10 +11,14 @@ var db = require('../db');
 // A fresh Supabase client per request. supabase-js keeps the session of the
 // last sign-in inside the client, so one client shared by the whole server
 // would let the next request act as whoever signed in before it.
+// The key comes from lib/supabaseAuthKey.js: the anon key, or the service key
+// while Supabase refuses the anon key (checked every 10 minutes).
+var authKey = require('../lib/supabaseAuthKey');
+if (process.env.NODE_ENV !== 'test') { authKey.check(null, logger); setInterval(function() { authKey.check(null, logger); }, authKey.CHECK_MS).unref(); }
 function authClient() {
   return createClient(
     process.env.SUPABASE_URL,
-    process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY,
+    authKey.key(),
     { realtime: { transport: ws }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
   );
 }
@@ -168,7 +172,7 @@ router.post('/reset-password', loginRateLimit, async function(req, res) {
       method: 'PUT',
       headers: {
         'content-type': 'application/json',
-        apikey: process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY || '',
+        apikey: authKey.key(),
         authorization: 'Bearer ' + resetToken,
       },
       body: JSON.stringify({ password: newPassword }),
@@ -216,6 +220,8 @@ router.post('/resend-otp', loginRateLimit, async function(req, res) {
 // ── Passwordless: email link or code (lib/emailLogin.js) ──────────────────
 var emailLogin = require('../lib/emailLogin').create({
   auth: authClient,
+  log: logger,
+  keyRefused: function() { var was = authKey.state(); authKey.markRefused(); return authKey.state() === 'fallback' && was !== 'fallback'; },
   query: function(sql, params) { return db.query(sql, params); },
   pgUp: function() { return typeof db.isPgUp === 'function' ? db.isPgUp() : true; },
   sign: function(claims) { return jwt.sign(claims, process.env.JWT_SECRET, { expiresIn: '30d' }); },

@@ -25,12 +25,13 @@ function mk(opts) {
   var d = opts.db || fakeDb();
   var calls = [];
   var auth = { auth: {
-    signInWithOtp: async function(a) { calls.push(['otp', a]); return opts.otpResult || { error: null }; },
+    signInWithOtp: async function(a) { calls.push(['otp', a]); var seq = opts.otpSeq; return (seq && seq.length ? seq.shift() : opts.otpResult) || { error: null }; },
     verifyOtp: async function(a) { calls.push(['verify', a]); return a.token === '123456' ? { data: { user: { id: UID, email: 'Fan@Example.com' } } } : { error: { message: 'bad' } }; },
     getUser: async function(t) { calls.push(['getUser', t]); return t === 'a'.repeat(40) ? { data: { user: { id: UID, email: 'fan@example.com' } } } : { error: { message: 'bad' } }; }
   } };
-  var el = EL.create({ auth: function() { return auth; }, query: d.query, pgUp: function() { return opts.pgDown ? false : true; }, sign: function(c) { return 'jwt:' + JSON.stringify(c); }, redirectTo: 'https://x/?signin=link' });
-  return { el: el, calls: calls, db: d };
+  var logs = [];
+  var el = EL.create({ auth: function() { return auth; }, log: { warn: function(m) { logs.push(m); } }, keyRefused: opts.keyRefused, query: d.query, pgUp: function() { return opts.pgDown ? false : true; }, sign: function(c) { return 'jwt:' + JSON.stringify(c); }, redirectTo: 'https://x/?signin=link' });
+  return { el: el, calls: calls, db: d, logs: logs };
 }
 
 test('start: sends a link with the redirect, same answer for any valid email', async function() {
@@ -90,4 +91,24 @@ test('deleted, other site, email taken by a password account, database down', as
   var taken = fakeDb([{ id: 'another', tenant_id: 't1', email: 'fan@example.com', username: 'x' }]);
   assert.strictEqual((await mk({ db: taken }).el.session('a'.repeat(40), 't1')).status, 409);
   assert.strictEqual((await mk({ pgDown: true }).el.session('a'.repeat(40), 't1')).status, 503);
+});
+
+test('start: a refused key switches to the backup key and retries once', async function() {
+  var switched = 0;
+  var m = mk({ otpSeq: [{ error: { message: 'Invalid API key', status: 401 } }, { error: null }], keyRefused: function() { switched++; return true; } });
+  var r = await m.el.start('fan@example.com');
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(switched, 1);
+  assert.strictEqual(m.calls.filter(function(c) { return c[0] === 'otp'; }).length, 2);
+});
+
+test('start: no email sent is said honestly and logged without the address', async function() {
+  var m = mk({ otpResult: { error: { message: 'Invalid API key', status: 401 } }, keyRefused: function() { return false; } });
+  var r = await m.el.start('Secret.Person@Example.com');
+  assert.strictEqual(r.status, 503);
+  assert.match(r.error, /couldn.t send the email/);
+  assert.strictEqual(m.calls.length, 1);
+  assert.strictEqual(m.logs.length, 1);
+  assert.ok(!/secret\.person|example\.com/i.test(m.logs[0]));
+  assert.strictEqual((await mk({ otpResult: { error: { message: 'Signups not allowed for otp', status: 422 } } }).el.start('a@b.co')).status, 200);
 });

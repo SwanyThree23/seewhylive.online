@@ -2560,6 +2560,7 @@ app.get('/api/health', function(req, res) {
     // This app's own share (to tell a leak here from something else on the server).
     appRssMb: Math.floor(appMem.rss / 1024 / 1024),
     pm2Looping: (_checkPm2(), _pm2.apps ? _pm2.looping.length : null),
+    supabaseAuth: require('./lib/supabaseAuthKey').state(),
     pm2Mb: _pm2.daemonMb,
     appHeapMb: Math.floor(appMem.heapUsed / 1024 / 1024),
     timestamp: Date.now()
