@@ -8,6 +8,7 @@ var INITIAL_SERVICES = [
   { id: 'rtmp',   name: 'OBS / RTMP ingest',      val: '—', icon: '📡', status: 'unknown' },
   { id: 'turn',   name: 'TURN relay (coturn)',    val: '—', icon: '🔄', status: 'unknown' },
   { id: 'sbapi',  name: 'Supabase API (replays, sounds)', val: '—', icon: '🔑', status: 'unknown' },
+  { id: 'pm2',    name: 'Apps on this server (PM2)', val: '—', icon: '🔁', status: 'unknown' },
   { id: 'host',   name: 'Server upkeep',          val: '—', icon: '🛡', status: 'unknown' },
 ];
 
@@ -30,6 +31,10 @@ export function servicesFromHealth(d) {
       val: (d.turn ? 'configured' : 'not configured') + ' · setup: ' + (d.turnSetup || 'not reported') },
     { id: 'sbapi', name: 'Supabase API (replays, sounds)', icon: '🔑', status: d.supabaseApi === 'ok' ? 'healthy' : d.supabaseApi ? 'error' : 'unknown',
       val: { ok: 'key accepted', refused: 'key refused: fix SUPABASE_SERVICE_ROLE_KEY in server/.env', missing: 'no key: add SUPABASE_SERVICE_ROLE_KEY to server/.env', error: 'couldn\u2019t reach Supabase' }[d.supabaseApi] || 'checking\u2026' },
+    { id: 'pm2', name: 'Apps on this server (PM2)', icon: '🔁',
+      status: d.pm2Looping == null ? 'unknown' : d.pm2Looping > 0 ? 'error' : d.pm2Mb > 1024 ? 'warning' : 'healthy',
+      val: d.pm2Looping == null ? 'checking\u2026' : d.pm2Looping > 0 ? d.pm2Looping + (d.pm2Looping === 1 ? ' app keeps' : ' apps keep') + ' crashing: tap Actions \u2192 PM2 APPS'
+        : d.pm2Mb > 1024 ? 'PM2 uses ' + d.pm2Mb + ' MB: run pm2 save, then pm2 update' : 'all steady' + (d.pm2Mb != null ? ' \u00b7 PM2 ' + d.pm2Mb + ' MB' : '') },
     { id: 'host', name: 'Server upkeep', icon: '🛡', status: d.hostGuard === 'ok' ? 'healthy' : d.hostGuard ? 'warning' : 'unknown',
       val: 'swap & logs: ' + (d.hostGuard || 'not reported') + (d.diskFreePct != null ? ' · disk ' + d.diskFreePct + '% free' : '') },
   ];
@@ -223,6 +228,7 @@ export default function InsForgeTab({ addToast, isLive }) {
     { id: 'memcheck',    label: 'MEMORY',          icon: '🧠', cmd: 'free -h',                          color: '#12897C' },
     { id: 'dbbackup',    label: 'BACKUP DB',       icon: '🗄', cmd: 'cp seewhy.db seewhy.db.bak',        color: '#FF1A3C' },
     { id: 'sslcheck',    label: 'SSL STATUS',      icon: '🔒', cmd: 'certbot certificates',             color: 'var(--gold-ink)' },
+    { id: 'pm2apps',     label: 'PM2 APPS',         icon: '🔁', cmd: 'pm2 (names & restarts only)',     color: '#12897C' },
     { id: 'topmem',      label: 'TOP MEMORY USERS', icon: '📊', cmd: 'ps (names only)',                 color: '#12897C' },
   ];
 
